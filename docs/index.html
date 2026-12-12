@@ -281,6 +281,14 @@ input[type=date],select{font:inherit;font-size:16px;height:44px;padding:0 10px;b
 .ttags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
 .ttags .tag{font-size:13px;padding:4px 10px}
 .share-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.tchance{margin:8px 0 16px;display:grid;gap:10px}
+.tchance h4{margin:0;font-size:15px;font-weight:500}
+.tchance ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.tchance li{display:grid;grid-template-columns:auto 64px 1fr 72px;align-items:center;gap:10px}
+.tbar{height:8px;border-radius:4px;background:var(--g50);overflow:hidden}
+.tbar i{display:block;height:100%;border-radius:4px}
+.tchance b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
+.tchance .note{margin:0}
 .goals{background:var(--k50);border-radius:12px;padding:12px 16px;display:grid;gap:8px}
 .goals h4{margin:0;font-size:15px;font-weight:500}
 .goals ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
@@ -365,6 +373,12 @@ input[type=date],select{font:inherit;font-size:16px;height:44px;padding:0 10px;b
 .dbox{background:var(--k50);border-radius:12px;padding:12px 16px}
 .dbox h4,.dh{margin:0 0 4px;font-size:15px;font-weight:500}
 .dbox p{margin:0}
+.rival{margin-top:28px;display:grid;gap:12px}
+.rival h3{margin:0}
+.rrow{padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:8px}
+.rteams{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+.rteams span:last-child{text-align:right}
+.rteams b{font-weight:500;font-size:20px}
 .dcmp{display:grid;border-top:1px solid var(--line)}
 .drow{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .drow span{color:var(--muted);font-size:13px;text-align:center}
@@ -1042,7 +1056,7 @@ function goalDefend(p,c,sug,ws){
   return `bleibt vor ${c.name}, solange ${them} höchstens ${gN(Y)} mehr holen als ${me}`;
 }
 let RK1=()=>false;
-function goalsHtml(ms,sug,t0=0){
+function goalsHtml(ms,sug,t0=0,title='Ziel für heute'){
   if(!sug.length||!ms.length)return '';
   const pl=stats(ms).players,RK=shRank(pl),ws=sug.map((_,k)=>planW(t0+k+1));
   RK1=(a,b)=>RK[pl.indexOf(a)]===1&&RK[pl.indexOf(b)]===1;
@@ -1059,7 +1073,7 @@ function goalsHtml(ms,sug,t0=0){
     else line=ahead.length?goalChase(p,ahead[0],sug,ws):'';
     return line?`<li>${bdg(p.i,'sm')}<span><b>${esc(p.name)}</b> ${esc(line)}</span></li>`:''});
   const x2=ws.some(w=>w>1)?`<p class="gnote">Gezählt wird der Games-Vorsprung aus allen Matches des Abends, Matches mit x2 zählen doppelt.</p>`:'';
-  return `<div class="goals"><h4>Ziel für heute</h4>${x2}<ul>${rows.join('')}</ul></div>`;
+  return `<div class="goals"><h4>${esc(title)}</h4>${x2}<ul>${rows.join('')}</ul></div>`;
 }
 function titlesHtml(s){
   const ts=titlesFor(s);if(!ts.length)return'';
@@ -1119,7 +1133,7 @@ function renderPlan(ms,done){
     const ER=eloRun().R,PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
       return S.canWrite?`<li class="tap${i===0?' next':''}"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
     html='<div class="plan-head"><span class="sub" style="margin:0">'+(playing?'Matchday '+n+', heute':'Vorschlag für Matchday '+n)+'</span><div class="seg-ctl" role="group" aria-label="Spielzeit"><button data-d="2" aria-pressed="'+(S.dur===2)+'">60 Min</button><button data-d="3" aria-pressed="'+(S.dur===3)+'">90 Min</button></div></div><ol>'+dayRows(todayMs).join('')+planRows.join('')+'</ol>'+
-      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalsHtml(ms,sug,todayMs.length)+
+      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalsHtml(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
       (playing&&S.canWrite?'<p class="note">Hört ihr heute früher auf, beendest du den Matchday hier. Danach steht oben der nächste Matchday mit der nächsten Paarung.</p><div class="share-row"><button class="btn sec" id="endDay">Matchday beenden</button></div>':'')+fairHtml(ms,sug.length);
     planOk=!playing&&sug.length>0;
     if(playing)shareDay=t;
@@ -1365,13 +1379,6 @@ function drawRing(n,L){
 }
 function streakOf(form){let k=0;for(let i=form.length-1;i>=0&&form[i]==='w';i--)k++;return k}
 let chartFirst=true;
-function monoPath(p){
-  const n=p.length;if(n<2)return `M${p[0][0]},${p[0][1]}`;
-  const f=v=>+v.toFixed(2),m=[],t=[];for(let i=0;i<n-1;i++)m[i]=(p[i+1][1]-p[i][1])/(p[i+1][0]-p[i][0]);
-  t[0]=m[0];t[n-1]=m[n-2];for(let i=1;i<n-1;i++)t[i]=m[i-1]*m[i]<=0?0:(m[i-1]+m[i])/2;
-  for(let i=0;i<n-1;i++){if(!m[i]){t[i]=0;t[i+1]=0;continue}const a=t[i]/m[i],b=t[i+1]/m[i],h=a*a+b*b;if(h>9){const q=3/Math.sqrt(h);t[i]=q*a*m[i];t[i+1]=q*b*m[i]}}
-  let d=`M${f(p[0][0])},${f(p[0][1])}`;for(let i=0;i<n-1;i++){const h=(p[i+1][0]-p[i][0])/3;d+=`C${f(p[i][0]+h)},${f(p[i][1]+t[i]*h)} ${f(p[i+1][0]-h)},${f(p[i+1][1]-t[i+1]*h)} ${f(p[i+1][0])},${f(p[i+1][1])}`}
-  return d}
 function drawChart(){
   const box=$('verlauf');if(!box)return;
   const svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
@@ -1388,7 +1395,7 @@ function drawChart(){
   const ends=order.map(i=>({i,y:Y(cum[i][cum[i].length-1])})).sort((a,b)=>a.y-b.y);
   for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<16)ends[k].y=ends[k-1].y+16;
   order.forEach(i=>{
-    const a=cum[i],d=monoPath(a.map((v,k)=>[X(k),Y(v)]));
+    const a=cum[i],d='M'+a.map((v,k)=>X(k).toFixed(2)+','+Y(v).toFixed(2)).join('L');
     const lead=i===leader,len=Math.ceil(iw+ih*2);
     g+=`<path class="ln" d="${d}" fill="none" stroke="${PCOL[i]}" stroke-opacity="${lead?1:.8}" stroke-width="${lead?3.5:2}" stroke-linejoin="round" style="--len:${len}"/>`;
     const e=ends.find(o=>o.i===i);
@@ -1461,6 +1468,29 @@ function duelsLeft(i,j,ms){
   const left=L%3===0?c.map(x=>Math.max(0,L/3-x)):c.map(()=>rem/3);
   const n=Math.round(PAIRS.reduce((a,p,k)=>a+(vs(k)?left[k]:0),0));return {n,w:n};
 }
+/* Titelchance: spielt den Rest der Saison 5000-mal durch. Jedes Game geht mit der Elo-Erwartung (Gesamt-Elo) an ein Duo, ein Match endet bei 6 Games. Fester Startwert, damit die Zahl beim Neuzeichnen nicht springt. */
+let _tc=null;
+function titleChance(s){
+  if(!newFmt(s)||s!==S.cfg.season||seasonDone(s))return null;
+  const ms=seasonMatches(s);if(!ms.length)return null;
+  const key=s+'|'+S.matches.length+'|'+S.matches[S.matches.length-1].at+'|'+S.dur;if(_tc&&_tc.key===key)return _tc.p;
+  const slots=[];(dayInfo().days[s]||[]).forEach(d=>{if(!d.fin&&d.pair>=0)for(let k=d.cnt+1;k<=d.size;k++)slots.push([d.pair,k>1?2:d.size>=3?1:2])});
+  seasonPlan(s).forEach(o=>{if(o.state==='plan')[1,2,2].forEach(w=>slots.push([o.pair,w]))});
+  if(!slots.length)return null;
+  const R=eloRun().R,st=stats(ms).players,base=P.map((_,i)=>{const q=st.find(x=>x.i===i);return [q.gd,q.gw,q.w]});
+  let x=ms.length*9973+17;const rnd=()=>{x=x+0x6D2B79F5|0;let t=Math.imul(x^x>>>15,1|x);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const N=5000,win=[0,0,0,0];
+  // Die Elo ist nach wenigen Matches nur eine Schätzung: jeder Durchgang verschiebt sie zufällig (Standardabweichung 80).
+  for(let n=0;n<N;n++){const v=base.map(b=>b.slice()),Rn=R.map(r=>r+80*Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd()));
+    for(const [q,w] of slots){const [a,b]=PAIRS[q],e=1/(1+Math.pow(10,(teamR(Rn,b)-teamR(Rn,a))/400));let ga=0,gb=0;while(ga<6&&gb<6)rnd()<e?ga++:gb++;
+      a.forEach(i=>{v[i][0]+=(ga-gb)*w;v[i][1]+=ga*w;if(ga>gb)v[i][2]++});b.forEach(i=>{v[i][0]+=(gb-ga)*w;v[i][1]+=gb*w;if(gb>ga)v[i][2]++})}
+    const top=[0,1,2,3].sort((i,j)=>v[j][0]-v[i][0]||v[j][1]-v[i][1]||v[j][2]-v[i][2]),f=top.filter(i=>v[i].every((y,k)=>y===v[top[0]][k]));
+    f.forEach(i=>win[i]+=1/f.length)}
+  _tc={key,p:win.map(c=>c/N)};return _tc.p}
+const tcPct=x=>x>=.995&&x<1?'über 99 %':x>0&&x<.005?'unter 1 %':Math.round(x*100)+' %';
+function titleHtml(){if(isAll())return '';const p=titleChance(cur());if(!p)return '';
+  const o=[0,1,2,3].sort((i,j)=>p[j]-p[i]||i-j);
+  return `<div class="tchance"><h4>Titelchance</h4><ul>${o.map(i=>`<li>${bdg(i,'sm')}<span>${esc(P[i])}</span><span class="tbar"><i style="width:${(p[i]*100).toFixed(1)}%;background:${PCOL[i]}"></i></span><b class="num">${tcPct(p[i])}</b></li>`).join('')}</ul><p class="note">Die App spielt die restlichen Matches der Saison 5000-mal durch. Jedes Game geht dabei mit der Chance aus der Gesamt-Elo an ein Duo, und jedes Match endet bei 6 Games. Weil die Elo nach wenigen Matches nur eine Schätzung ist, schwankt sie in jedem Durchgang ein wenig.</p></div>`}
 function chanceSec(i,st,ms){
   const s=cur();if(isAll()||s!==S.cfg.season||seasonDone(s)||!ms.length)return'';
   const pl=st.players,r=pl.findIndex(p=>p.i===i);if(r<0)return'';
@@ -1477,6 +1507,7 @@ function chanceSec(i,st,ms){
     t=gap===0?(fullTie(me,o)?`${N} hat dieselbe Games-Bilanz wie ${o.name} und teilt sich mit ${o.name} den Platz. `:`${N} hat dieselbe Games-Bilanz wie ${o.name} auf Platz ${oR}, aber ${o.gw>me.gw?'weniger gewonnene Games':'weniger Siege'} und steht deshalb dahinter. `):`Bis Platz ${oR} fehlen ${N} ${gap} ${g(gap)} auf ${o.name}. `;
     t+=du?`Die beiden spielen noch ${mal(du)} gegeneinander, und jedes Game in diesen Duellen verschiebt den Abstand doppelt, in Matches mit x2 vierfach. `+(need(gap,dq)>6?`Aufholen lässt sich das dort kaum noch.`:`Holt das Team von ${N} dort im Schnitt ${avgTxt(need(gap,dq))} mehr pro Match, zieht ${N} vorbei.`):`Die beiden spielen in dieser Saison nicht mehr gegeneinander, deshalb ändert sich der Abstand nicht mehr.`;
   }
+  const tc=titleChance(s);if(tc)t+=` Über alle restlichen Matches gerechnet hat ${N} eine Titelchance von ${tcPct(tc[i])}.`;
   return `<div class="d-sec chance"><h3>Was noch geht</h3><p class="sub">Noch ${rem} ${rem===1?'Match':'Matches'} in Saison ${s}.</p><p>${esc(t)}</p></div>`;
 }
 
@@ -1489,7 +1520,7 @@ function renderLadder(pl){
   const E=elo?eloView():null,SV=elo?P.map((_,i)=>[ELO0,...E.hist[i].map(x=>x.before+x.d)]):null;
   const sms=viewMs(),RK=shRank(pl);
   $('ladderNote').textContent=elo?(isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.':sms.length?'Die Games-Bilanz zählt gewonnene minus verlorene Games'+(hasW(sms)?', Matches mit x2 zählen doppelt. ':'. ')+bilanzBsp(sms):'';
-  $('ladder').classList.toggle('split',!elo);$('howRank').innerHTML=!elo&&sms.length?howRank():'';
+  $('ladder').classList.toggle('split',!elo);$('howRank').innerHTML=!elo&&sms.length?titleHtml()+howRank():'';
   let mvOf=()=>'';
   if(!elo&&sms.length){const lm=sms.reduce((a,m)=>m.at>a.at?m:a,sms[0]),key=lm.season+'|'+lm.date,bef=sms.filter(m=>m.season+'|'+m.date!==key);
     if(bef.length){const bp=stats(bef).players,br=shRank(bp),pr={},word=n=>n===1?'einen Platz':n===2?'zwei Plätze':n+' Plätze';
@@ -1524,6 +1555,12 @@ function renderLadder(pl){
   requestAnimationFrame(()=>requestAnimationFrame(()=>box.querySelectorAll('.bar i').forEach(i=>{const k=i.closest('[data-k]').dataset.k;i.style.transform=`scaleX(${i.dataset.w})`;prevBars[k]=+i.dataset.w})));
 }
 
+function rivalHtml(ms){
+  const rows=PAIRS.map((q,p)=>{const [a,b]=fixSides(...q),l=ms.filter(m=>pairOf(m)===p);let wa=0,ga=0,gb=0;
+    l.forEach(m=>{const r=res(m),A=tk(m.a)===tk(a),w=wOf(m);if(A===r.winA)wa++;ga+=(A?r.ga:r.gb)*w;gb+=(A?r.gb:r.ga)*w});
+    return {a,b,n:l.length,wa,wb:l.length-wa,ga,gb}});
+  if(!rows.some(r=>r.n))return '';
+  return `<div class="rival"><h3>Die drei Paarungen</h3><p class="sub" style="margin:0">Siege gegeneinander, der Balken zeigt die ${hasW(ms)?'gewerteten Games':'Games'}</p>${rows.map(r=>`<div class="rrow"><div class="rteams"><span>${esc(tn(r.a))}</span><b class="num">${r.n?r.wa+' : '+r.wb:'–'}</b><span>${esc(tn(r.b))}</span></div>${r.n?`<div class="split dsplit"><div class="bar"><i style="width:${(gsplit(r.ga,r.gb)*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${r.ga} Games</span><span>${r.gb} Games</span></div></div>`:'<p class="note" style="margin:0">Noch nicht gegeneinander gespielt.</p>'}</div>`).join('')}</div>`}
 function duelHtml(ms){
   const st=stats(ms).players,E=eloView(),all=isAll();
   if(!S.duel)S.duel=st.length>1?[st[0].i,st[1].i]:[0,1];
@@ -1548,7 +1585,7 @@ function duelHtml(ms){
   <h3>Zwei Spieler im Vergleich</h3>
   ${pick()}<p class="note dnote">Tippe zwei Spieler an. Ein Tipp auf einen gewählten Spieler tauscht die Seiten.</p>
   <div class="dhero"><div class="dside">${bdg(i)}<strong>${esc(N)}</strong></div><div class="dscore num"><b>${wi}</b><span>:</span><b>${wj}</b><small>Siege gegeneinander</small></div><div class="dside r">${bdg(j)}<strong>${esc(M)}</strong></div></div>
-  ${vsM.length?`<div class="split dsplit"><div class="bar"><i style="width:${(q*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${gi} Games ${esc(N)}</span><span>${gj} Games ${esc(M)}</span></div></div>`:''}
+  ${vsM.length?`<div class="split dsplit"><div class="bar"><i style="width:${(q*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${gi} Games ${esc(N)}</span><span>${gj} Games ${esc(M)}</span></div>${vsM.some(m=>wOf(m)>1)?'<p class="note">Hier zählen die echten Games. In der Games-Bilanz unten zählen Matches mit x2 doppelt.</p>':''}</div>`:''}
   <p class="dsay">${say}</p>
   <div class="dbox"><h4>Zusammen im Team</h4><p>${tog.length?`${tog.length===1?'1 Match':tog.length+' Matches'}, davon ${tw} gewonnen. Als Duo kommen die beiden auf eine Games-Bilanz von ${sgn(tf-ta)}.`:'Zusammen haben die beiden hier noch nicht gespielt.'}</p></div>
   <div class="dcmp">${row('Games-Bilanz',pi.gd,pj.gd,sgn(pi.gd),sgn(pj.gd))}${row('Siege',pi.w,pj.w,pi.w+' von '+pi.m,pj.w+' von '+pj.m)}${row(all?'Gesamt-Elo':'Saison-Elo',E.R[i],E.R[j],Math.round(E.R[i]),Math.round(E.R[j]))}</div>
@@ -1573,7 +1610,7 @@ function renderPanelInner(){
       mx+=`<div class="cell tap" data-team="${tk([r,c])}" tabindex="0" style="background:${bg};color:${dark?'#fff':'var(--ink)'};animation-delay:${(d++)*80}ms;${tk([r,c])===best?'box-shadow:inset 0 0 0 2px var(--k900)':''}"><b class="num">${sgn(t.gd)}</b><small class="num">${t.gw} : ${t.gl} Games</small></div>`}}
     el.innerHTML=`<div class="mx"><h3>Wer mit wem am besten spielt</h3><p class="sub" style="margin:0">Games-Bilanz jedes Duos, je dunkler, desto höher die Bilanz</p><div class="mxg">${mx}</div></div><div class="scroll"><table><thead><tr><th>Team</th><th>Bilanz</th><th>Pro Match</th><th>Games</th><th>Siege</th></tr></thead><tbody>${
       st.teams.map((t,i)=>`<tr class="${i===0&&t.m?'mark':''} tap" data-team="${tk(t.t)}" tabindex="0"><td>${ts(t.t).map(x=>bdg(x,'sm')).join('')}${esc(t.name)}</td><td>${t.m?`<b class="tb">${sgn(t.gd)}</b>`:'–'}</td><td>${t.m?sgn1(t.pm):'–'}</td><td>${t.gw} : ${t.gl}</td><td>${t.w} von ${t.m}</td></tr>`).join('')
-    }</tbody></table></div><p class="note">Sechs mögliche Duos. Sortiert nach der Games-Bilanz pro Match, weil nicht jedes Duo zu jedem Zeitpunkt gleich oft gespielt hat.${hasW(ms)?' Die Games sind gewertet, Matches mit x2 zählen doppelt.':''} Tippe auf ein Team oder ein Feld für Details.</p>`;
+    }</tbody></table></div><p class="note">Sechs mögliche Duos. Sortiert nach der Games-Bilanz pro Match, weil nicht jedes Duo zu jedem Zeitpunkt gleich oft gespielt hat.${hasW(ms)?' Die Games sind gewertet, Matches mit x2 zählen doppelt.':''} Tippe auf ein Team oder ein Feld für Details.</p>${rivalHtml(ms)}`;
   }else if(S.tab==='duell'){
     el.innerHTML=duelHtml(ms);
     el.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.dk,[a,c]=S.duel;S.duel=k===a||k===c?[c,a]:[c,k];renderPanel()});
@@ -1827,7 +1864,7 @@ function drawDetail(){
     ${titleTags(i)}
     ${me.m?briefBox(briefPlayer(i,me,rank,st,mine,partners,opps)):''}
     ${chanceSec(i,st,ms)}
-    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz</strong><span>${me.gw} ${gwL(viewMs())} gewonnen, ${me.gl} verloren. Danach richtet sich die Tabelle.</span></div></div><div class="kpi"><b class="num">${q} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}</b><div><strong>Knappe Siege</strong><span>Siege mit nur einem Game Unterschied (etwa 6:5 oder 7:6), mit 7:5 oder im dritten Satz.</span></div></div><div class="kpi"><b class="num">${stk}</b><div><strong>Aktuelle Serie</strong><span>So viele der letzten Matches hat ${esc(P[i])} am Stück gewonnen.</span></div></div></div>
+    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz</strong><span>${me.gw} ${gwL(viewMs())} gewonnen, ${me.gl} verloren. Danach richtet sich die Tabelle.</span></div></div><div class="kpi"><b class="num">${q} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}:${mine.filter(o=>o.close).length-me.close}</b><div><strong>Knappe Matches</strong><span>Gewonnen zu verloren bei nur einem Game Unterschied (etwa 6:5 oder 7:6), bei 7:5 oder im dritten Satz.</span></div></div><div class="kpi"><b class="num">${stk}</b><div><strong>Aktuelle Serie</strong><span>So viele der letzten Matches hat ${esc(P[i])} am Stück gewonnen.</span></div></div></div>
     ${daySec(i,mine)}
     ${eloSec(i)}
     ${me.m?`<div class="d-sec"><h3>Jedes Match der Reihe nach</h3><p class="sub">Jedes Kästchen ist ein Match, vom ersten links oben bis zum letzten. Blau ist ein Sieg, grau eine Niederlage.</p><div class="beads">${mine.map((o,k)=>`<i class="${o.win?'w':''}" style="animation-delay:${k*25}ms" title="${esc(fmtDay(o.m.date)+': '+o.m.sets.map(x=>x.join(':')).join(' '))}"></i>`).join('')}</div></div>
@@ -1845,7 +1882,7 @@ function drawDetail(){
     ${scopeCtl()}
     <div class="vs-box"><div><b class="num">${me.gw}</b><small>Games für ${esc(tn(t))}</small></div><span class="vs">gegen</span><div><b class="num" style="color:var(--ink)">${me.gl}</b><small>Games für ${esc(tn(opp))}</small></div></div>
     ${me.m?briefBox(briefTeam(t,opp,me,solo,list)):''}
-    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz</strong><span>Gewonnene minus verlorene Games gegen ${esc(tn(opp))}.</span></div></div><div class="kpi"><b class="num">${Math.round(q*100)} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}</b><div><strong>Knappe Siege</strong><span>Siege mit nur einem Game Unterschied (etwa 6:5 oder 7:6), mit 7:5 oder im dritten Satz.</span></div></div></div>
+    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz</strong><span>Gewonnene minus verlorene Games gegen ${esc(tn(opp))}.</span></div></div><div class="kpi"><b class="num">${Math.round(q*100)} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}:${list.filter(o=>res(o.m).close).length-me.close}</b><div><strong>Knappe Matches</strong><span>Gewonnen zu verloren bei nur einem Game Unterschied (etwa 6:5 oder 7:6), bei 7:5 oder im dritten Satz.</span></div></div></div>
     ${me.m?`<div class="d-sec"><h3>${dq>Math.max(...solo.map(x=>x.q))?'Zusammen holen die beiden mehr heraus als jeder für sich':'Zusammen im Vergleich zu jedem einzeln'}</h3><p class="sub">Die erste Zeile ist die Games-Bilanz pro Match als Duo, darunter die von jedem über alle Partner. Liegt das Duo vorn, ergänzen sich die beiden gut.</p>${hrows([{name:'Als Duo',m:me.m,wt:me.wt,w:me.w,gd:me.gd},...solo.map(x=>({name:x.name,m:x.m,wt:x.wt,w:x.w,gd:x.gd}))])}</div>
     <div class="d-sec"><h3>Was jedes Match zur Bilanz beigetragen hat</h3><p class="sub">Jeder Balken ist ein Match, das älteste steht oben. Nach rechts ein Plus, nach links ein Minus, und je länger der Balken, desto deutlicher das Ergebnis.</p>${diverge(list.map(o=>({d:(o.gf-o.ga)*wOf(o.m),date:o.m.date,score:o.score+(wOf(o.m)===2?' x2':'')})))}</div>`:''}
     <div class="d-sec"><h3>Saisons im Vergleich</h3>${seasonTable(x=>{const ts=stats(seasonMatches(x)),pl=ts.teams.filter(y=>y.m),tt=ts.teams.find(y=>tk(y.t)===key);return{m:tt.m,w:tt.w,gd:tt.gd,rank:tt.m?pl.indexOf(tt)+1+'.':'–'}})}</div>`;
