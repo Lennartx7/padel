@@ -446,7 +446,7 @@ button.pslot:active{transform:scale(.97);background:var(--k100)}
 .shot{display:block;width:100%;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
 .actions.wrapok{flex-wrap:wrap}
 @media(max-width:600px){.actions.wrapok .btn{flex:1 1 40%;justify-content:center}}
-@media(max-width:859px){.top>.card:last-child{order:-1}body.mday .top>.card:last-child{order:0}#openAdd{display:none!important}.top{grid-template-columns:minmax(0,1fr)}header{grid-template-columns:minmax(0,1fr)}.season{justify-items:start}}
+@media(max-width:859px){#openAdd{display:none!important}.top{grid-template-columns:minmax(0,1fr)}header{grid-template-columns:minmax(0,1fr)}.season{justify-items:start}}
 @media(max-width:600px){.fig{height:300px}table{font-size:13px}th,td{padding:8px 5px}.scroll{margin:0 -5px}.champwrap{padding:16px}.seg{width:16px}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow .del{grid-column:2}.card{padding:16px}}
 
 
@@ -1091,7 +1091,6 @@ function renderPlan(ms,done){
   const todayAll=live&&!done?S.matches.filter(m=>m.season===s&&!m.pre&&m.date===t):[];
   if(todayAll[0]&&todayAll[0].n)S.dur=todayAll[0].n;
   const playing=todayAll.length>0&&todayAll.length<S.dur&&S.cfg.ended!==t;
-  document.body.classList.toggle('mday',playing);
   const todayMs=playing?todayAll:[];
   const sug=live&&!done?(playing?suggest(ms,S.dur-todayMs.length):suggest(ms,S.dur,null)):[];
   S.planSug=playing?[]:sug;S.next=sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
