@@ -84,8 +84,30 @@
     document.body.appendChild(f);
   }
 
+  // Neue Ergebnisse und neue App-Fassungen von selbst übernehmen: beim Zurückkehren in die App und jede Minute.
+  // Nie während ein Fenster offen ist (z. B. beim Eintragen), damit nichts Getipptes verloren geht.
+  let dataTxt = null;
+  const page = () => fetch('./', { cache: 'reload' }).then(r => r.ok ? r.text() : null).catch(() => null);
+  async function check() {
+    if (document.hidden || $('layer')?.innerHTML) return;
+    try {
+      const [d, p] = await Promise.all([readData(), page()]);
+      if (d && dataTxt !== null && d !== dataTxt) return location.reload();
+      // Neue Fassung: Programm oder Gestaltung im frischen HTML weichen von der geladenen Seite ab. Höchstens alle 5 Minuten, damit ein träger Cache keine Schleife auslöst.
+      const part = re => (p.match(re) || [])[1];
+      if (p && (part(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/) !== $('app').textContent || part(/<style>([\s\S]*?)<\/style>/) !== document.querySelector('style').textContent)) {
+        const last = +sessionStorage.getItem('padel-rl') || 0;
+        if (Date.now() - last > 300000) { sessionStorage.setItem('padel-rl', Date.now()); location.reload() }
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() });
+  addEventListener('pageshow', e => { if (e.persisted) check() });
+  setInterval(check, 60000);
+  setTimeout(check, 5000);
+
   (async () => {
-    try { const t = await readData(); if (t) { JSON.parse(t); $('data').textContent = t.replace(/</g, '\\u003c') } } catch (e) {}
+    try { const t = await readData(); dataTxt = t; if (t) { JSON.parse(t); $('data').textContent = t.replace(/</g, '\\u003c') } } catch (e) {}
     const s = document.createElement('script');
     s.textContent = $('app').textContent;
     document.body.appendChild(s);
