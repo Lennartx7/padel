@@ -5,7 +5,7 @@ Stufe 1 (statische Seite): HTML, CSS, JavaScript ohne Framework und ohne Build, 
 
 | Schicht | Werkzeug |
 |---|---|
-| Seite | `docs/index.html`, aus der Artifact-Fassung erzeugt mit `python3 build.py <artifact.html>` |
+| Seite | `docs/index.html`, seit 12.12.2026 direkt hier bearbeitet (Quelle). |
 | Daten | `docs/data.json` |
 | Speichern | `docs/gh-loader.js` ersetzt `window.claude`: liest `data.json`, schreibt per GitHub-API mit einem Fine-grained Token (nur dieses Repo, Contents read/write) aus localStorage `padel-gh-token` |
 | 3D | three.js r128 lokal in `docs/vendor/` |
@@ -13,4 +13,6 @@ Stufe 1 (statische Seite): HTML, CSS, JavaScript ohne Framework und ohne Build, 
 Verboten: Token im Code, Skripte von fremden Servern (der Token liegt im localStorage).
 
 ## Arbeitsweise
-`gh-loader.js` im Hauptordner ist die Quelle, `build.py` kopiert ihn nach `docs/`. Vor dem Build die aktuelle `docs/data.json` aus dem Repo übernehmen, damit keine Ergebnisse verloren gehen: build.py überschreibt data.json mit dem data-Block der Eingabe.
+`docs/index.html` direkt bearbeiten, `docs/data.json` dabei nie anfassen (dort trägt Lennart über die App ein). `gh-loader.js` im Hauptordner ist die Quelle, nach Änderungen nach `docs/` kopieren.
+
+Test: `docs/` mit `python3 -m http.server` ausliefern, mit Playwright bei 375 und 390 px alle Ansichten und Reiter durchklicken, `api.github.com` per `page.route` mocken und für den Besitzermodus `padel-gh-token` in localStorage setzen.

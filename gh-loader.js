@@ -3,7 +3,7 @@
   const OWNER = 'Lennartx7', REPO = 'padel', FILE = 'data.json', REPO_PATH = 'docs/data.json', KEY = 'padel-gh-token';
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const $ = id => document.getElementById(id);
-  let token = null, sha = null;
+  let token = null, sha = null, expired = false;
   try { token = localStorage.getItem(KEY) } catch (e) {}
   const hdr = () => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
   const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
@@ -14,7 +14,7 @@
       // Besitzer liest frisch über die API, weil Pages nach dem Speichern noch etwa eine Minute alt ausliefert
       const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
       if (r.ok) { const j = await r.json(); sha = j.sha; return b64dec(j.content) }
-      if (r.status === 401) { try { localStorage.removeItem(KEY) } catch (e) {} token = null }
+      if (r.status === 401) { try { localStorage.removeItem(KEY) } catch (e) {} token = null; expired = true }
     }
     const r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
     return r.ok ? r.text() : null;
@@ -41,10 +41,23 @@
     }
   };
 
+  // Speichern-Knopf für Bild, Video und Sicherung, wo der Browser keine Dateien teilen kann (z. B. Desktop)
+  let canShareFiles = false;
+  try { canShareFiles = !!navigator.canShare?.({ files: [new File([''], 'a.png', { type: 'image/png' })] }) } catch (e) {}
+  const downloads = {
+    async save({ filename, data }) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(data); a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
+    }
+  };
+
   window.claude = {
     use: async n => {
       if (n === 'artifact') return (await canPush()) ? art : null;
       if (n === 'user') return { canEdit: canPush };
+      if (n === 'downloads' && !canShareFiles) return downloads;
       throw new Error('nicht verfügbar');
     }
   };
@@ -54,9 +67,10 @@
     f.id = 'ghFoot';
     f.style.cssText = 'text-align:center;padding:8px 16px calc(' + (token ? 104 : 24) + 'px + env(safe-area-inset-bottom))';
     const b = document.createElement('button');
-    b.className = 'btn sec';
-    b.style.cssText = 'font-size:14px;min-height:44px';
-    b.textContent = token ? 'Eintragen auf diesem Gerät beenden' : 'Eintragen freischalten (nur Lennart)';
+    b.className = token || expired ? 'btn sec' : 'btn';
+    // Zuschauer sehen nur einen unauffälligen Link, Lennart einen echten Knopf
+    b.style.cssText = 'font-size:14px;min-height:44px' + (token || expired ? '' : ';background:none;border:0;color:#5B6472;text-decoration:underline');
+    b.textContent = token ? 'Eintragen auf diesem Gerät beenden' : expired ? 'Schlüssel abgelaufen, neu freischalten' : 'Eintragen (nur Lennart)';
     b.onclick = async () => {
       if (token) { try { localStorage.removeItem(KEY) } catch (e) {} return location.reload() }
       const t = (prompt('GitHub-Schlüssel einfügen') || '').trim();
