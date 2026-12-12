@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Padel-Saison · © 2026 Lennartx7 · Alle Rechte vorbehalten. Kopieren, Weitergeben oder Veröffentlichen nur mit Erlaubnis. -->
 <html lang="de">
 <head>
 <meta charset="utf-8">
@@ -899,6 +900,9 @@ function openRecap(s){
   tr.addEventListener('scroll',()=>{const k=Math.round(tr.scrollLeft/tr.clientWidth);dots.forEach((d,x)=>d.classList.toggle('on',x===k))},{passive:true});
   tr.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{const c=cs[+b.dataset.rc];openShare({h:'Karte teilen',sub:'Das Bild zeigt diese Karte aus dem Rückblick.',make:()=>recapImage(s,c),name:`padel-rueckblick-s${s}-${+b.dataset.rc+1}.png`,alt:`${c.k}: ${c.h}`})});
 }
+/* Urhebervermerk auf jedem Bild und Video, das die App erzeugt */
+const MARK='© 2026 Lennartx7';
+function markImg(g,W,H){g.save();g.globalAlpha=1;g.font='400 24px "Kobalt Sans","Source Sans 3",sans-serif';g.fillStyle='#8A94A6';g.textAlign='right';g.textBaseline='alphabetic';g.fillText(MARK,W-36,H-24);g.restore()}
 async function recapImage(s,c){
   try{await Promise.all(['400 30px "Kobalt Sans"','600 30px "Kobalt Sans"','italic 700 60px "Court Display"'].map(f=>document.fonts.load(f)))}catch(e){}
   const SANS='"Kobalt Sans","Source Sans 3",system-ui,sans-serif',SERIF='"Court Display","Barlow Condensed",system-ui,sans-serif';
@@ -915,6 +919,7 @@ async function recapImage(s,c){
   if(c.p)y=wrap(c.p,pad,y+30,'400 40px '+SANS,'#3D4A5C',56,W-2*pad);
   if(c.list)c.list.forEach(t=>{y=wrap(t,pad,y+20,'500 40px '+SANS,'#14213D',52,W-2*pad)});
   g.font='400 28px '+SANS;g.fillStyle='#5C6780';g.fillText('Padel-Saison von Elia, JB, Lennart und Steven',pad,H-70);
+  markImg(g,W,H);
   return await new Promise(r=>cv.toBlob(r,'image/png'));
 }
 /* ---------- Matchday-Zusammenfassung: eine Sequenz für Bildschirm und Video ---------- */
@@ -999,7 +1004,7 @@ function cineFrame(g,W,H,t,D){
     const ea=eo(seg(8300,8900));const ld=D.lead;
     g.globalAlpha=ea;g.font=`italic 700 ${104*u}px ${SERIF}`;g.fillStyle='#fff';g.textAlign='left';g.fillText((D.tie?'Gleichstand an der Spitze':ld.name+' führt mit '+sgn(ld.gd)).toUpperCase(),86*u,(260+30*(1-ea))*u);g.globalAlpha=1;
     txt('Games-Bilanz der Saison '+D.s,90*u,(330+30*(1-ea))*u,`400 ${38*u}px ${SANS}`,'rgba(255,255,255,.9)','left',ea)}
-  txt('Padel-Saison von Elia, JB, Lennart und Steven',W/2,H-60*u,`400 ${28*u}px ${SANS}`,'#5C6780','center',cl(seg(3000,3400)));
+  txt('Padel-Saison von Elia, JB, Lennart und Steven · '+MARK,W/2,H-60*u,`400 ${28*u}px ${SANS}`,'#5C6780','center',cl(seg(3000,3400)));
 }
 let cineRun=null;
 async function cineFonts(){try{await Promise.all(['400 30px "Kobalt Sans"','600 30px "Kobalt Sans"','italic 700 60px "Court Display"'].map(f=>document.fonts.load(f)))}catch(e){}}
@@ -1787,6 +1792,7 @@ async function planImage(s,sug,mins){
     if(ms.length)txt(sgn(st.find(q=>q.i===i).gd),cx[2],base,'500 34px '+SANS,'#14213D','right');
     txt(String(Math.round(E.R[i])),cx[3],base,'500 34px '+SANS,'#14213D','right');
     if(k<3){g.fillStyle='#DDE4F2';g.fillRect(pad,top+rowT,W-2*pad,2)}});
+  markImg(g,c.width,c.height);
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'));
 }
 async function dayImage(s,date){
@@ -1842,6 +1848,7 @@ async function dayImage(s,date){
     if(de)txt(sgn(de),cx[4],base,'500 26px '+SANS,de>0?'#12459E':'#6B7488','right');
     if(k<3){g.fillStyle='#DDE4F2';g.fillRect(pad,top+rowT,W-2*pad,2)}
   });
+  markImg(g,c.width,c.height);
   return new Promise((ok,no)=>c.toBlob(b=>b?ok(b):no(new Error('blob')),'image/png'));
 }
 const briefBox=a=>a.length?`<div class="brief"><h3>Kurz gesagt</h3>${a.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:'';
