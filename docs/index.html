@@ -282,7 +282,7 @@ input[type=date],select{font:inherit;font-size:16px;height:44px;padding:0 10px;b
 .ttags .tag{font-size:13px;padding:4px 10px}
 .share-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .tchance{margin:8px 0 16px;display:grid;gap:10px}
-.tchance h4{margin:0;font-size:15px;font-weight:500}
+.tchance h3{margin:0;font:normal 500 15px/1.3 "Kobalt Sans","Source Sans 3",system-ui,sans-serif;letter-spacing:0;text-transform:none}
 .tchance ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .tchance li{display:grid;grid-template-columns:auto 64px 1fr 72px;align-items:center;gap:10px}
 .tbar{height:8px;border-radius:4px;background:var(--g50);overflow:hidden}
@@ -290,9 +290,10 @@ input[type=date],select{font:inherit;font-size:16px;height:44px;padding:0 10px;b
 .tchance b{text-align:right;font-weight:500;font-variant-numeric:tabular-nums}
 .tchance .note{margin:0}
 .goals{background:var(--k50);border-radius:12px;padding:12px 16px;display:grid;gap:8px}
-.goals h4{margin:0;font-size:15px;font-weight:500}
+.goals h3{margin:0;font:normal 500 15px/1.3 "Kobalt Sans","Source Sans 3",system-ui,sans-serif;letter-spacing:0;text-transform:none}
 .goals ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-.goals li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center;font-size:14px;line-height:1.4}
+.goals li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;font-size:14px;line-height:1.4;padding:8px 0;background:none;border-radius:0;border-top:1px solid var(--line)}
+.goals li:first-child{border-top:0}
 .goals li b{font-weight:500}
 .goals .note{margin:0}
 .cine{position:fixed;inset:0;z-index:20;background:#0A3F96;display:grid;place-items:center;animation:fade .25s var(--ease)}
@@ -445,7 +446,7 @@ button.pslot:active{transform:scale(.97);background:var(--k100)}
 .shot{display:block;width:100%;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
 .actions.wrapok{flex-wrap:wrap}
 @media(max-width:600px){.actions.wrapok .btn{flex:1 1 40%;justify-content:center}}
-@media(max-width:859px){#openAdd{display:none!important}.top{grid-template-columns:minmax(0,1fr)}header{grid-template-columns:minmax(0,1fr)}.season{justify-items:start}}
+@media(max-width:859px){.top>.card:last-child{order:-1}body.mday .top>.card:last-child{order:0}#openAdd{display:none!important}.top{grid-template-columns:minmax(0,1fr)}header{grid-template-columns:minmax(0,1fr)}.season{justify-items:start}}
 @media(max-width:600px){.fig{height:300px}table{font-size:13px}th,td{padding:8px 5px}.scroll{margin:0 -5px}.champwrap{padding:16px}.seg{width:16px}.mrow{grid-template-columns:minmax(0,1fr) auto}.mrow .del{grid-column:2}.card{padding:16px}}
 
 
@@ -1073,7 +1074,7 @@ function goalsHtml(ms,sug,t0=0,title='Ziel für heute'){
     else line=ahead.length?goalChase(p,ahead[0],sug,ws):'';
     return line?`<li>${bdg(p.i,'sm')}<span><b>${esc(p.name)}</b> ${esc(line)}</span></li>`:''});
   const x2=ws.some(w=>w>1)?`<p class="gnote">Gezählt wird der Games-Vorsprung aus allen Matches des Abends, Matches mit x2 zählen doppelt.</p>`:'';
-  return `<div class="goals"><h4>${esc(title)}</h4>${x2}<ul>${rows.join('')}</ul></div>`;
+  return `<div class="goals"><h3>${esc(title)}</h3>${x2}<ul>${rows.join('')}</ul></div>`;
 }
 function titlesHtml(s){
   const ts=titlesFor(s);if(!ts.length)return'';
@@ -1092,6 +1093,7 @@ function renderPlan(ms,done){
   const todayAll=live&&!done?S.matches.filter(m=>m.season===s&&!m.pre&&m.date===t):[];
   if(todayAll[0]&&todayAll[0].n)S.dur=todayAll[0].n;
   const playing=todayAll.length>0&&todayAll.length<S.dur&&S.cfg.ended!==t;
+  document.body.classList.toggle('mday',playing);
   const todayMs=playing?todayAll:[];
   const sug=live&&!done?(playing?suggest(ms,S.dur-todayMs.length):suggest(ms,S.dur,null)):[];
   S.planSug=playing?[]:sug;S.next=sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
@@ -1490,7 +1492,7 @@ function titleChance(s){
 const tcPct=x=>x>=.995&&x<1?'über 99 %':x>0&&x<.005?'unter 1 %':Math.round(x*100)+' %';
 function titleHtml(){if(isAll())return '';const p=titleChance(cur());if(!p)return '';
   const o=[0,1,2,3].sort((i,j)=>p[j]-p[i]||i-j);
-  return `<div class="tchance"><h4>Titelchance</h4><ul>${o.map(i=>`<li>${bdg(i,'sm')}<span>${esc(P[i])}</span><span class="tbar"><i style="width:${(p[i]*100).toFixed(1)}%;background:${PCOL[i]}"></i></span><b class="num">${tcPct(p[i])}</b></li>`).join('')}</ul><p class="note">Die App spielt die restlichen Matches der Saison 5000-mal durch. Jedes Game geht dabei mit der Chance aus der Gesamt-Elo an ein Duo, und jedes Match endet bei 6 Games. Weil die Elo nach wenigen Matches nur eine Schätzung ist, schwankt sie in jedem Durchgang ein wenig.</p></div>`}
+  return `<div class="tchance"><h3>Titelchance</h3><ul>${o.map(i=>`<li>${bdg(i,'sm')}<span>${esc(P[i])}</span><span class="tbar"><i style="width:${(p[i]*100).toFixed(1)}%;background:${PCOL[i]}"></i></span><b class="num">${tcPct(p[i])}</b></li>`).join('')}</ul><details class="fair"><summary>So entsteht die Titelchance</summary><p>Die App spielt die restlichen Matches der Saison 5000-mal durch. Jedes Game geht dabei mit der Chance aus der Gesamt-Elo an ein Duo, und jedes Match endet bei 6 Games. Weil die Elo nach wenigen Matches nur eine Schätzung ist, schwankt sie in jedem Durchgang ein wenig.</p></details></div>`}
 function chanceSec(i,st,ms){
   const s=cur();if(isAll()||s!==S.cfg.season||seasonDone(s)||!ms.length)return'';
   const pl=st.players,r=pl.findIndex(p=>p.i===i);if(r<0)return'';
