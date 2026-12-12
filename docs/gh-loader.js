@@ -1,3 +1,4 @@
+// Padel-Saison · © 2026 Lennartx7 · Alle Rechte vorbehalten.
 // GitHub-Pages-Ersatz für die Artifact-Laufzeit (window.claude): liest data.json, speichert per GitHub-API.
 (() => {
   const OWNER = 'Lennartx7', REPO = 'padel', FILE = 'data.json', REPO_PATH = 'docs/data.json', KEY = 'padel-gh-token';
@@ -81,6 +82,10 @@
       location.reload();
     };
     f.appendChild(b);
+    const c = document.createElement('p');
+    c.style.cssText = 'margin:8px 0 0;font-size:12px;color:#5B6472';
+    c.textContent = '© 2026 Lennartx7 · Alle Rechte vorbehalten';
+    f.appendChild(c);
     document.body.appendChild(f);
   }
 
