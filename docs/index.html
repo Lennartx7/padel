@@ -420,6 +420,11 @@ button.pslot:active{transform:scale(.97);background:var(--k100)}
 #plan li.done.tap .prow{flex:1;min-width:0}
 #plan li.done.tap .pen{flex:none}
 .goals .gnote{margin:4px 0 10px;font-size:13px;color:var(--muted);line-height:1.35}
+.gteam{display:grid;gap:2px}.gteam+.gteam{margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+.gth{display:flex;align-items:center;gap:6px;font-size:15px}.gth b{font-weight:600;margin-left:4px}.goals .gfoot{margin:6px 0 0}.goals .gteam li:last-child{padding-bottom:0}
+.goals .gteam li{grid-template-columns:52px minmax(0,1fr);align-items:start}
+.goals .gteam li small{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+.goals .gd{font-weight:700;font-size:17px;line-height:1.2;color:var(--k700,#0F5BD1)}
 .banner.pend p{margin:0 0 10px}
 .banner.pend .share-row{margin-top:0}
 .mds.mdo{background:transparent;opacity:.75}
@@ -1060,8 +1065,28 @@ function goalDefend(p,c,sug,ws){
   return `bleibt vor ${c.name}, solange ${them} höchstens ${gN(Y)} mehr holen als ${me}`;
 }
 let RK1=()=>false;
+/* Ziel am Matchday je Team: Alle Matches des Abends hat dieselbe Paarung, also hängt jede Platzänderung nur am Games-Vorsprung des Abends. */
+function teamGoals(ms,sug,t0,title){
+  const pl=stats(ms).players,ws=sug.map((_,k)=>planW(t0+k+1)),sw=ws.reduce((a,b)=>a+b,0),max=6*sw;
+  const byI=i=>pl.find(x=>x.i===i),place=(i,d,A)=>1+pl.filter(x=>x.i!==i&&x.gd+(A.includes(x.i)?d:-d)>byI(i).gd+(A.includes(i)?d:-d)).length;
+  const exTxt=D=>{const e=needEx(D,ws);return e?(e.length>1?e.slice(0,-1).join(', ')+' und '+e[e.length-1]:e[0]):''};
+  const teams=PAIRS[sug[0]].map(t=>ts(t)).sort((a,b)=>P[a[0]].localeCompare(P[b[0]]));
+  const card=(A,B)=>{
+    const ev=[];A.forEach(i=>B.forEach(j=>{const G=byI(j).gd-byI(i).gd;if(G>=0){const D=Math.floor(G/2)+1;if(D<=max)ev.push({D,i,j})}}));
+    ev.sort((a,b)=>a.D-b.D||P[a.i].localeCompare(P[b.i]));
+    const grp=[];ev.forEach(e=>{const g=grp.find(x=>x.D===e.D);g?g.e.push(e):grp.push({D:e.D,e:[e]})});
+    let rows=grp.map(g=>{const txt=g.e.map(e=>`${esc(P[e.i])} überholt ${esc(P[e.j])}`).join(', ');const pls=[...new Set(g.e.map(e=>e.i))].map(i=>`${esc(P[i])} auf Platz ${place(i,g.D,A)}`).join(', ');const ex=exTxt(g.D);
+      return `<li><span class="gd num">+${g.D}</span><span><b>${txt}</b><small>${pls}</small>${ex?`<small>zum Beispiel ${ex}</small>`:''}</span></li>`}).join('');
+    const hold=[];A.forEach(i=>B.forEach(j=>{const G=byI(i).gd-byI(j).gd;if(G>0)hold.push({i,j,Y:Math.ceil(G/2)-1})}));hold.sort((a,b)=>a.Y-b.Y);
+    const h0=hold[0],foot=rows&&h0&&h0.Y<max?`<p class="gnote gfoot">${esc(P[h0.i])} bleibt vor ${esc(P[h0.j])}, ${h0.Y?`solange ${esc(tn(B))} höchstens ${gN(h0.Y)} mehr holen`:`solange ${esc(tn(B))} nicht mehr Games holen`}.</p>`:'';
+    if(!rows){
+      rows=hold.slice(0,2).map(h=>`<li><span class="gd num">${h.Y>=max?'sicher':'−'+h.Y}</span><span><b>${esc(P[h.i])} bleibt vor ${esc(P[h.j])}</b><small>${h.Y>=max?'egal wie der Abend ausgeht':h.Y?`solange ${esc(tn(B))} höchstens ${gN(h.Y)} mehr holen`:`solange ${esc(tn(B))} nicht mehr Games holen`}</small></span></li>`).join('')||`<li><span class="gd num">–</span><span><b>Heute ist kein Platzwechsel möglich</b></span></li>`}
+    return `<div class="gteam"><div class="gth">${A.map(i=>bdg(i,'sm')).join('')}<b>${esc(tn(A))}</b></div><ul>${rows}</ul>${foot}</div>`};
+  return `<div class="goals"><h3>${esc(title)}</h3><p class="gnote">Die Zahl ist der Vorsprung in Games über ${t0?(sug.length===1?'das letzte Match':'die restlichen '+sug.length+' Matches'):(sug.length===2?'beide Matches':'alle '+sug.length+' Matches')} des Abends${ws.some(w=>w>1)?', Matches mit x2 zählen doppelt':''}.</p>${card(teams[0],teams[1])}${card(teams[1],teams[0])}</div>`;
+}
 function goalsHtml(ms,sug,t0=0,title='Ziel für heute'){
   if(!sug.length||!ms.length)return '';
+  if(sug.every(q=>q===sug[0]))return teamGoals(ms,sug,t0,title);
   const pl=stats(ms).players,RK=shRank(pl),ws=sug.map((_,k)=>planW(t0+k+1));
   RK1=(a,b)=>RK[pl.indexOf(a)]===1&&RK[pl.indexOf(b)]===1;
   const rows=pl.map((p,r)=>{
