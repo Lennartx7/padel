@@ -1438,6 +1438,7 @@ function spark(SV,i){
   return `<span class="spark" aria-hidden="true" data-n="${n}" data-lo="${lo}" data-hi="${hi}"><svg viewBox="0 0 100 32" preserveAspectRatio="none"><line class="sk-l" x1="-9" x2="-9" y1="0" y2="32" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/><line class="sk-d" x1="-9" x2="-9" y1="0" y2="0" stroke="${PCOL[i]}" stroke-width="8" stroke-linecap="round" vector-effect="non-scaling-stroke"/><line x1="0" x2="100" y1="${Y(ELO0)}" y2="${Y(ELO0)}" stroke="var(--grau)" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>${v.length>1?`<polyline points="${pts}" fill="none" stroke="${PCOL[i]}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:''}</svg></span>`;
 }
 /* Warum die Games-Bilanz fair ist. Belegt am 04.12.2026 mit 4.000 simulierten Saisons (Stärken aus den echten Matches). */
+const DFRAC={6:'ein Sechstel',7:'ein Siebtel',8:'ein Achtel',9:'ein Neuntel',10:'ein Zehntel',12:'ein Zwölftel'};
 const FRAC={6:'die Hälfte',8:'drei Achtel',9:'ein Drittel',12:'ein Viertel',15:'ein Fünftel',18:'ein Sechstel'};
 function howRank(){
   const L=lenOf(isAll()?S.cfg.season:cur()),fr=FRAC[L];
@@ -1445,7 +1446,7 @@ function howRank(){
   <p>Jedes Game zählt gleich viel. Ein 6:0 bringt deshalb +6 und ein 6:5 nur +1, und auch eine knappe Niederlage kostet wenig. Bei gleicher Bilanz entscheiden erst die gewonnenen Games, dann die Siege.</p>
   ${newFmt(isAll()?S.cfg.season:cur())?'<p>Seit Saison '+fmtFrom()+' zählt das erste Match eines Matchdays einfach, das zweite und dritte doppelt (x2). Bei zwei Matches zählen beide doppelt.</p>':''}
   <p>${newFmt(isAll()?S.cfg.season:cur())?'Da jede Paarung an gleich vielen Matchdays dran ist, hat am Saisonende jeder gleich oft mit jedem zusammengespielt.':'Da jeder in jedem Match spielt und der Plan jede Teamkombination gleich oft ansetzt, hat am Saisonende jeder gleich oft mit jedem zusammengespielt.'} Partnerglück gleicht sich dadurch aus.</p>
-  <p>Gestrichen wird nichts. ${fr?`Ein Spieltag mit drei Matches ist bei ${L} Matches ${fr} der Saison, ein schlechter Tag zählt also genau so viel wie seine Matches.`:'Ein schlechter Tag zählt genau so viel wie seine Matches.'} Wie jeder Spieltag lief, zeigt das Spielerprofil mit einem Balken pro Tag.</p>
+  <p>Gestrichen wird nichts. ${newFmt(isAll()?S.cfg.season:cur())?`Ein Matchday ist bei ${S.cfg.days||9} Matchdays ${DFRAC[S.cfg.days||9]||'1/'+(S.cfg.days||9)} der Saison, ein schlechter Abend zählt also genau so viel wie seine Matches.`:fr?`Ein Spieltag mit drei Matches ist bei ${L} Matches ${fr} der Saison, ein schlechter Tag zählt also genau so viel wie seine Matches.`:'Ein schlechter Tag zählt genau so viel wie seine Matches.'} Wie jeder Spieltag lief, zeigt das Spielerprofil mit einem Balken pro Tag.</p>
   <p>Geprüft wurde die Wertung an 4.000 simulierten Saisons mit den Spielstärken aus euren Matches. Die Games-Bilanz erkannte den stärksten Spieler dabei häufiger als eine Wertung nach Siegen, nach Elo oder mit einem Deckel pro Match oder pro Spieltag.</p></details>`;
 }
 /* Ein Balken pro Spieltag mit der Games-Bilanz dieses Tages. */
