@@ -1970,7 +1970,7 @@ function drawSheet(){
   const dm=$('delM');if(dm)dm.onclick=async()=>{
     if(!E.armed){E.armed=true;drawSheet();setTimeout(()=>{if(E&&E.armed&&$('delM')){E.armed=false;drawSheet()}},4000);return}
     const old=S.matches.find(x=>x.id===E.edit);dm.disabled=true;dm.textContent='Löscht …';
-    const ok=await persist({cfg:S.cfg,matches:S.matches.filter(x=>x.id!==E.edit)},'Match gelöscht.',null,{id:old.id,cfg:S.cfg,restore:serial(old)});
+    const ok=await persist({cfg:S.cfg,matches:S.matches.filter(x=>x.id!==E.edit)},'Match gelöscht.',null,{id:old.id,cfg:S.cfg,restore:serial(old)},null,old.id);
     if(!ok&&$('delM')){E.armed=false;drawSheet()}
   };
 }
@@ -2007,21 +2007,29 @@ async function save(){
     const ok=await persist({cfg,matches:S.matches.concat(doc)},full?'Match gespeichert. Damit beginnt Saison '+cfg.season+'.':'Match gespeichert.',res(doc).winA?1:0,{id:doc.id,cfg:S.cfg,next:!doc.fun&&!full&&doc.date===t&&dayN<S.dur},!doc.fun&&dayN>=S.dur?{s:doc.season,d:doc.date}:null);
     if(!ok)throw 0;
     pendSet(pendGet().filter(x=>x.id!==doc.id));
-  }catch(e){pendSet(pendGet().filter(x=>x.id!==doc.id).concat(serial(doc)));btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';$('live').textContent='Speichern hat nicht geklappt. Das Ergebnis ist auf diesem Gerät gemerkt. Versuch es nochmal oder trag es später über den Hinweis oben nach.'}
+  }catch(e){
+    const queued=pendSet(pendGet().filter(x=>x.id!==doc.id).concat(serial(doc)));
+    if($('save')!==btn)return;
+    btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';
+    $('live').textContent=(queued?'Ergebnis auf diesem Gerät vorgemerkt. ':'Ergebnis nicht gespeichert. Bitte zuerst notieren. ')+(saveError||'Bitte später erneut versuchen.');
+  }
 }
 async function saveEdit(p,btn){
   const old=S.matches.find(x=>x.id===E.edit);
   if(!old){closeSheet();toast('Dieses Match gibt es nicht mehr.');return}
   const doc={...old,a:p[0].slice(),b:p[1].slice(),sets:E.sets.map(s=>[s[0],s[1]]),fun:E.fun,date:E.date,at:E.date===old.date?old.at:new Date(E.date+'T20:00').getTime()};
   const ok=await persist({cfg:S.cfg,matches:S.matches.map(x=>x.id===old.id?doc:x).sort((x,y)=>x.at-y.at)},'Änderung gespeichert.',res(doc).winA?1:0,{id:old.id,cfg:S.cfg,old:serial(old)});
-  if(!ok&&$('save')){btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';$('live').textContent='Speichern hat nicht geklappt. Bitte nochmal versuchen.'}
+  if(!ok&&$('save')===btn){
+    btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';
+    $('live').textContent='Änderung nicht gespeichert. Bitte zuerst notieren. '+saveError;
+  }
 }
 function undoSave(u){return async()=>{for(let k=0;k<30&&!art;k++)await new Promise(r=>setTimeout(r,100));
   const cfg=u.cfg&&u.cfg.season?u.cfg:S.cfg;let ms;
   if(u.old){const o=norm(u.old.id,u.old);ms=S.matches.map(m=>m.id===u.id&&o?o:m).sort((x,y)=>x.at-y.at)}
   else if(u.restore){const o=norm(u.restore.id,u.restore);ms=o?S.matches.filter(m=>m.id!==o.id).concat(o).sort((x,y)=>x.at-y.at):S.matches}
   else ms=S.matches.filter(m=>m.id!==u.id);
-  persist({cfg,matches:ms},'Eintrag rückgängig gemacht.')}}
+  persist({cfg,matches:ms},'Eintrag rückgängig gemacht.',null,null,null,u.old||u.restore?null:u.id)}}
 let tt;
 function toast(msg,undo,next){
   clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(next?' wide':'');d.setAttribute('role','status');
@@ -2063,22 +2071,27 @@ async function backup(){
 async function writeCfg(c){S.cfg=c;render();persist({cfg:c,matches:S.matches},'Saison gespeichert.')}
 function serial(m){return {id:m.id,season:m.season,date:m.date,at:m.at,a:m.a.map(i=>typeof i==='number'?P[i]:i),b:m.b.map(i=>typeof i==='number'?P[i]:i),sets:m.sets,fun:!!m.fun,...(m.pre?{pre:true}:{}),...(m.n?{n:m.n}:{})}}
 const pendGet=()=>{try{const a=JSON.parse(localStorage.getItem('padel-pending')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
-const pendSet=a=>{try{a.length?localStorage.setItem('padel-pending',JSON.stringify(a)):localStorage.removeItem('padel-pending')}catch(e){}};
+const pendSet=a=>{try{a.length?localStorage.setItem('padel-pending',JSON.stringify(a)):localStorage.removeItem('padel-pending');return true}catch(e){return false}};
 function pendOpen(){const ids=new Set(S.matches.map(m=>m.id)),a=pendGet(),b=a.filter(x=>x&&!ids.has(x.id));if(b.length!==a.length)pendSet(b);return b.map(x=>norm(x.id,x)).filter(Boolean)}
 async function pendSave(){const add=pendOpen();if(!add.length)return render();let cfg=S.cfg;const mx=Math.max(...add.map(m=>m.season));if(mx>cfg.season){const {ended,...c}=cfg;cfg=Object.assign(c,{season:mx})}
   const ok=await persist({cfg,matches:S.matches.concat(add).sort((a,b)=>a.at-b.at)},add.length===1?'Ergebnis nachgetragen.':'Ergebnisse nachgetragen.');if(ok)pendSet([])}
-async function persist(state,msg,side,undo,recap){
+let saving=false, saveError='';
+async function persist(state,msg,side,undo,recap,removeId=null){
+  if(saving){toast('Ein Speichervorgang läuft bereits.');return false}
+  saveError='';
   if(!art){toast('Speichern geht nur für dich als Besitzer der Seite.');return false}
   const data=JSON.stringify({cfg:state.cfg,matches:state.matches.map(serial)}).replace(/</g,'\\u003c');
   const body=PAGE_BODY.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+data+b);
+  saving=true;
   try{sessionStorage.setItem('padel-flash',JSON.stringify({msg,side:side??null,undo:undo||null,recap:recap||null,next:!!(undo&&undo.next)}))}catch(e){}
   try{
-    await art.publish('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+PAGE_HEAD_SKEL+'</style></head><body>'+body+'</body></html>');
+    await art.publish('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+PAGE_HEAD_SKEL+'</style></head><body>'+body+'</body></html>',{removeId});
     return true;
   }catch(e){
     try{sessionStorage.removeItem('padel-flash')}catch(x){}
-    toast(e&&e.code==='conflict'?'Die Seite wurde gerade woanders geändert. Lade sie bitte neu.':'Speichern hat nicht geklappt.');return false;
-  }
+    saveError=e?.code==='conflict'?'Datenstand geändert. Bitte neu laden und die Ergebnisse prüfen.':'Speichern hat nicht geklappt. Bitte erneut versuchen.';
+    toast(saveError);return false;
+  }finally{saving=false}
 }
 
 /* ---------- Start ---------- */
@@ -2102,4 +2115,4 @@ render();
 })();
 }
 </script>
-<script src="gh-loader.js"></script>
+<script src="gh-loader.js?v=save-guard-1"></script>

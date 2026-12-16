@@ -4,21 +4,54 @@
   const OWNER = 'Lennartx7', REPO = 'padel', FILE = 'data.json', REPO_PATH = 'docs/data.json', KEY = 'padel-gh-token';
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const $ = id => document.getElementById(id);
-  let token = null, sha = null, expired = false;
+  let token = null, expired = false;
+  // Nur der beim Start angezeigte API-Stand darf die Basis eines Schreibvorgangs sein.
+  let base = null, saving = false;
   try { token = localStorage.getItem(KEY) } catch (e) {}
   const hdr = () => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
   const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
   const b64enc = s => { const u = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(r) };
 
+  function matchIds(text) {
+    const data = JSON.parse(text);
+    if (!Number.isInteger(data?.cfg?.season) || data.cfg.season < 1 || !Array.isArray(data.matches))
+      throw new Error('Ungültige Saisondaten');
+    const ids = new Set();
+    for (const match of data.matches) {
+      if (typeof match?.id !== 'string' || !match.id || ids.has(match.id) ||
+          !Array.isArray(match.a) || match.a.length !== 2 || !Array.isArray(match.b) || match.b.length !== 2 ||
+          !Array.isArray(match.sets) || !match.sets.length || match.sets.length > 3 ||
+          match.sets.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
+            pair.some(v => !Number.isInteger(v) || v < 0 || v > 20)))
+        throw new Error('Fehlendes oder doppeltes Match');
+      ids.add(match.id);
+    }
+    return ids;
+  }
+
+  async function readOwner() {
+    const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
+    if (r.status === 401) {
+      try { localStorage.removeItem(KEY) } catch (e) {}
+      token = null; expired = true;
+    }
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const j = await r.json();
+    if (!/^[a-f0-9]{40}$/i.test(j.sha) || typeof j.content !== 'string')
+      throw new Error('Dateiversion fehlt');
+    const text = b64dec(j.content);
+    return { text, sha: j.sha, ids: matchIds(text) };
+  }
+
   async function readData() {
     if (token) {
-      // Besitzer liest frisch über die API, weil Pages nach dem Speichern noch etwa eine Minute alt ausliefert
-      const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
-      if (r.ok) { const j = await r.json(); sha = j.sha; return b64dec(j.content) }
-      if (r.status === 401) { try { localStorage.removeItem(KEY) } catch (e) {} token = null; expired = true }
+      try { return await readOwner() } catch (e) { /* Pages nur als Lesekopie nutzen */ }
     }
     const r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
-    return r.ok ? r.text() : null;
+    if (!r.ok) throw new Error('Ergebnisse nicht erreichbar');
+    const text = await r.text();
+    matchIds(text);
+    return { text };
   }
 
   async function canPush() {
@@ -26,19 +59,35 @@
     try { const r = await fetch(API, { headers: hdr() }); return r.ok && !!(await r.json()).permissions?.push } catch (e) { return false }
   }
 
+  const conflict = () => Object.assign(new Error('Datenstand geändert'), { code: 'conflict' });
   const art = {
-    async publish(html) {
+    async publish(html, { removeId } = {}) {
+      if (!base || !token || saving) throw conflict();
       const m = html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
       if (!m) throw new Error('kein data-Block');
-      JSON.parse(m[1]);
-      const r = await fetch(`${API}/contents/${REPO_PATH}`, {
-        method: 'PUT', headers: hdr(),
-        body: JSON.stringify({ message: 'Ergebnis gespeichert', content: b64enc(m[1]), sha })
-      });
-      if (r.status === 409 || r.status === 422) { const e = new Error('conflict'); e.code = 'conflict'; throw e }
-      if (!r.ok) throw new Error('GitHub ' + r.status);
-      sha = (await r.json()).content.sha;
-      location.reload();
+      const ids = matchIds(m[1]);
+      // Nur explizites Löschen oder Rückgängig darf genau diese eine ID entfernen.
+      for (const id of base.ids) if (!ids.has(id) && id !== removeId) throw conflict();
+
+      saving = true;
+      try {
+        const latest = await readOwner();
+        if (latest.sha !== base.sha || latest.text !== base.text) throw conflict();
+        // Auch wenn sich nach der Vorprüfung etwas ändert, gilt die ursprüngliche Version.
+        const r = await fetch(`${API}/contents/${REPO_PATH}`, {
+          method: 'PUT', headers: hdr(),
+          body: JSON.stringify({ message: 'Ergebnis gespeichert', content: b64enc(m[1]), sha: base.sha })
+        });
+        if (r.status === 409 || r.status === 422) throw conflict();
+        if (!r.ok) throw new Error('GitHub ' + r.status);
+        base = null;
+        // Rückgängig gehört nur zu genau dem Stand, den dieser Tab gespeichert hat.
+        try {
+          const saved = await r.json();
+          if (saved.content?.sha) sessionStorage.setItem('padel-saved-sha', saved.content.sha);
+        } catch (e) { /* Das Schreiben war erfolgreich, auch ohne Rückgängig. */ }
+        location.reload();
+      } finally { saving = false }
     }
   };
 
@@ -56,8 +105,8 @@
 
   window.claude = {
     use: async n => {
-      if (n === 'artifact') return (await canPush()) ? art : null;
-      if (n === 'user') return { canEdit: canPush };
+      if (n === 'artifact') return base && await canPush() ? art : null;
+      if (n === 'user') return { canEdit: () => !!base && canPush() };
       if (n === 'downloads' && !canShareFiles) return downloads;
       throw new Error('nicht verfügbar');
     }
@@ -94,10 +143,13 @@
   let dataTxt = null;
   const page = () => fetch('./', { cache: 'reload' }).then(r => r.ok ? r.text() : null).catch(() => null);
   async function check() {
-    if (document.hidden || $('layer')?.innerHTML) return;
+    if (document.hidden || saving || $('layer')?.innerHTML) return;
     try {
       const [d, p] = await Promise.all([readData(), page()]);
-      if (d && dataTxt !== null && d !== dataTxt) return location.reload();
+      // Ein Formular kann sich auch während der beiden Abrufe geöffnet haben.
+      if (document.hidden || saving || $('layer')?.innerHTML) return;
+      if (base && !d.sha) return;
+      if (dataTxt !== null && d.text !== dataTxt) return location.reload();
       // Neue Fassung: Programm oder Gestaltung im frischen HTML weichen von der geladenen Seite ab. Höchstens alle 5 Minuten, damit ein träger Cache keine Schleife auslöst.
       const part = re => (p.match(re) || [])[1];
       if (p && (part(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/) !== $('app').textContent || part(/<style>([\s\S]*?)<\/style>/) !== document.querySelector('style').textContent)) {
@@ -112,7 +164,27 @@
   setTimeout(check, 5000);
 
   (async () => {
-    try { const t = await readData(); dataTxt = t; if (t) { JSON.parse(t); $('data').textContent = t.replace(/</g, '\\u003c') } } catch (e) {}
+    const owner = !!token;
+    try {
+      const loaded = await readData();
+      $('data').textContent = loaded.text.replace(/</g, '\\u003c');
+      dataTxt = loaded.text;
+      if (loaded.sha) base = loaded;
+    } catch (e) {}
+    try {
+      const version = sessionStorage.getItem('padel-saved-sha');
+      sessionStorage.removeItem('padel-saved-sha');
+      if (!base || version !== base.sha) sessionStorage.removeItem('padel-flash');
+    } catch (e) {}
+    if (owner && !base) {
+      const warning = document.createElement('div');
+      warning.className = 'banner';
+      warning.setAttribute('role', 'alert');
+      warning.textContent = expired
+        ? 'Zugang abgelaufen. Bitte unten erneut freischalten.'
+        : 'Ergebnisse möglicherweise veraltet. Speichern gesperrt. Bitte mit Internetverbindung neu laden.';
+      $('banner')?.before(warning);
+    }
     const s = document.createElement('script');
     s.textContent = $('app').textContent;
     document.body.appendChild(s);
