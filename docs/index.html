@@ -75,6 +75,7 @@ header{padding-block:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 
 .seg{width:22px;height:8px;border-radius:2px;background:var(--g50);box-shadow:inset 0 0 0 1px var(--line)}
 .seg.on{background:var(--k600);box-shadow:none;animation:segIn .5s var(--ease) both}
 @keyframes segIn{from{transform:scaleY(.2);opacity:.3}}
+.btn[hidden]{display:none!important}
 .btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:10px;font-weight:500;font-size:15px;transition:background-color .15s,transform .12s}
 .btn:active{transform:scale(.97)}
 .btn.pri{background:var(--k600);color:#fff}
@@ -1192,7 +1193,7 @@ function pairCard(sug,played,todayN,R){
   const slots=sug.map((_,i)=>{const no=played+i+1,w=planW(todayN+i+1),lab=`<b class="num">Match ${no}</b><small>${w===2?'zählt doppelt':'zählt einfach'}</small>`;
     return S.canWrite?`<button class="pslot${i===0?' next':''}" data-pair="${p}" aria-label="Ergebnis für Match ${no} eintragen">${lab}${i===0?'<span class="go2">Eintragen</span>':''}</button>`:`<span class="pslot${i===0?' next':''}">${lab}</span>`}).join('');
   return `<li class="pcard2"><span class="m2"><span class="nw">${esc(tnO(fa))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span></span>${oddsHtml(p)}<span class="h2h">${esc(pairHist(p,R))}</span></span><span class="pslots" style="grid-template-columns:repeat(${sug.length},minmax(0,1fr))">${slots}</span></li>`}
-async function setEnded(d,msg){const c=Object.assign({},S.cfg);delete c.ended;if(d)c.ended=d;S.md=null;S.cfg=c;render();await persist({cfg:c,matches:S.matches},msg,null,null,d&&S.matches.some(m=>m.season===c.season&&m.date===d&&!m.fun)?{s:c.season,d}:null)}
+async function setEnded(d,msg){if(!S.canWrite)return;const c=Object.assign({},S.cfg);delete c.ended;if(d)c.ended=d;S.md=null;S.cfg=c;render();await persist({cfg:c,matches:S.matches},msg,null,null,d&&S.matches.some(m=>m.season===c.season&&m.date===d&&!m.fun)?{s:c.season,d}:null)}
 
 function drawCourt(){
   const box=$('court'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;
@@ -1933,6 +1934,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.tar
 let E=null;
 const SP=(i,se)=>newFmt(se??S.cfg.season)?fixSides(...PAIRS[i]):PAIRS[i];
 function openAdd(p){
+  if(!S.canWrite||cur()!==S.cfg.season)return;
   E={pair:Number.isInteger(p)?p:(S.next??0),sets:[[null,null]],fun:false,date:today()};drawSheet();
 }
 function openEdit(id){
@@ -1968,6 +1970,7 @@ function drawSheet(){
   const v=check();$('live').textContent=v.msg;$('live').className='live'+(v.ok?'':v.bad?' warn bad':' warn');$('save').disabled=!v.ok;
   $('save').onclick=save;
   const dm=$('delM');if(dm)dm.onclick=async()=>{
+    if(!S.canWrite||!E?.edit)return;
     if(!E.armed){E.armed=true;drawSheet();setTimeout(()=>{if(E&&E.armed&&$('delM')){E.armed=false;drawSheet()}},4000);return}
     const old=S.matches.find(x=>x.id===E.edit);dm.disabled=true;dm.textContent='Löscht …';
     const ok=await persist({cfg:S.cfg,matches:S.matches.filter(x=>x.id!==E.edit)},'Match gelöscht.',null,{id:old.id,cfg:S.cfg,restore:serial(old)},null,old.id);
@@ -1995,7 +1998,7 @@ function check(){
 }
 function closeSheet(){$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.()}
 async function save(){
-  if(!check().ok)return;
+  if(!S.canWrite||!E||!check().ok)return;
   const p=SP(E.pair,E.season),btn=$('save');btn.disabled=true;btn.textContent='Speichert …';
   if(E.edit)return saveEdit(p,btn);
   const full=!E.fun&&seasonMatches(S.cfg.season).length>=lenOf(S.cfg.season),cfg=full?(({ended,...c})=>Object.assign(c,{season:S.cfg.season+1}))(S.cfg):S.cfg;
@@ -2024,7 +2027,8 @@ async function saveEdit(p,btn){
     $('live').textContent='Änderung nicht gespeichert. Bitte zuerst notieren. '+saveError;
   }
 }
-function undoSave(u){return async()=>{for(let k=0;k<30&&!art;k++)await new Promise(r=>setTimeout(r,100));
+function undoSave(u){return async()=>{
+  if(!S.canWrite)return;
   const cfg=u.cfg&&u.cfg.season?u.cfg:S.cfg;let ms;
   if(u.old){const o=norm(u.old.id,u.old);ms=S.matches.map(m=>m.id===u.id&&o?o:m).sort((x,y)=>x.at-y.at)}
   else if(u.restore){const o=norm(u.restore.id,u.restore);ms=o?S.matches.filter(m=>m.id!==o.id).concat(o).sort((x,y)=>x.at-y.at):S.matches}
@@ -2042,6 +2046,7 @@ function toast(msg,undo,next){
 
 /* ---------- Saison-Einstellungen ---------- */
 function openCfg(){
+  if(!S.canWrite)return;
   const n=seasonMatches(S.cfg.season).length;
   $('layer').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="cf">
   <h2 id="cf">Saison ${S.cfg.season}</h2><p class="sub" style="margin:0">${n} Matches gespielt</p>
@@ -2064,22 +2069,23 @@ function openCfg(){
   $('close').onclick=closeSheet;$('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
 }
 async function backup(){
+  if(!S.canWrite)return;
   const name='padel-sicherung-'+today()+'.json',blob=new Blob([JSON.stringify({cfg:S.cfg,matches:S.matches.map(serial)},null,1)],{type:'application/json'});
   if(dlNs){try{await dlNs.save({filename:name,data:blob});toast('Sicherung gespeichert.')}catch(e){if(!e||e.code!=='declined')toast('Speichern ging nicht. Bitte nochmal versuchen.')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
-async function writeCfg(c){S.cfg=c;render();persist({cfg:c,matches:S.matches},'Saison gespeichert.')}
+async function writeCfg(c){if(!S.canWrite)return;S.cfg=c;render();persist({cfg:c,matches:S.matches},'Saison gespeichert.')}
 function serial(m){return {id:m.id,season:m.season,date:m.date,at:m.at,a:m.a.map(i=>typeof i==='number'?P[i]:i),b:m.b.map(i=>typeof i==='number'?P[i]:i),sets:m.sets,fun:!!m.fun,...(m.pre?{pre:true}:{}),...(m.n?{n:m.n}:{})}}
 const pendGet=()=>{try{const a=JSON.parse(localStorage.getItem('padel-pending')||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
 const pendSet=a=>{try{a.length?localStorage.setItem('padel-pending',JSON.stringify(a)):localStorage.removeItem('padel-pending');return true}catch(e){return false}};
 function pendOpen(){const ids=new Set(S.matches.map(m=>m.id)),a=pendGet(),b=a.filter(x=>x&&!ids.has(x.id));if(b.length!==a.length)pendSet(b);return b.map(x=>norm(x.id,x)).filter(Boolean)}
-async function pendSave(){const add=pendOpen();if(!add.length)return render();let cfg=S.cfg;const mx=Math.max(...add.map(m=>m.season));if(mx>cfg.season){const {ended,...c}=cfg;cfg=Object.assign(c,{season:mx})}
+async function pendSave(){if(!S.canWrite)return;const add=pendOpen();if(!add.length)return render();let cfg=S.cfg;const mx=Math.max(...add.map(m=>m.season));if(mx>cfg.season){const {ended,...c}=cfg;cfg=Object.assign(c,{season:mx})}
   const ok=await persist({cfg,matches:S.matches.concat(add).sort((a,b)=>a.at-b.at)},add.length===1?'Ergebnis nachgetragen.':'Ergebnisse nachgetragen.');if(ok)pendSet([])}
 let saving=false, saveError='';
 async function persist(state,msg,side,undo,recap,removeId=null){
   if(saving){toast('Ein Speichervorgang läuft bereits.');return false}
   saveError='';
-  if(!art){toast('Speichern geht nur für dich als Besitzer der Seite.');return false}
+  if(!S.canWrite||!art)return false;
   const data=JSON.stringify({cfg:state.cfg,matches:state.matches.map(serial)}).replace(/</g,'\\u003c');
   const body=PAGE_BODY.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+data+b);
   saving=true;
@@ -2089,7 +2095,7 @@ async function persist(state,msg,side,undo,recap,removeId=null){
     return true;
   }catch(e){
     try{sessionStorage.removeItem('padel-flash')}catch(x){}
-    saveError=e?.code==='conflict'?'Datenstand geändert. Bitte neu laden und die Ergebnisse prüfen.':'Speichern hat nicht geklappt. Bitte erneut versuchen.';
+    saveError=e?.code==='denied'?'Schreibzugriff nicht bestätigt. Bitte Verbindung und Schlüssel prüfen.':e?.code==='conflict'?'Datenstand geändert. Bitte neu laden und die Ergebnisse prüfen.':'Speichern hat nicht geklappt. Bitte erneut versuchen.';
     toast(saveError);return false;
   }finally{saving=false}
 }
@@ -2120,15 +2126,18 @@ window.claude?.onResults?.(text=>{
   _fc.k='';_dc.k='';_pre=null;_tc=null;
   render();
 });
-try{const f=JSON.parse(sessionStorage.getItem('padel-flash')||'null');sessionStorage.removeItem('padel-flash');if(f){if(f.side!==null)ballFrom=f.side;firstCourt=false;setTimeout(()=>toast(f.msg,f.undo&&f.undo.id?undoSave(f.undo):null,!!f.next),300);if(f.recap)setTimeout(()=>{if(!$('layer').innerHTML)openCine(f.recap.s,f.recap.d)},f.side!==null?3600:900)}}catch(e){}
 render();
 (async()=>{
-  try{art=window.claude?.use?await window.claude.use('artifact'):null}catch(e){art=null}
-  let edit=!!art;
-  try{const u=await window.claude.use('user');if(u)edit=edit&&!!(await u.canEdit())}catch(e){}
-  S.canWrite=edit;render();
+  try{
+    const candidate=await window.claude.use('artifact');
+    const user=candidate&&await window.claude.use('user');
+    if(S.status==='ok'&&await user?.canEdit())art=candidate;
+  }catch(e){art=null}
+  S.canWrite=!!art;
+  try{const f=JSON.parse(sessionStorage.getItem('padel-flash')||'null');sessionStorage.removeItem('padel-flash');if(f&&S.canWrite){if(f.side!==null)ballFrom=f.side;firstCourt=false;setTimeout(()=>toast(f.msg,f.undo&&f.undo.id?undoSave(f.undo):null,!!f.next),300);if(f.recap)setTimeout(()=>{if(!$('layer').innerHTML)openCine(f.recap.s,f.recap.d)},f.side!==null?3600:900)}}catch(e){}
+  render();
   try{dlNs=await window.claude.use('downloads')}catch(e){dlNs=null}
 })();
 }
 </script>
-<script src="gh-loader.js?v=sync-2"></script>
+<script src="gh-loader.js?v=owner-7"></script>

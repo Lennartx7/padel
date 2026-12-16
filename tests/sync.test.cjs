@@ -20,7 +20,7 @@ async function phone(options = {}) {
   const state = { data: start, sha: A, reads: 0, pages: 0, reloads: 0, writes: 0, ...options };
   const handlers = {}, timers = new Map(), nodes = {}, values = state.session ?? new Map();
   const element = id => nodes[id] ??= { style: {}, innerHTML: '', setAttribute() {}, before() {}, remove() {},
-    appendChild() {}, querySelectorAll: () => [], addEventListener() {} };
+    appendChild(child) { if (child.tag === 'button') state.login = child; }, querySelectorAll: () => [], addEventListener() {} };
   element('data').textContent = encoded(start);
   element('app').textContent = source;
   element('style').textContent = html.split('<style>')[1].split('</style>')[0];
@@ -33,11 +33,13 @@ async function phone(options = {}) {
       if (node.tag !== 'script') return;
       const script = node.textContent.replace('/* ---------- Start ---------- */', `
         renderPlan = renderLadder = renderPanel = () => {};
-        globalThis.inspect = { S, closeSheet, seasonMatches, stats, preChance };
+        globalThis.inspect = { S, closeSheet, seasonMatches, stats, preChance, openEdit, save,
+          writeCfg, setEnded, pendSave, pendGet, backup, undoSave, persist, editing: () => !!E };
       `);
       vm.runInContext(script, ctx, { timeout: 1000 });
     } } };
   const ctx = vm.createContext({
+    prompt: () => 'test', alert: msg => { state.message = msg; },
     document: doc, window: {}, addEventListener: listen, localStorage: local, sessionStorage: local,
     ResizeObserver: class { observe() {} }, innerWidth: state.width || 390, matchMedia: () => ({ matches: false }),
     location: { reload() { state.reloads++; } }, TextEncoder, TextDecoder, btoa, atob, AbortController,
@@ -50,7 +52,11 @@ async function phone(options = {}) {
         if (state.htmlDelay) await state.htmlDelay;
         return { ok: true, text: async () => state.html ?? html };
       }
-      if (url.endsWith('/padel')) return { ok: !state.permissionError, json: async () => ({ permissions: { push: true } }) };
+      if (url === 'https://api.github.com/user') {
+        assert.equal(opts.headers.Authorization, 'Bearer test');
+        return { ok: !state.userError, json: async () => ({ id: state.userId ?? 350206001 }) };
+      }
+      if (url.endsWith('/padel')) return { ok: !state.permissionError, json: async () => ({ owner: { id: state.repoOwner ?? 350206001 }, permissions: { push: !state.readOnly } }) };
       const api = url.includes('/contents/');
       state.reads++;
       if (state.delay) await state.delay;
@@ -64,7 +70,7 @@ async function phone(options = {}) {
   });
   vm.runInContext(loader, ctx);
   await tick();
-  return Object.assign(state, { doc, element, timers,
+  return Object.assign(state, { doc, element, timers, local,
     ui: () => ctx.inspect, handle: () => ctx.window.claude.use('artifact'),
     async fire(name, event = {}) { for (const f of handlers[name] || []) f(event); await tick(); }
   });
@@ -270,4 +276,103 @@ test('Beim Speichern weder den Stand austauschen noch die Seite neu laden', asyn
   await assert.rejects(saving, { code: 'conflict' });
   assert.equal(s.reloads, 0);
   assert.equal(s.writes, 0);
+});
+
+test('Admin-Knöpfe bleiben auch mit dem normalen Button-Layout bis zur Freigabe ausgeblendet', () => {
+  assert.match(html, /\.btn\[hidden\]\s*\{\s*display:\s*none\s*!important/);
+  for (const id of ['openAdd','openCfg']) assert.match(html, new RegExp('id="' + id + '" hidden'));
+});
+
+for (const width of [360, 390, 430, 1280]) {
+  test(width + 'px: Gäste können weder Formulare öffnen noch Ergebnisse vormerken', async () => {
+    const s = await phone({ width, data: updated });
+    const ui = s.ui(), before = encoded([ui.S.cfg, ui.S.matches]);
+    assert.equal(ui.S.canWrite, false);
+    assert.equal(s.element('openCfg').hidden, true);
+    assert.equal(s.element('openAdd').hidden, true);
+    assert.equal(s.element('fab').style.display, 'none');
+    for (const id of ['openCfg','openAdd','openAdd2']) s.element(id).onclick();
+    ui.openEdit('m1');
+    assert.equal(ui.editing(), false);
+    assert.equal(s.element('layer').innerHTML, '');
+    await ui.save();
+    await ui.writeCfg({ season: 3 });
+    await ui.setEnded('2026-12-17');
+    await ui.pendSave();
+    await ui.backup();
+    await ui.undoSave({ id: 'm1' })();
+    assert.equal(await ui.persist(updated), false);
+    assert.equal(ui.pendGet().length, 0);
+    assert.equal(encoded([ui.S.cfg, ui.S.matches]), before);
+    assert.equal(s.writes, 0);
+  });
+  test(width + 'px: Eigentümer kann weiterhin Ergebnisse und Saison öffnen', async () => {
+    const s = await phone({ width, data: updated, owner: true });
+    const ui = s.ui();
+    assert.equal(ui.S.canWrite, true);
+    assert.equal(s.element('fab').style.display, width < 860 ? 'flex' : 'none');
+    assert.equal(s.element('openAdd').hidden, false);
+    assert.equal(s.element('openCfg').hidden, false);
+    s.element(width < 860 ? 'openAdd2' : 'openAdd').onclick();
+    assert.ok(ui.editing());
+    assert.match(s.element('sheetAdd').innerHTML, /Ergebnis eintragen/);
+    ui.closeSheet();
+    ui.openEdit('m1');
+    assert.match(s.element('sheetAdd').innerHTML, /Match löschen/);
+    ui.closeSheet();
+    s.element('openCfg').onclick();
+    assert.match(s.element('layer').innerHTML, /Neue Saison/);
+    ui.closeSheet();
+    ui.S.view = 1;
+    s.element('openAdd2').onclick();
+    assert.equal(ui.editing(), false);
+    assert.equal(s.writes, 0);
+  });
+}
+
+for (const options of [{ userId: 123 }, { repoOwner: 123 }, { readOnly: true }, { apiError: 401 },
+                       { userError: true }, { permissionError: true }, { offline: true }]) {
+  test('Lesemodus trotz hinterlegtem Schlüssel ' + JSON.stringify(options), async () => {
+    const s = await phone({ owner: true, ...options });
+    assert.equal(await s.handle(), null);
+    assert.equal(s.ui().S.canWrite, false);
+    s.element('openCfg').onclick();
+    s.element('openAdd2').onclick();
+    assert.equal(s.element('layer').innerHTML, '');
+    assert.equal(s.ui().editing(), false);
+    assert.equal(s.writes, 0);
+  });
+}
+
+test('Abmeldung in anderem Tab sperrt bereits geöffneten Editor', async () => {
+  const s = await phone({ owner: true });
+  const art = await s.handle();
+  s.local.removeItem('padel-gh-token');
+  await s.fire('storage', { storageArea: s.local, key: 'padel-gh-token' });
+  assert.equal(s.reloads, 1);
+  assert.equal(await s.handle(), null);
+  await assert.rejects(art.publish('<script type="application/json" id="data">' + encoded(updated) + '</script>'));
+  assert.equal(s.writes, 0);
+});
+
+test('Neues Gerät speichert nur den geprüften Schlüssel und kann sich wieder abmelden', async () => {
+  const session = new Map(), key = 'padel-gh-token';
+  for (const options of [{ userId: 123 }, { userError: true }, { readOnly: true }]) {
+    const s = await phone({ session, ...options });
+    await s.login.onclick();
+    assert.ok(s.message);
+    assert.equal(session.has(key), false);
+    assert.equal(s.reloads, 0);
+    assert.equal(s.writes, 0);
+  }
+  const guest = await phone({ session });
+  await guest.login.onclick();
+  assert.equal(guest.reloads, 1);
+  assert.equal(session.has(key), true);
+  const owner = await phone({ session });
+  assert.equal(owner.ui().S.canWrite, true);
+  await owner.login.onclick();
+  assert.equal(session.has(key), false);
+  assert.equal(owner.reloads, 1);
+  assert.equal((await phone({ session })).ui().S.canWrite, false);
 });

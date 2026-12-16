@@ -2,13 +2,14 @@
 // GitHub-Pages-Ersatz für die Artifact-Laufzeit (window.claude): liest data.json, speichert per GitHub-API.
 (() => {
   const OWNER = 'Lennartx7', REPO = 'padel', FILE = 'data.json', REPO_PATH = 'docs/data.json', KEY = 'padel-gh-token';
+  const OWNER_ID = 350206001; // Öffentliche GitHub-Konto-ID von Lennartx7.
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const $ = id => document.getElementById(id);
   let token = null, expired = false;
   // Nur der beim Start angezeigte API-Stand darf die Basis eines Schreibvorgangs sein.
   let base = null, saving = false;
   try { token = localStorage.getItem(KEY) } catch (e) {}
-  const hdr = () => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+  const hdr = (key = token) => ({ Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
   const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
   const b64enc = s => { const u = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(r) };
 
@@ -69,14 +70,19 @@
     return { text };
   }
 
-  let permissionFailed = false;
-  async function canPush() {
-    if (!token) return false;
+  let permissionFailed = false, verified = false;
+  // Die App lässt nur den Eigentümer eintragen. GitHub prüft beim PUT die Rechte des Schlüssels.
+  async function canPush(key = token) {
+    if (!key) return false;
     try {
       const allowed = await timedRead(async signal => {
-        const r = await fetch(API, { headers: hdr(), signal, cache: 'no-store' });
-        if (!r.ok) throw new Error('GitHub ' + r.status);
-        return !!(await r.json()).permissions?.push;
+        async function read(url) {
+          const r = await fetch(url, { headers: hdr(key), signal, cache: 'no-store', redirect: 'error' });
+          if (!r.ok) throw new Error('GitHub ' + r.status);
+          return r.json();
+        }
+        const [user, repo] = await Promise.all([read('https://api.github.com/user'), read(API)]);
+        return user.id === OWNER_ID && repo.owner?.id === OWNER_ID && repo.permissions?.push === true;
       });
       permissionFailed = false;
       return allowed;
@@ -98,7 +104,9 @@
 
       saving = true;
       try {
-        const latest = await timedRead(readOwner);
+        const [latest, allowed] = await Promise.all([timedRead(readOwner), canPush()]);
+        if (!allowed || !token || localStorage.getItem(KEY) !== token)
+          throw Object.assign(new Error('Schreibzugriff nicht bestätigt'), { code: 'denied' });
         if (latest.sha !== base.sha || latest.text !== base.text) throw conflict();
         // Auch wenn sich nach der Vorprüfung etwas ändert, gilt die ursprüngliche Version.
         const r = await fetch(`${API}/contents/${REPO_PATH}`, {
@@ -135,8 +143,11 @@
     onResults(fn) { applyResults = fn },
     resumeSync() { if (deferred) check() },
     use: async n => {
-      if (n === 'artifact') return base && await canPush() ? art : null;
-      if (n === 'user') return { canEdit: () => !!base && canPush() };
+      if (n === 'artifact') {
+        verified = !!base && await canPush();
+        return verified ? art : null;
+      }
+      if (n === 'user') return { canEdit: () => verified && !!base && !!token };
       if (n === 'downloads' && !canShareFiles) return downloads;
       throw new Error('nicht verfügbar');
     }
@@ -155,9 +166,11 @@
       if (token) { try { localStorage.removeItem(KEY) } catch (e) {} return location.reload() }
       const t = (prompt('GitHub-Schlüssel einfügen') || '').trim();
       if (!t) return;
-      token = t;
-      if (!(await canPush())) { token = null; alert('Der Schlüssel passt nicht oder darf das Repo „padel“ nicht ändern.'); return }
-      try { localStorage.setItem(KEY, t) } catch (e) {}
+      if (!(await canPush(t))) {
+        alert(permissionFailed ? 'Zugriff konnte nicht geprüft werden. Bitte erneut versuchen.' : 'Nur Lennarts GitHub-Konto mit Schreibzugriff kann Ergebnisse eintragen.');
+        return;
+      }
+      try { localStorage.setItem(KEY, t) } catch (e) { alert('Der Schlüssel konnte auf diesem Gerät nicht gespeichert werden.'); return }
       location.reload();
     };
     f.appendChild(b);
@@ -255,6 +268,14 @@
   }
 
   function startSync() {
+    // Abmelden gilt auch für weitere geöffnete Tabs.
+    addEventListener('storage', event => {
+      if (token && event.storageArea === localStorage && (event.key === KEY || event.key === null)) {
+        token = null;
+        verified = false;
+        reload();
+      }
+    });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() });
     addEventListener('pageshow', event => { if (event.persisted) { reloading = false; wake() } });
     addEventListener('online', wake);

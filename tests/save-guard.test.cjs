@@ -30,7 +30,11 @@ async function boot(options = {}) {
     async fetch(url, opts = {}) {
       if (url === './') return { ok: false };
       if (url.startsWith('data.json?')) return { ok: true, text: async () => JSON.stringify(old) };
-      if (url.endsWith('/padel')) return { ok: true, json: async () => ({ permissions: { push: true } }) };
+      if (url === 'https://api.github.com/user') {
+        assert.equal(opts.headers.Authorization, 'Bearer test');
+        return { ok: !state.userError, json: async () => ({ id: state.userId ?? 350206001 }) };
+      }
+      if (url.endsWith('/padel')) return { ok: true, json: async () => ({ owner: { id: state.repoOwner ?? 350206001 }, permissions: { push: !state.readOnly } }) };
       assert.match(url, /\/contents\/docs\/data\.json/);
       if (opts.method === 'PUT') {
         const { sha, content } = JSON.parse(opts.body);
@@ -48,7 +52,8 @@ async function boot(options = {}) {
   };
   vm.runInNewContext(loader, ctx);
   await tick();
-  state.art = () => ctx.window.claude.use('artifact');
+  state.use = ctx.window.claude.use;
+  state.art = () => state.use('artifact');
   state.displayed = () => JSON.parse(nodes.data.textContent);
   state.layer = nodes.layer;
   return state;
@@ -161,7 +166,7 @@ async function app(s, storage = new Map()) {
   const ctx = {
     document: { getElementById: element, querySelectorAll: () => [], addEventListener: noop,
       head: { querySelector: noop }, body: { innerHTML: wrap(doc) } },
-    window: { claude: { use: name => name === 'artifact' ? s.art() : null } },
+    window: { claude: { use: s.use } },
     addEventListener: noop, setTimeout: noop, clearTimeout: noop, ResizeObserver: class { observe() {} },
     localStorage, sessionStorage: localStorage, innerWidth: 390, matchMedia: () => ({ matches: false })
   };
@@ -237,3 +242,14 @@ test('Fehler im zweiten Satz darf keinen Schreibzugriff freischalten', async () 
   const s = await boot({ data: { ...old, matches: [{ ...match('m'), sets: [[6, 4], [3]] }] } });
   assert.equal(await s.art(), null);
 });
+
+for (const options of [{ userId: 123 }, { readOnly: true }, { repoOwner: 123 }, { userError: true }]) {
+  test('Vor Speichern neu prüfen, bei fehlender Freigabe kein PUT ' + JSON.stringify(options), async () => {
+    const s = await boot(), art = await s.art();
+    assert.ok(art);
+    Object.assign(s, options);
+    await assert.rejects(art.publish(wrap(current)), { code: 'denied' });
+    assert.equal(s.puts.length, 0);
+    assert.equal(s.reloads, 0);
+  });
+}
