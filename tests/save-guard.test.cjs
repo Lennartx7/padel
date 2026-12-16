@@ -18,7 +18,7 @@ async function boot(options = {}) {
   const nodes = { data: { textContent: JSON.stringify(old) }, app: { textContent: 'app' }, layer: { innerHTML: '' } };
   const noop = () => {};
   const ctx = {
-    TextDecoder, TextEncoder, atob, btoa, window: {}, sessionStorage: state.sessionStorage,
+    AbortController, TextDecoder, TextEncoder, atob, btoa, window: {}, sessionStorage: state.sessionStorage,
     localStorage: { getItem: () => state.guest ? null : 'test', removeItem: noop },
     document: {
       getElementById: id => nodes[id], addEventListener: noop,
@@ -26,7 +26,7 @@ async function boot(options = {}) {
       body: { appendChild: noop }
     },
     location: { reload() { state.reloads++; } },
-    addEventListener: noop, setTimeout: noop, setInterval: f => { state.check = f; },
+    addEventListener: noop, setTimeout: noop, clearTimeout: noop, setInterval: f => { state.check = f; },
     async fetch(url, opts = {}) {
       if (url === './') return { ok: false };
       if (url.startsWith('data.json?')) return { ok: true, text: async () => JSON.stringify(old) };

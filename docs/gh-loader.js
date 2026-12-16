@@ -19,7 +19,10 @@
     const ids = new Set();
     for (const match of data.matches) {
       if (typeof match?.id !== 'string' || !match.id || ids.has(match.id) ||
+          !Number.isInteger(match.season) || match.season < 1 || !Number.isFinite(match.at) ||
+          !/^\d{4}-\d\d-\d\d$/.test(match.date) ||
           !Array.isArray(match.a) || match.a.length !== 2 || !Array.isArray(match.b) || match.b.length !== 2 ||
+          new Set([...match.a, ...match.b]).size !== 4 ||
           !Array.isArray(match.sets) || !match.sets.length || match.sets.length > 3 ||
           match.sets.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
             pair.some(v => !Number.isInteger(v) || v < 0 || v > 20)))
@@ -29,8 +32,16 @@
     return ids;
   }
 
-  async function readOwner() {
-    const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
+  // Auch das Lesen des Antwortinhalts begrenzen, wenn das Handy das Netz wechselt.
+  async function timedRead(read) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try { return await read(controller.signal) }
+    finally { clearTimeout(timer) }
+  }
+
+  async function readOwner(signal) {
+    const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), signal, cache: 'no-store' });
     if (r.status === 401) {
       try { localStorage.removeItem(KEY) } catch (e) {}
       token = null; expired = true;
@@ -43,20 +54,36 @@
     return { text, sha: j.sha, ids: matchIds(text) };
   }
 
-  async function readData() {
+  async function readData(signal, initial = false) {
     if (token) {
-      try { return await readOwner() } catch (e) { /* Pages nur als Lesekopie nutzen */ }
+      try { return await readOwner(signal) }
+      catch (e) {
+        // Einen bestätigten Stand nie durch die eventuell ältere Pages-Kopie ersetzen.
+        if (!initial && token) throw e;
+      }
     }
-    const r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
+    const r = await fetch(`${FILE}?t=${Date.now()}`, { signal, cache: 'no-store' });
     if (!r.ok) throw new Error('Ergebnisse nicht erreichbar');
     const text = await r.text();
     matchIds(text);
     return { text };
   }
 
+  let permissionFailed = false;
   async function canPush() {
     if (!token) return false;
-    try { const r = await fetch(API, { headers: hdr() }); return r.ok && !!(await r.json()).permissions?.push } catch (e) { return false }
+    try {
+      const allowed = await timedRead(async signal => {
+        const r = await fetch(API, { headers: hdr(), signal, cache: 'no-store' });
+        if (!r.ok) throw new Error('GitHub ' + r.status);
+        return !!(await r.json()).permissions?.push;
+      });
+      permissionFailed = false;
+      return allowed;
+    } catch (e) {
+      permissionFailed = true;
+      return false;
+    }
   }
 
   const conflict = () => Object.assign(new Error('Datenstand geändert'), { code: 'conflict' });
@@ -71,7 +98,7 @@
 
       saving = true;
       try {
-        const latest = await readOwner();
+        const latest = await timedRead(readOwner);
         if (latest.sha !== base.sha || latest.text !== base.text) throw conflict();
         // Auch wenn sich nach der Vorprüfung etwas ändert, gilt die ursprüngliche Version.
         const r = await fetch(`${API}/contents/${REPO_PATH}`, {
@@ -103,7 +130,10 @@
     }
   };
 
+  let applyResults;
   window.claude = {
+    onResults(fn) { applyResults = fn },
+    resumeSync() { if (deferred) check() },
     use: async n => {
       if (n === 'artifact') return base && await canPush() ? art : null;
       if (n === 'user') return { canEdit: () => !!base && canPush() };
@@ -138,35 +168,104 @@
     document.body.appendChild(f);
   }
 
-  // Neue Ergebnisse und neue App-Fassungen von selbst übernehmen: beim Zurückkehren in die App und jede Minute.
-  // Nie während ein Fenster offen ist (z. B. beim Eintragen), damit nichts Getipptes verloren geht.
-  let dataTxt = null;
-  const page = () => fetch('./', { cache: 'reload' }).then(r => r.ok ? r.text() : null).catch(() => null);
-  async function check() {
-    if (document.hidden || saving || $('layer')?.innerHTML) return;
-    try {
-      const [d, p] = await Promise.all([readData(), page()]);
-      // Ein Formular kann sich auch während der beiden Abrufe geöffnet haben.
-      if (document.hidden || saving || $('layer')?.innerHTML) return;
-      if (base && !d.sha) return;
-      if (dataTxt !== null && d.text !== dataTxt) return location.reload();
-      // Neue Fassung: Programm oder Gestaltung im frischen HTML weichen von der geladenen Seite ab. Höchstens alle 5 Minuten, damit ein träger Cache keine Schleife auslöst.
-      const part = re => (p.match(re) || [])[1];
-      if (p && (part(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/) !== $('app').textContent || part(/<style>([\s\S]*?)<\/style>/) !== document.querySelector('style').textContent)) {
-        const last = +sessionStorage.getItem('padel-rl') || 0;
-        if (Date.now() - last > 300000) { sessionStorage.setItem('padel-rl', Date.now()); location.reload() }
-      }
-    } catch (e) {}
+  let dataTxt = null, checking = false, deferred = false, reloading = false;
+  let nextVersionCheck = 0, wakePending = false;
+  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML;
+
+  function reload() {
+    reloading = true;
+    location.reload();
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() });
-  addEventListener('pageshow', e => { if (e.persisted) check() });
-  setInterval(check, 60000);
-  setTimeout(check, 5000);
+
+  // Bei schwankendem Netz die gleiche Wiederherstellung nicht alle fünf Sekunden starten.
+  function recoverAccess(sha) {
+    try {
+      const key = 'padel-recovery';
+      const last = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (last?.sha === sha && Date.now() - last.at < 60000) {
+        if (base) permissionFailed = true;
+        return;
+      }
+      sessionStorage.setItem(key, JSON.stringify({ sha, at: Date.now() }));
+    } catch (e) {}
+    reload();
+  }
+
+  // Den großen HTML-Abruf von der Ergebnisabfrage trennen.
+  async function checkVersion() {
+    if (Date.now() < nextVersionCheck) return;
+    nextVersionCheck = Date.now() + 300000;
+    try {
+      const html = await timedRead(async signal => {
+        const r = await fetch('./', { signal, cache: 'reload' });
+        return r.ok ? r.text() : null;
+      });
+      if (!html) return;
+      const script = html.match(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/)?.[1];
+      const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+      if (!script || !style || (script === $('app').textContent && style === document.querySelector('style').textContent)) return;
+      if (blocked()) { nextVersionCheck = 0; deferred = true; return }
+      const last = Number(sessionStorage.getItem('padel-rl')) || 0;
+      if (Date.now() - last > 300000) {
+        sessionStorage.setItem('padel-rl', Date.now());
+        reload();
+      }
+    } catch (e) { /* Eine fehlende Versionsprüfung hindert die Ergebnisanzeige nicht. */ }
+  }
+
+  function wake() {
+    if (checking) wakePending = true;
+    else check();
+  }
+
+  async function check() {
+    if (blocked()) { deferred = true; return }
+    if (checking) return;
+    checking = true;
+    deferred = false;
+    checkVersion();
+    try {
+      const d = await timedRead(readData);
+      const recovered = d.sha && base && permissionFailed && await canPush();
+      if (blocked()) {
+        if (recovered) permissionFailed = true;
+        deferred = true;
+        return;
+      }
+      // Eine neue Schreibbasis nur beim vollständigen Start der App übernehmen.
+      if (d.sha) {
+        if (base && (base.sha !== d.sha || dataTxt !== d.text)) reload();
+        else if (!base || recovered) recoverAccess(d.sha);
+        return;
+      }
+      if (base) {
+        if (expired) reload();
+        return;
+      }
+      if (d.text === dataTxt) return;
+      if (!applyResults) return reload();
+      applyResults(d.text);
+      $('data').textContent = d.text.replace(/</g, '\\u003c');
+      dataTxt = d.text;
+    } catch (e) { /* Bei Netz- und Datenfehlern den letzten gültigen Stand behalten. */ }
+    finally {
+      checking = false;
+      if (wakePending) { wakePending = false; check() }
+    }
+  }
+
+  function startSync() {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() });
+    addEventListener('pageshow', event => { if (event.persisted) { reloading = false; wake() } });
+    addEventListener('online', wake);
+    setInterval(check, 60000);
+    setTimeout(check, 5000);
+  }
 
   (async () => {
     const owner = !!token;
     try {
-      const loaded = await readData();
+      const loaded = await timedRead(signal => readData(signal, true));
       $('data').textContent = loaded.text.replace(/</g, '\\u003c');
       dataTxt = loaded.text;
       if (loaded.sha) base = loaded;
@@ -182,12 +281,13 @@
       warning.setAttribute('role', 'alert');
       warning.textContent = expired
         ? 'Zugang abgelaufen. Bitte unten erneut freischalten.'
-        : 'Ergebnisse möglicherweise veraltet. Speichern gesperrt. Bitte mit Internetverbindung neu laden.';
+        : 'Ergebnisse möglicherweise veraltet. Speichern bleibt bis zum nächsten erfolgreichen Abgleich gesperrt.';
       $('banner')?.before(warning);
     }
     const s = document.createElement('script');
     s.textContent = $('app').textContent;
     document.body.appendChild(s);
     footer();
+    startSync();
   })();
 })();

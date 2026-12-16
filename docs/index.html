@@ -1993,7 +1993,7 @@ function check(){
   if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
   return{ok:true,msg:tn(r.winA?p[0]:p[1])+' gewinnen '+E.sets.map(s=>s.join(':')).join(', ')};
 }
-function closeSheet(){$('layer').innerHTML='';E=null;D=null}
+function closeSheet(){$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.()}
 async function save(){
   if(!check().ok)return;
   const p=SP(E.pair,E.season),btn=$('save');btn.disabled=true;btn.textContent='Speichert …';
@@ -2103,7 +2103,23 @@ $('openAdd').onclick=openAdd;$('openAdd2').onclick=openAdd;$('openCfg').onclick=
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('layer').innerHTML)closeSheet()});
 addEventListener('load',()=>setTimeout(load3D,250));if(document.readyState==='complete')setTimeout(load3D,250);
 const ro=new ResizeObserver(()=>{drawCourt();drawChart();$('fab').style.display=S.canWrite&&cur()===S.cfg.season&&innerWidth<860?'flex':'none'});ro.observe($('court'));ro.observe($('panel'));
-try{const d=JSON.parse($('data').textContent);S.cfg={season:int(d.cfg?.season,1),length:int(d.cfg?.length,18)};if(d.cfg?.fmt)S.cfg.fmt=int(d.cfg.fmt,2);if(d.cfg?.days)S.cfg.days=int(d.cfg.days,9);if([1,2].includes(d.cfg?.start))S.cfg.start=d.cfg.start;if(/^\d{4}-\d\d-\d\d$/.test(d.cfg?.ended||''))S.cfg.ended=d.cfg.ended;S.matches=(d.matches||[]).map((m,k)=>norm(m.id||'m'+k,m)).filter(Boolean).sort((a,b)=>a.at-b.at);S.status='ok'}catch(e){S.status='error'}
+function loadSeason(text){
+  const d=JSON.parse(text),cfg={season:int(d.cfg?.season,1),length:int(d.cfg?.length,18)};
+  if(d.cfg?.fmt)cfg.fmt=int(d.cfg.fmt,2);
+  if(d.cfg?.days)cfg.days=int(d.cfg.days,9);
+  if([1,2].includes(d.cfg?.start))cfg.start=d.cfg.start;
+  if(/^\d{4}-\d\d-\d\d$/.test(d.cfg?.ended||''))cfg.ended=d.cfg.ended;
+  const matches=d.matches.map((m,k)=>norm(m.id||'m'+k,m));
+  if(matches.some(m=>!m))throw new Error('Unvollständige Matchdaten');
+  S.cfg=cfg;S.matches=matches.sort((a,b)=>a.at-b.at);S.status='ok';
+}
+try{loadSeason($('data').textContent)}catch(e){S.status='error'}
+// Lesemodus: die Ansicht beibehalten, auch wenn nur ein älteres Ergebnis korrigiert wurde.
+window.claude?.onResults?.(text=>{
+  loadSeason(text);
+  _fc.k='';_dc.k='';_pre=null;_tc=null;
+  render();
+});
 try{const f=JSON.parse(sessionStorage.getItem('padel-flash')||'null');sessionStorage.removeItem('padel-flash');if(f){if(f.side!==null)ballFrom=f.side;firstCourt=false;setTimeout(()=>toast(f.msg,f.undo&&f.undo.id?undoSave(f.undo):null,!!f.next),300);if(f.recap)setTimeout(()=>{if(!$('layer').innerHTML)openCine(f.recap.s,f.recap.d)},f.side!==null?3600:900)}}catch(e){}
 render();
 (async()=>{
@@ -2115,4 +2131,4 @@ render();
 })();
 }
 </script>
-<script src="gh-loader.js?v=save-guard-1"></script>
+<script src="gh-loader.js?v=sync-2"></script>
