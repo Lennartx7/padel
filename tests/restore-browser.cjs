@@ -16,7 +16,7 @@ async function check(browser, width, owner) {
   const page = await browser.newPage({ viewport: { width, height: 780 }, hasTouch: width < 800, serviceWorkers: 'block' });
   page.setDefaultTimeout(8000);
   const errors = [], writes = [];
-  let latest = 'a'.repeat(40);
+  let latest = 'a'.repeat(40), saved = current;
   page.on('pageerror', e => errors.push(e.message));
   if (owner) await page.addInitScript(() => localStorage.setItem('padel-gh-token', 'test'));
   await page.route('**/*', route => {
@@ -35,12 +35,16 @@ async function check(browser, width, owner) {
     ] });
     if (u.pathname.endsWith('/contents/docs/data.json')) {
       if (req.method() === 'PUT') {
-        writes.push(req.postDataJSON());
-        return route.fulfill({ json: { content: { sha: 'c'.repeat(40) } } });
+        const payload = req.postDataJSON();
+        writes.push(payload);
+        if (payload.sha !== latest) return route.fulfill({ status: 409, json: {} });
+        saved = JSON.parse(Buffer.from(payload.content, 'base64'));
+        latest = 'c'.repeat(40);
+        return route.fulfill({ json: { content: { sha: latest } } });
       }
       const historical = u.searchParams.get('ref') === version;
       return route.fulfill({ json: { sha: historical ? version : latest,
-        content: Buffer.from(JSON.stringify(historical ? backup : current)).toString('base64') } });
+        content: Buffer.from(JSON.stringify(historical ? backup : saved)).toString('base64') } });
     }
     return route.abort();
   });
@@ -99,9 +103,12 @@ async function check(browser, width, owner) {
     } else {
       await page.getByText('Auswahl wiederhergestellt.', { exact: true }).waitFor();
       assert.equal(writes.length, 1);
-      assert.equal(writes[0].sha, latest);
+      assert.equal(writes[0].sha, 'a'.repeat(40));
       assert.deepEqual(JSON.parse(Buffer.from(writes[0].content, 'base64')), { cfg, matches: [game(1), game(2), game(3)] });
     }
+  } catch (e) {
+    console.error('Simulierte Schreibvorgänge', writes.length, 'Hinweis', await page.locator('.restore-footer [role=status]').allTextContents());
+    throw e;
   } finally {
     await page.close();
     if (errors.length) throw Error(errors.join('\n'));
