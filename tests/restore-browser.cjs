@@ -57,7 +57,23 @@ async function check(browser, width, owner) {
     await page.goto(url);
     await page.locator('#ghFoot').waitFor();
     await require('./sync-browser.cjs')(page, owner, width, current, version);
-    // Die Hauptziele sind auch auf kleinen Geräten direkt erreichbar.
+    // Prüfen, ob die feste Eingabe oder die Navigation auf dem Handy etwas verdeckt.
+    const mobile = width < 860;
+    if (mobile) await page.setViewportSize({ width, height: { 360: 740, 375: 667, 390: 844, 430: 932 }[width] });
+    const checkHome = async () => {
+      if (!mobile) return;
+      assert.ok(await page.evaluate(() => {
+        const end = document.querySelector('#openAdd2').getBoundingClientRect().top || innerHeight;
+        const items = document.querySelectorAll('#syncTime, #refreshResults, #ladder .lrow, #dayLinks button');
+        return [...items].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= end && el.contains(document.elementFromPoint(r.left+r.width/2, r.top+r.height/2));
+        });
+      }), 'Datenstand, vier Spieler und Spieltage sichtbar bei ' + width);
+      assert.equal(await page.locator('#seasonProgress .track i').count(), cfg.days);
+      assert.match(await page.locator('#seasonProgress').innerText(), /2 Matches/);
+    };
+    await checkHome();
     const tab = name => page.getByRole('tab', { name, exact: true });
     assert.equal(await tab('Start').getAttribute('aria-selected'), 'true');
     assert.equal(await page.locator('#ladder .lrow').count(), 4);
@@ -91,6 +107,7 @@ async function check(browser, width, owner) {
     await page.locator('#rankSw [data-r=form]').click();
     assert.ok(await scoresReady());
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await checkHome();
     const marker = page.locator('.spark .sk-d').first();
     assert.equal(await marker.evaluate(el => getComputedStyle(el).visibility), 'hidden');
     if (width === 390 || width === 1280) {
@@ -116,6 +133,17 @@ async function check(browser, width, owner) {
     await page.locator('#dayLinks [data-jump="2026-12-15"]').click();
     assert.equal(await page.locator('#mdTabs [aria-selected=true]').getAttribute('data-md'), '2026-12-15');
     assert.equal(await page.locator('#plan [data-show]').count(), 2);
+    if (mobile) {
+      assert.ok(await page.evaluate(() => {
+        const top = document.querySelector('#tabs').getBoundingClientRect().bottom;
+        const court = document.querySelector('#court').getBoundingClientRect().top;
+        const limit = document.querySelector('#openAdd2').getBoundingClientRect().top || innerHeight;
+        return [...document.querySelectorAll('#plan .sc')].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.top >= top && r.bottom <= Math.min(limit, court);
+        });
+      }), 'Ergebnisse oberhalb des Platzes');
+    }
     // In den Testdaten steht das alphabetisch erste Duo an zweiter Stelle.
     const score = await page.locator('#plan [data-show][aria-pressed=true] .sc').innerText();
     assert.equal(score, '4:6');

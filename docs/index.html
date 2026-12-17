@@ -153,6 +153,7 @@ header{padding-block:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 
 .split .lstat b{font-size:22px}
 .gcap{grid-column:2/4;display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
 .gcap span:first-child{color:var(--k700)}
+.gcap small{font:inherit}
 .spark{grid-column:2/4;display:block;height:32px}
 .spark svg{display:block;width:100%;height:100%;overflow:visible}
 .spark :is(.sk-l,.sk-d)[x1="-9"]{visibility:hidden}
@@ -572,7 +573,7 @@ header .summary{grid-column:1/-1}
 .summary h1{max-width:none;margin:0;font-size:clamp(26px,3.8vw,42px);line-height:1.1}
 .summary .season{margin:8px 0 12px;grid-template-columns:1fr auto minmax(260px,340px);align-items:center;gap:24px;justify-items:start}
 #mdBar[hidden],#mdTabs[hidden],#overview[hidden],#panel[hidden]{display:none}
-#tabs{border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:visible;margin:0 0 20px;background:var(--surface);box-shadow:0 0 0 100vmax #fff;clip-path:inset(calc(-1 * env(safe-area-inset-top,0px)) -100vmax 0)}
+#tabs{border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:visible;margin:0 0 20px;background:var(--surface);box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax 0)}
 #tabs button{font-weight:500;white-space:nowrap;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 0 5px;margin:0;border-bottom:3px solid transparent}
 #tabs button[aria-selected=true]{font-weight:700;color:var(--k700);border-color:var(--k600);background:var(--k50)}
 #tabs button:focus-visible{outline-offset:-3px}
@@ -593,7 +594,11 @@ header .summary{grid-column:1/-1}
 .profile-links{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 24px}
 .profile-links button{display:flex;align-items:center;background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:12px;font-weight:500}
 .profile-links .icon{margin-left:auto;color:var(--k700)}
-#champ:not(:empty){margin:0 0 16px}
+#champ:empty{display:none}
+@media(min-width:860px){
+  #champ:not(:empty){grid-area:1/1/2/3}
+  .top:has(#champ:not(:empty)) :is(#standings,#matchday){grid-row:2}
+}
 #layer:not(:empty) ~ .toast.action{display:none}
 #layer:not(:empty) ~ .toast:not(.action){pointer-events:none;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));max-width:95vw}
 @media(max-width:859px){
@@ -837,6 +842,52 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
   .day-links button{min-height:48px;padding-block:6px}
 }
 
+/* Der obere Schutzbereich bleibt am Fensterrand, auch bevor die Reiter dort ankommen. */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#082d75;z-index:5;pointer-events:none}
+#seasonProgress{display:none}
+@media(max-width:859px){
+  #seasonProgress:not(:empty){display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;line-height:20px;margin:2px 0 8px;color:var(--muted)}
+  #seasonProgress .track{display:flex;flex:1;gap:3px}
+  .track i{height:6px;border-radius:3px;flex:1;background:var(--line)}
+  .track [data-state=done]{background:var(--k600)}
+  .track [data-state=now]{box-shadow:inset 0 0 0 2px var(--k600)}
+
+  /* Name, Kurve und Elo bleiben nebeneinander. */
+  #ladder:not(.split){gap:0}
+  #standings #ladder .first+.first{margin-top:3px}
+  #ladder:not(.split) .lrow{grid-template-columns:20px 94px minmax(0,1fr) 48px;gap:8px;min-height:50px;padding:4px 8px;margin:0}
+  #ladder:not(.split) .rank{font-size:23px}
+  #ladder:not(.split) .lname{font:600 16px/1.2 var(--body);text-transform:none}
+  #ladder:not(.split) .bdg{width:24px;height:24px;font-size:15px;margin-right:6px}
+  #ladder:not(.split) .lstat{grid-area:1/4;font-size:0;padding-bottom:14px}
+  #ladder:not(.split) .lstat b{font:italic 700 24px/1 var(--display)}
+  #ladder .spark{grid-area:1/3;height:44px;padding-block:5px}
+  #ladder:not(.split) .gcap{grid-area:1/4;align-self:end;justify-content:end;font-size:12px;line-height:16px}
+  #ladder:not(.split) .gcap span:first-child,#ladder .gcap small{display:none}
+  #ladder .scrubinfo{margin:0 4px 4px;line-height:1.3;min-height:24px}
+  #ladder .scrubinfo.on{font-weight:600}
+
+  /* Gespielte Matches zuerst, danach der Platz mit dem ausgewählten Ergebnis. */
+  #matchday.played{display:grid;grid-template-columns:minmax(0,1fr)}
+  .played :is(.md-tabs,.court-head){order:-2}
+  .played #plan{display:contents}
+  .played #plan .plan-head{display:none}
+  .played #plan ol{order:-1;margin-bottom:12px}
+  .played #plan .share-row{margin-top:12px}
+  #matchday #court{height:clamp(232px,35svh,320px)}
+  #plan .prow[data-show]{grid-template-columns:16px minmax(0,1fr) auto;gap:4px;padding:8px;line-height:1.3;font-size:15px}
+  #plan .prow .sc{white-space:normal;max-width:5ch;text-align:right}
+  #plan .prow .nw{white-space:normal}
+  #plan .prow .vs{display:none}
+  #plan .prow .tag{font-size:11px;padding:1px 4px}
+  #matchday .md-tabs{margin-inline:0;padding-inline:0;scroll-padding:0}
+  #matchday .md-tabs button{min-width:calc((100% - 12px)/3);padding-inline:7px;align-content:center}
+}
+@media(max-width:859px) and (max-height:700px){
+  #seasonProgress:not(:empty){margin:0 0 2px;line-height:18px}
+  #ladder:not(.split) .lrow{min-height:46px;padding-block:1px}
+}
+
 /* Dialoge und Eingabefelder */
 .sheet-bg{background:rgb(8 25 52 / .45);padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)}
 .sheet{max-height:min(94svh,calc(100dvh - env(safe-area-inset-top,0px) - 8px));overscroll-behavior:contain;box-shadow:0 -8px 48px #0a244121;scroll-padding-block:16px}
@@ -935,10 +986,10 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
   </nav>
   <div id="banner"></div>
   <section id="overview" role="tabpanel" aria-labelledby="tab-start">
-    <div id="champ"></div>
     <div class="top">
       <div id="standings" class="card">
         <div class="court-head"><h2>Einzelwertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
+        <div id="seasonProgress" class="num"></div>
         <div class="rank-caption" id="rankCaption"><span>Spieler</span><span id="gamesLabel">Games</span><span>Bilanz</span></div>
         <div class="ladder" id="ladder"></div>
         <div class="day-links" id="dayLinks"></div>
@@ -948,6 +999,7 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
           <div id="howRank"></div>
         </details>
       </div>
+      <div id="champ"></div>
       <section id="matchday" class="card" aria-label="Spieltag" tabindex="-1">
         <div class="md-tabs" id="mdTabs" role="tablist" aria-label="Matchdays" hidden></div>
         <div class="court-head"><h2 id="courtTitle">Als Nächstes</h2><p class="sub" id="courtSub"></p></div>
@@ -1262,7 +1314,16 @@ function render(){
   $('title').textContent=title;$('lead').textContent=lead;
   {const bs=isAll()?S.cfg.season:s,bh=newFmt(bs)&&!isAll()?mdBarHtml(bs):'';$('mdBar').innerHTML=bh;$('mdBar').hidden=!bh}
   const ds0=all?S.cfg.season:s;
-  if(newFmt(ds0)){const sp=seasonPlan(ds0);drawDays(sp.filter(o=>o.state==='done').length,sp.length)}
+  const progress=$('seasonProgress');
+  progress.innerHTML='';
+  if(newFmt(ds0)){
+    const sp=seasonPlan(ds0),finished=sp.filter(o=>o.state==='done').length;
+    drawDays(finished,sp.length);
+    if(!all&&S.status==='ok'&&s===S.cfg.season){
+      const label=sp.some(o=>o.state==='now')?`Spieltag ${finished+1} von ${sp.length} läuft`:`${finished} von ${sp.length} Spieltagen`;
+      progress.innerHTML=`<span>${label}</span><span class="track" aria-hidden="true">${sp.map(o=>'<i data-state="'+o.state+'"></i>').join('')}</span><span>${n} ${n===1?'Match':'Matches'}</span>`;
+    }
+  }
   else if(all)drawRing(sms.length,lenOf(s));else drawRing(n,L);
   $('openAdd').hidden=!S.canWrite||!live;$('openCfg').hidden=!S.canWrite;
   $('fab').style.display=S.canWrite&&live&&innerWidth<860?'flex':'none';
@@ -1529,7 +1590,7 @@ function mdays(s){const ds=[];S.matches.forEach(m=>{if(m.season===s&&!m.pre&&!ds
 const dtab=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('de-DE',{day:'numeric',month:'short'})};
 const ICON_SHARE='<svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 function dayRows(list){return list.map(m=>{const r=res(m),V=mv(m),l=V.b,sc=V.sets.map(x=>x.join(':')).join('  ');
-  const inner=`<span class="no" aria-label="gespielt"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="m2"><b class="nw"${V.fWin?'':' style="font-weight:400"'}>${esc(tnO(V.f))}</b><span><span class="vs">gegen</span> <span class="nw"${V.fWin?'':' style="font-weight:700"'}>${esc(tn(l))}</span>${m.fun?' <span class="tag grey">zählt nicht</span>':(wOf(m)===2?' '+X2:'')+(upset(m)?' '+UPSET:'')}</span><span class="sc num">${esc(sc)}</span>`;
+  const inner=`<span class="no" aria-label="gespielt"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="m2"><b class="nw"${V.fWin?'':' style="font-weight:400"'}>${esc(tnO(V.f))}</b><span><span class="vs">gegen</span> <span class="nw"${V.fWin?'':' style="font-weight:700"'}>${esc(tn(l))}</span>${m.fun?' <span class="tag grey">zählt nicht</span>':(wOf(m)===2?' '+X2:'')+(upset(m)?' '+UPSET:'')}</span></span><span class="sc num">${esc(sc)}</span>`;
   const on=S.courtId===m.id;return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(tnO(V.f))} gegen ${esc(tn(l))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="Ergebnis ${esc(sc)} ändern"><svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`:''}</li>`})}
 // Platz und Ergebniszeilen verwenden dieselbe Teamreihenfolge, auch im Archiv.
 function courtResult(match){
@@ -1556,11 +1617,12 @@ function renderPlan(ms,done){
   // Vorgeschlagene und gespielte Tage führen in denselben Spieltagsbereich.
   const link=(key,label,hint)=>`<button data-jump="${esc(key)}">${label}<small>${esc(hint)}</small><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
   const last=days.at(-1),next=tabs.some(x=>x.key==='next');
-  $('dayLinks').innerHTML=(last?link(last,playing?'Heute':'Letzter Spieltag',dtab(last)):'')+
-    (next?link('next','Nächster Spieltag','Matchday '+(days.length+1)):'');
+  $('dayLinks').innerHTML=(last?link(last,playing?'Heute':'Letzter Spieltag',(isAll()?'Saison '+s+' · ':'')+dtab(last)):'')+
+    (next?link('next','Nächster Spieltag',(isAll()?'Saison '+s+' · Tag ':'Matchday ')+(days.length+1)):'');
   tb.innerHTML=tabs.map(x=>`<button role="tab" data-md="${x.key}" aria-selected="${x.key===sel}"${x.key==='next'?' class="plan-t"':''}><b>Matchday ${x.n}</b><small>${x.sub}</small></button>`).join('');
   let html='',shareDay=null,planOk=false;
   const isOpen=sel==='next'||(playing&&sel===t);
+  $('matchday').classList.toggle('played',!!sel&&!isOpen);
   if(!isOpen&&sel){
     const list=S.matches.filter(m=>m.season===s&&!m.pre&&m.date===sel),last=list[list.length-1],n=days.indexOf(sel)+1;
     $('courtTitle').textContent=done&&sel===days[days.length-1]?'Letztes Match':'Matchday '+n;
@@ -1608,13 +1670,16 @@ function renderPlan(ms,done){
     if(todayAll.length&&S.canWrite&&todayAll[0].n!==S.dur){const ids=new Set(todayAll.map(m=>m.id));S.matches=S.matches.map(m=>ids.has(m.id)?Object.assign({},m,{n:S.dur}):m);render();persist({cfg:S.cfg,matches:S.matches},'Spielzeit gespeichert.');return}render()});
   const selectDay=(key,jump)=>{
     S.md=key;S.selM=null;renderPlan(...S.planArgs);
-    reveal($('plan'));
+    reveal($('plan').querySelector('ol')||$('plan'));
     tb.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
     if(jump)$('matchday').scrollIntoView({block:'start'});
   };
   tb.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>selectDay(b.dataset.md,false));
   $('dayLinks').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>selectDay(b.dataset.jump,true));
-  $('plan').querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{S.selM=b.dataset.show;renderPlan(...S.planArgs)});
+  $('plan').querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{
+    S.selM=b.dataset.show;renderPlan(...S.planArgs);
+    $('plan').querySelector('[data-show][aria-pressed=true]')?.focus({preventScroll:true});
+  });
   centerDay();
   drawCourt();
 }
@@ -2016,7 +2081,7 @@ function renderLadder(pl){
   const sms=viewMs(),RK=shRank(pl);
   $('rankCaption').hidden=elo;
   $('gamesLabel').textContent=hasW(sms)?'Gewertete Games':'Games';
-  $('ladderNote').textContent=elo?(isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.':sms.length?(isAll()?'':(()=>{const n=sms.length,pr=S.matches.filter(m=>m.season===cur()&&m.pre&&!m.fun).length;return `Die Tabelle zählt nur die ${n} ${n===1?'Match':'Matches'} von Season ${cur()}`+(pr?`, die ${pr} Übergangsmatches zählen nur in Gesamt. `:'. ')})())+'Die Games-Bilanz zählt gewonnene minus verlorene Games'+(hasW(sms)?', Matches mit x2 zählen doppelt. ':'. ')+bilanzBsp(sms):'';
+  $('ladderNote').textContent=elo?(isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Die Zahl mit Vorzeichen zeigt die Veränderung seit dem Start bei 1000. Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.':sms.length?(isAll()?'':(()=>{const n=sms.length,pr=S.matches.filter(m=>m.season===cur()&&m.pre&&!m.fun).length;return `Die Tabelle zählt nur die ${n} ${n===1?'Match':'Matches'} von Season ${cur()}`+(pr?`, die ${pr} Übergangsmatches zählen nur in Gesamt. `:'. ')})())+'Die Games-Bilanz zählt gewonnene minus verlorene Games'+(hasW(sms)?', Matches mit x2 zählen doppelt. ':'. ')+bilanzBsp(sms):'';
   $('ladder').classList.toggle('split',!elo);$('howRank').innerHTML=!elo&&sms.length?titleHtml()+howRank():'';
   $('rankLabel').textContent=elo?'Zur Formkurve':($('howRank').querySelector('.tchance')?'Wertung und Titelchance':'Zur Wertung');
   let mvOf=()=>'';
@@ -2030,17 +2095,18 @@ function renderLadder(pl){
     ${elo?'':`<span class="num quick-games">${p.gw} : ${p.gl}</span>`}
     <span class="lstat num">${elo?`<b data-cv="${Math.round(E.R[p.i])}" data-cf="i">${Math.round(E.R[p.i])}</b> ${isAll()?'Gesamt-Elo':'Saison-Elo'}`:`<b data-cv="${p.gd}" data-cf="s">${sgn(p.gd)}</b>`}</span>
     ${elo?spark(SV,p.i):`<span class="bar"><i style="transform:scaleX(${prevBars[p.i]??0})" data-w="${gsplit(p.gw,p.gl)}"></i></span>`}
-    ${elo?`<span class="gcap num"><span>${SV[p.i].length>1?(SV[p.i].length-1)+(SV[p.i].length===2?' Match':' Matches'):'noch kein Match'}</span><span>${sgn(Math.round(E.R[p.i]-ELO0))} ${isAll()?'seit dem ersten Match':'seit Saisonstart'}</span></span>`:`<span class="gcap num"><span>${p.gw} ${gwL(sms)} gewonnen</span><span>${p.gl} verloren</span></span>`}</div>`;
+    ${elo?`<span class="gcap num"><span>${SV[p.i].length>1?(SV[p.i].length-1)+(SV[p.i].length===2?' Match':' Matches'):'noch kein Match'}</span><span>${sgn(Math.round(E.R[p.i]-ELO0))}<small> ${isAll()?'seit dem ersten Match':'seit Saisonstart'}</small></span></span>`:`<span class="gcap num"><span>${p.gw} ${gwL(sms)} gewonnen</span><span>${p.gl} verloren</span></span>`}</div>`;
   }).join('');
   if(box.querySelector('.mv'))$('ladderNote').textContent+=' Die Pfeile zeigen, wie sich die Plätze seit dem letzten Matchday verändert haben.';
+  if(elo&&!sms.length)box.insertAdjacentHTML('afterbegin','<p class="scrubinfo">Die Formkurve beginnt mit dem ersten Match.</p>');
   if(elo&&SV.some(v=>v.length>1)){
-    box.insertAdjacentHTML('afterbegin','<p class="scrubinfo" id="scrubInfo">Fahre mit dem Finger an einer Kurve entlang, dann zeigt jede Zeile den Stand nach diesem Match.</p>');
+    box.insertAdjacentHTML('afterbegin',`<p class="scrubinfo" id="scrubInfo">${isAll()?'Gesamt-Elo':'Saison-Elo'} · Für frühere Werte antippen.</p>`);
     const seq=E.hist[0].map(x=>x.m),n=Math.max(...SV.map(x=>x.length))-1,info=$('scrubInfo'),def=info.textContent;let cur=-1;
-    const rows=[...box.querySelectorAll('.lrow')].map(el=>{const i=+el.dataset.k,s=el.querySelector('.gcap').children;return{el,i,b:el.querySelector('.lstat b'),s0:s[0],s1:s[1],t:[el.querySelector('.lstat b').dataset.cv,s[0].textContent,s[1].textContent]}});
+    const rows=[...box.querySelectorAll('.lrow')].map(el=>{const i=+el.dataset.k,s=el.querySelector('.gcap').children;return{el,i,b:el.querySelector('.lstat b'),s0:s[0],s1:s[1].firstChild,t:[el.querySelector('.lstat b').dataset.cv,s[0].textContent,s[1].firstChild.textContent]}});
     const show=k=>{if(k===cur)return;cur=k;
       info.textContent=k?`Match ${k}, ${dshort(seq[k-1].date)}: ${mLine(seq[k-1])}`:'Vor dem ersten Match standen alle bei 1000.';info.classList.add('on');
       rows.forEach(r=>{const v=SV[r.i],kk=Math.min(k,v.length-1),y=v[kk],sp=r.el.querySelector('.spark'),lo=+sp.dataset.lo,hi=+sp.dataset.hi,x=kk/n*100,yy=30-(y-lo)/(hi-lo)*28;
-        r.b.textContent=Math.round(y);r.s0.textContent=k?'nach Match '+k:'vor dem ersten Match';r.s1.textContent=sgn(Math.round(y-ELO0))+(isAll()?' seit dem ersten Match':' seit Saisonstart');
+        r.b.textContent=Math.round(y);r.s0.textContent=k?'nach Match '+k:'vor dem ersten Match';r.s1.textContent=sgn(Math.round(y-ELO0));
         sp.querySelector('.sk-l').setAttribute('x1',x);sp.querySelector('.sk-l').setAttribute('x2',x);const d=sp.querySelector('.sk-d');d.setAttribute('x1',x);d.setAttribute('x2',x);d.setAttribute('y1',yy);d.setAttribute('y2',yy)})};
     const reset=()=>{if(cur<0)return;cur=-1;info.textContent=def;info.classList.remove('on');rows.forEach(r=>{r.b.textContent=r.t[0];r.s0.textContent=r.t[1];r.s1.textContent=r.t[2];r.el.querySelectorAll('.sk-l,.sk-d').forEach(l=>{l.setAttribute('x1',-9);l.setAttribute('x2',-9)})})};
     box.querySelectorAll('.spark').forEach(sp=>scrubOn(sp,x=>{const q=sp.getBoundingClientRect();return Math.max(0,Math.min(n,Math.round((x-q.left)/q.width*n)))},show));
