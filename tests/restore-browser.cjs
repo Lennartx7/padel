@@ -91,6 +91,15 @@ async function check(browser, width, owner) {
     await page.locator('#rankSw [data-r=form]').click();
     assert.ok(await scoresReady());
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    const marker = page.locator('.spark .sk-d').first();
+    assert.equal(await marker.evaluate(el => getComputedStyle(el).visibility), 'hidden');
+    if (width === 390 || width === 1280) {
+      await page.locator('.spark').first().hover();
+      assert.equal(await marker.evaluate(el => getComputedStyle(el).visibility), 'visible');
+      await page.locator('#standings h2').click();
+      assert.equal(await marker.evaluate(el => getComputedStyle(el).visibility), 'hidden');
+      assert.ok(await scoresReady());
+    }
     await page.locator('#rankSw [data-r=saison]').click();
     if (owner) {
       const add = page.locator(width < 860 ? '#openAdd2' : '#openAdd');
