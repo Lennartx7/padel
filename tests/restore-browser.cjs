@@ -57,6 +57,31 @@ async function check(browser, width, owner) {
     await page.goto(url);
     await page.locator('#ghFoot').waitFor();
     await require('./sync-browser.cjs')(page, owner, width, current, version);
+    // Die Hauptziele sind auch auf kleinen Geräten direkt erreichbar.
+    const tab = name => page.getByRole('tab', { name, exact: true });
+    assert.equal(await tab('Start').getAttribute('aria-selected'), 'true');
+    assert.equal(await page.locator('#ladder .lrow').count(), 4);
+    assert.ok(await page.evaluate(() => {
+      const tabs = [...document.querySelectorAll('#tabs button')];
+      const limit = document.querySelector('#openAdd2').getBoundingClientRect().top || innerHeight;
+      return tabs.length === 6 && tabs.every(b => {
+        const r = b.getBoundingClientRect();
+        return r.left >= 0 && r.right <= innerWidth && r.height >= 44 && r.bottom <= limit;
+      }) && (innerWidth >= 860 || document.querySelector('#dayLinks').getBoundingClientRect().bottom <= limit);
+    }), 'Navigation und Spieltag im ersten Bildschirm');
+    await page.locator('#dayLinks [data-jump="2026-12-15"]').click();
+    assert.equal(await page.locator('#mdTabs [aria-selected=true]').getAttribute('data-md'), '2026-12-15');
+    assert.equal(await page.locator('#plan [data-show]').count(), 2);
+    await tab('Start').press('ArrowRight');
+    await page.locator('.profile-links button').first().click();
+    await page.locator('#dClose').click();
+    await tab('Teams').click();
+    assert.ok(await page.locator('.team-table').evaluate(t => t.parentElement.scrollWidth <= t.parentElement.clientWidth + 1));
+    await tab('Duell').click();
+    await page.locator('[data-dk="3"]').click();
+    await tab('Start').click();
+    assert.ok(await page.locator('#ladder').isVisible());
+    assert.equal(await page.locator('#panel').isVisible(), false);
     await page.getByRole('tab', { name: 'Matches', exact: true }).click();
     await page.locator('.mrow').first().waitFor();
     await layout();
@@ -66,7 +91,17 @@ async function check(browser, width, owner) {
       assert.equal(writes.length, 0);
       return;
     }
-    await page.locator('#openCfg').click();
+    // Direkt nach einer gespeicherten Korrektur muss der Export bedienbar bleiben.
+    await page.evaluate(sha => {
+      sessionStorage.setItem('padel-saved-sha', sha);
+      sessionStorage.setItem('padel-flash', JSON.stringify({
+        msg: 'Änderung gespeichert.', side: null, undo: { id: 'm1' }
+      }));
+    }, latest);
+    await page.reload();
+    await button('Rückgängig').waitFor();
+    await button('Verwalten').click();
+    assert.equal(await button('Rückgängig').isVisible(), false);
     await layout();
     const download = page.waitForEvent('download');
     await button('Sicherung speichern').click();

@@ -164,9 +164,6 @@ header{padding-block:32px 24px;display:grid;grid-template-columns:minmax(0,1fr) 
 .form span{width:12px;height:12px;border-radius:4px;box-shadow:inset 0 0 0 1px var(--line)}
 .form span.w{background:var(--k600);box-shadow:none}
 .form span.l{background:var(--grau);box-shadow:none}
-.tabs{display:flex;gap:4px;margin:40px 0 16px;border-bottom:1px solid var(--line);overflow-x:auto}
-.tabs button{padding:10px 14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--k600)}
 .scroll{overflow-x:auto;margin:0 -10px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{font-weight:500;color:var(--muted);font-size:13px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--ink);white-space:nowrap}
@@ -316,8 +313,6 @@ input[type=date],select{font:inherit;font-size:16px;height:44px;padding:0 10px;b
 .cine-end{position:absolute;left:0;right:0;bottom:0;padding:32px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(rgba(10,63,150,0),rgba(10,63,150,.9) 40%)}
 .cine-end[hidden],.cine-bar [hidden]{display:none}
 .cine-note{width:100%;text-align:center;color:#fff;margin:0;font-size:13px}
-#panel.sw>*{animation:drop .32s var(--ease) both}
-#panel.sw>*:nth-child(2){animation-delay:50ms}#panel.sw>*:nth-child(3){animation-delay:100ms}#panel.sw>*:nth-child(n+4){animation-delay:140ms}
 .ctip{position:absolute;top:4px;min-width:132px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.08);font-size:13px;pointer-events:none;display:grid;gap:2px;z-index:2}
 .ctip[hidden]{display:none}
 .ctip p{margin:0;font-size:13px;line-height:1.35;max-width:220px}
@@ -499,7 +494,6 @@ header button:focus-visible,header select:focus-visible{outline-color:var(--ball
 .card,.champwrap{background:#fff;border-color:transparent;box-shadow:0 1px 2px rgba(15,31,51,.06),0 0 0 1px rgba(15,31,51,.04)}
 .rank{font-weight:700;font-style:italic;font-size:28px}
 .ring-t b{font-weight:700;font-size:26px}
-.tabs button[aria-selected=true]{border-color:var(--ball);border-bottom-width:3px;color:var(--ink)}
 .plan li.next{box-shadow:inset 0 0 0 1px var(--k100)}
 .split .lstat b{font:700 italic 30px/1 "Court Display","Barlow Condensed",sans-serif}
 .kpi b{font-weight:700}
@@ -554,55 +548,156 @@ td .bdg{margin-right:8px}
 @media(max-width:600px){.mrow .go{display:none}}
 .set-warn{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#FDECEA;color:#9B1C12;font-size:14px;font-weight:500}
 .live.warn.bad{background:#FDECEA;color:#9B1C12;font-weight:500}
+/* Saison, Hauptnavigation und Spieltage */
+html{scroll-padding-top:calc(76px + env(safe-area-inset-top,0px))}
+header{padding-block:calc(14px + env(safe-area-inset-top,0px)) 12px;gap:8px 20px;align-items:center;margin-bottom:8px}
+header .seg-ctl.view{margin:0}
+header .seg-ctl.view button{height:44px}
+header .tools{display:flex;align-items:center;gap:12px}
+#openCfg{padding:0 12px;font-size:14px}
+header .sync{margin:0;justify-content:end}
+header .summary{grid-column:1/-1}
+.summary summary{display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px;list-style:none}
+.summary summary::-webkit-details-marker{display:none}
+.summary summary::after{content:"";width:9px;height:9px;flex:none;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 6px 6px 0}
+.summary[open] summary::after{transform:rotate(225deg);margin-block:6px 0}
+.summary summary:focus-visible{outline:2px solid var(--ball)}
+.summary h1{max-width:none;margin:0;font-size:clamp(26px,3.8vw,42px);line-height:1.1}
+.summary .season{margin:8px 0 12px;grid-template-columns:1fr auto minmax(260px,340px);align-items:center;gap:24px;justify-items:start}
+#mdBar[hidden],#mdTabs[hidden],#overview[hidden],#panel[hidden]{display:none}
+#tabs{border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;overflow:visible;margin:0 0 20px;background:#fff;box-shadow:0 0 0 100vmax #fff;clip-path:inset(calc(-1 * env(safe-area-inset-top,0px)) -100vmax 0)}
+#tabs button{font-weight:500;white-space:nowrap;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 0 5px;margin:0;border-bottom:3px solid transparent}
+#tabs button[aria-selected=true]{font-weight:700;color:var(--k700);border-color:var(--k600);background:var(--k50)}
+#tabs button:focus-visible{outline-offset:-3px}
+#overview .top{align-items:start}
+#standings{grid-area:1/2}
+#matchday{grid-area:1/1}
+#matchday:focus{outline:none}
+#rankSw button{height:44px}
+#standings .court-head{align-items:center}
+.rank-caption,.quick-games{display:none}
+.day-links{display:flex;gap:8px;margin-top:12px}
+.day-links:empty{display:none}
+.day-links button{flex:1;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;border-radius:10px;background:var(--k50);color:var(--k700);padding:10px 12px;min-height:52px;font-size:14px;font-weight:600;line-height:1.35}
+.day-links small{grid-column:1;font-size:13px;font-weight:400;color:var(--muted)}
+.day-links .icon{grid-area:1/2/3/3;width:16px}
+#rankDetails{margin-top:12px}
+#rankDetails>summary,.goal-details>summary{cursor:pointer;color:var(--k700);font-weight:500;line-height:24px;padding:10px 0;font-size:14px}
+.profile-links{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 24px}
+.profile-links button{display:flex;align-items:center;background:#fff;padding:12px;border:1px solid var(--line);border-radius:12px;font-weight:500}
+.profile-links .icon{margin-left:auto;color:var(--k700)}
+#champ:not(:empty){margin:0 0 16px}
+#layer:not(:empty) ~ .toast.action{display:none}
+#layer:not(:empty) ~ .toast:not(.action){pointer-events:none;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));max-width:95vw}
+@media(max-width:859px){
+  header{grid-template-columns:1fr;gap:4px;padding-block:calc(10px + env(safe-area-inset-top,0px)) 8px}
+  header .tools,header .sync,.summary summary{justify-content:space-between}
+  header .tools{gap:6px;flex-wrap:wrap}
+  .summary h1{font-size:clamp(22px,6.6vw,28px)}
+  header .seg-ctl.view button{padding-inline:9px}
+  #openCfg{padding:0 10px}
+  header .sync{grid-row:3}
+  .summary .season{grid-template-columns:1fr;gap:12px}
+  #tabs{margin-bottom:14px}
+  #tabs button{flex-direction:column;gap:3px;font-size:13px;line-height:1.35}
+  #standings,#matchday{grid-area:auto}
+  #standings{padding:12px 14px 6px}
+  #standings .court-head{margin:0 0 6px;gap:4px}
+  #standings h2{font-size:22px}
+  #rankSw button{font-size:13px;padding:0 9px}
+  #ladder.split{gap:0}
+  .split .lrow,.rank-caption{grid-template-columns:24px minmax(0,1fr) 68px 48px;column-gap:6px;padding:8px;min-height:48px}
+  .rank-caption:not([hidden]){display:grid;margin:0 -4px;padding-block:2px 6px;font-size:12px;color:var(--muted);text-align:right;min-height:0}
+  .rank-caption span:nth-child(2){white-space:nowrap;justify-self:end}
+  .rank-caption span:first-child{grid-column:1/3;text-align:left}
+  .split .lrow.first{margin:0 0 2px;min-height:56px}
+  .split .lrow.first .rank,.split .lrow .rank{font-size:24px}
+  .split .lrow.first .lname{font-size:21px}
+  .split .lrow .bdg{width:26px;height:26px;margin-right:6px;font-size:16px}
+  .split .lrow .lname .mv{margin-left:4px;padding-inline:3px}
+  .split .lrow .lstat b{font-size:25px}
+  .split .lrow.first .lstat b{font-size:29px}
+  .quick-games{display:block;text-align:right;font-size:14px}
+  #ladder.split .gcap,#ladder.split .bar{display:none}
+  .day-links button{padding:8px 10px;font-size:13px}
+  #rankDetails{margin-top:2px}
+}
+@media(max-width:600px){
+  .profile-links{grid-template-columns:repeat(2,1fr)}
+  .mxg .cell small{line-height:1.35}
+  .team-table .bdg{display:none}
+  .team-table td:first-child{width:36%}
+  .team-table th,.team-table td{padding-inline:3px}
+  .team-table td:first-child,.team-table th{white-space:normal;line-height:1.25}
+  .team-table td{height:46px}
+}
+@media(max-width:859px) and (max-height:700px){
+  header{padding-block:calc(6px + env(safe-area-inset-top,0px)) 5px;gap:0}
+  #tabs{margin-bottom:10px}
+  .day-links{margin-top:8px}
+}
+@media(max-width:359px){
+  #tabs button{font-size:12px}
+  .split .lrow,.rank-caption{grid-template-columns:18px minmax(0,1fr) 60px 42px;column-gap:3px}
+  .split .lrow .bdg{display:none}
+}
 </style>
 
 <div class="wrap">
   <header>
-    <div>
-      <p class="sub" id="kicker" style="margin:0">Padel-Saison 1</p>
-      <h1 id="title">Die Saison wird geladen</h1>
-      <p class="sub" id="lead"></p>
-      <div class="sync">
-        <div><span id="syncIssue" role="status"></span><time class="num" id="syncTime">Daten werden geladen …</time></div>
-        <button id="refreshResults" type="button" disabled aria-label="Ergebnisse aktualisieren" aria-describedby="syncIssue syncTime">
-          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
-          <span id="refreshLabel" role="status">Aktualisieren</span>
-        </button>
-      </div>
-    </div>
-    <div class="season">
-      <div class="season-top"><div class="ring" id="ring"></div><button class="btn sec" id="openCfg" hidden style="height:36px;padding:0 12px;font-size:14px">Saison</button></div>
-      <div class="mdbar" id="mdBar" hidden></div>
+    <div class="tools">
+      <div class="sub" id="kicker" style="margin:0">Padel-Saison</div>
+      <button class="btn sec" id="openCfg" hidden>Verwalten</button>
       <button class="btn pri" id="openAdd" hidden><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ergebnis eintragen</button>
     </div>
-  </header>
-
-  <div id="banner"></div>
-  <div id="champ"></div>
-
-  <section class="top">
-    <div class="card">
-      <div class="md-tabs" id="mdTabs" role="tablist" aria-label="Matchdays" hidden></div>
-      <div class="court-head"><h2 id="courtTitle">Als Nächstes</h2><p class="sub" id="courtSub"></p></div>
-      <div class="fig" id="court"><svg></svg><div class="cscore num" id="cscore"></div></div>
-      <div class="plan" id="plan"></div>
+    <div class="sync">
+      <div><span id="syncIssue" role="status"></span><time class="num" id="syncTime">Daten werden geladen …</time></div>
+      <button id="refreshResults" type="button" disabled aria-label="Ergebnisse aktualisieren" aria-describedby="syncIssue syncTime">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+        <span id="refreshLabel" role="status">Aktualisieren</span>
+      </button>
     </div>
-    <div class="card">
-      <div class="court-head"><h2>Einzelwertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
-      <div class="ladder" id="ladder"></div>
-      <p class="note" id="ladderNote"></p>
-      <div id="howRank"></div>
+    <details class="summary">
+      <summary><h1 id="title">Die Saison wird geladen</h1></summary>
+      <div class="season">
+        <p class="sub" id="lead"></p>
+        <div class="ring" id="ring"></div>
+        <div class="mdbar" id="mdBar" hidden></div>
+      </div>
+    </details>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs" aria-label="Hauptnavigation">
+    <button id="tab-start" role="tab" data-t="start" aria-controls="overview" aria-selected="true"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/></svg>Start</button>
+    <button id="tab-spieler" role="tab" data-t="spieler" aria-controls="panel" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 7 0 0 1 16 0"/></svg>Spieler</button>
+    <button id="tab-teams" role="tab" data-t="teams" aria-controls="panel" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M2 20a7 6 0 0 1 15 0M16 5a3.5 3.5 0 0 1 0 7m2 3q4 1 4 5"/></svg>Teams</button>
+    <button id="tab-duell" role="tab" data-t="duell" aria-controls="panel" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Duell</button>
+    <button id="tab-matches" role="tab" data-t="matches" aria-controls="panel" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 9h18M8 9v11M3 14.5h18"/></svg>Matches</button>
+    <button id="tab-saisons" role="tab" data-t="saisons" aria-controls="panel" aria-selected="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H2q0 7 6 7M17 5h5q0 7-6 7M12 14v6m-5 1h10"/></svg>Saisons</button>
+  </nav>
+  <div id="banner"></div>
+  <section id="overview" role="tabpanel" aria-labelledby="tab-start">
+    <div id="champ"></div>
+    <div class="top">
+      <div id="standings" class="card">
+        <div class="court-head"><h2>Einzelwertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
+        <div class="rank-caption" id="rankCaption"><span>Spieler</span><span id="gamesLabel">Games</span><span>Bilanz</span></div>
+        <div class="ladder" id="ladder"></div>
+        <div class="day-links" id="dayLinks"></div>
+        <details id="rankDetails">
+          <summary id="rankLabel">Wertung und Titelchance</summary>
+          <p class="note" id="ladderNote"></p>
+          <div id="howRank"></div>
+        </details>
+      </div>
+      <section id="matchday" class="card" aria-label="Spieltag" tabindex="-1">
+        <div class="md-tabs" id="mdTabs" role="tablist" aria-label="Matchdays" hidden></div>
+        <div class="court-head"><h2 id="courtTitle">Als Nächstes</h2><p class="sub" id="courtSub"></p></div>
+        <div class="fig" id="court"><svg></svg><div class="cscore num" id="cscore"></div></div>
+        <div class="plan" id="plan"></div>
+      </section>
     </div>
   </section>
-
-  <nav class="tabs" role="tablist" id="tabs">
-    <button role="tab" data-t="spieler" aria-selected="true">Spieler</button>
-    <button role="tab" data-t="teams" aria-selected="false">Teams</button>
-    <button role="tab" data-t="duell" aria-selected="false">Duell</button>
-    <button role="tab" data-t="matches" aria-selected="false">Matches</button>
-    <button role="tab" data-t="saisons" aria-selected="false">Saisons</button>
-  </nav>
-  <section id="panel" style="padding-bottom:40px"></section>
+  <section id="panel" role="tabpanel" hidden style="padding-bottom:40px"></section>
 </div>
 
 <div class="fab" id="fab"><button class="btn pri" id="openAdd2"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ergebnis eintragen</button></div>
@@ -655,7 +750,7 @@ function bilanzBsp(ms){
 }
 const motion=true;
 
-const S={matches:[],cfg:{season:1,length:18},canWrite:false,status:'loading',dur:3,tab:'spieler',viewSeason:null};
+const S={matches:[],cfg:{season:1,length:18},canWrite:false,status:'loading',dur:3,tab:'start',viewSeason:null};
 let art=null,firstCourt=true,ballFrom=null;
 
 function norm(id,d){
@@ -855,7 +950,7 @@ function render(){
   const all=isAll(),s=cur(),live=s===S.cfg.season,sms=seasonMatches(s),ms=viewMs(),L=all?ms.length:lenOf(s),n=ms.length,done=!all&&(n>=L||!live);
   const st=stats(ms),pl=st.players;
   const ss=allSeasons().filter(x=>x===S.cfg.season||seasonMatches(x).length).sort((x,y)=>x-y);
-  const pick=v=>{S.view=v===S.cfg.season?null:v;chartFirst=true;firstCourt=true;render()};
+  const pick=v=>{S.md=S.selM=null;S.view=v===S.cfg.season?null:v;chartFirst=true;firstCourt=true;render()};
   if(ss.length>1&&ss.length<=3){$('kicker').innerHTML='<div class="seg-ctl view" role="group" aria-label="Ansicht">'+ss.map(x=>`<button data-v="${x}" aria-pressed="${!all&&x===s}">Saison ${x}</button>`).join('')+`<button data-v="all" aria-pressed="${all}">Gesamt</button></div>`;$('kicker').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>pick(b.dataset.v==='all'?'all':+b.dataset.v))}
   else if(ss.length>3){$('kicker').innerHTML='<select id="seasonSel" class="ssel" aria-label="Ansicht wählen">'+ss.map(x=>`<option value="${x}" ${!all&&x===s?'selected':''}>Saison ${x}${x===S.cfg.season?' (läuft)':''}</option>`).join('')+`<option value="all" ${all?'selected':''}>Gesamt</option></select>`;$('seasonSel').onchange=e=>pick(e.target.value==='all'?'all':+e.target.value)}
   else $('kicker').textContent='Padel-Saison '+s;
@@ -900,6 +995,8 @@ function render(){
     $('champ').innerHTML='<section class="champwrap"><div><h2>Siegerehrung Saison '+s+'</h2><div class="podium">'+order.map(k=>{const p=top3[k];return '<div class="pod p'+(k+1)+'"><span class="nm">'+bdg(p.i,'sm')+esc(p.name)+'<small>Bilanz '+sgn(p.gd)+'</small></span><span class="blk" style="height:'+hs[k]+'px;background:'+PCOL[p.i]+';color:#fff;animation-delay:'+(k===0?600:k===1?300:0)+'ms">'+(k+1)+'</span></div>'}).join('')+'</div></div><div class="champ"><div><small>Bestes Team</small><strong>'+esc(bt.name)+'</strong><small>Games-Bilanz '+sgn(bt.gd)+', '+bt.gw+' '+gwL(ms)+' gewonnen, '+bt.gl+' verloren</small></div></div>'+titlesHtml(s)+'<div class="share-row" style="margin-top:16px"><button class="btn pri" id="recapBtn">Rückblick ansehen</button></div></section>';$('recapBtn').onclick=()=>openRecap(s);
   }else $('champ').innerHTML='';
 
+  // Bei „Ansehen“ zuerst einblenden, damit Platz und Reiter ihre echte Breite haben.
+  $('overview').hidden=S.tab!=='start';
   renderPlan(sms,done);
   renderLadder(pl);
   renderPanel();
@@ -1114,6 +1211,10 @@ function teamGoals(ms,sug,t0,title){
     return `<div class="gteam"><div class="gth">${A.map(i=>bdg(i,'sm')).join('')}<b>${esc(tn(A))}</b></div><ul>${rows}</ul>${foot}</div>`};
   return `<div class="goals"><h3>${esc(title)}</h3><p class="gnote">Die Zahl ist der Vorsprung in Games über ${t0?(sug.length===1?'das letzte Match':'die restlichen '+sug.length+' Matches'):(sug.length===2?'beide Matches':'alle '+sug.length+' Matches')} des Abends${ws.some(w=>w>1)?', Matches mit x2 zählen doppelt':''}.</p>${card(teams[0],teams[1])}${card(teams[1],teams[0])}</div>`;
 }
+function goalDetails(...args){
+  const goals=goalsHtml(...args);
+  return goals?`<details class="goal-details"><summary>Ziele und Rechenbeispiele</summary>${goals}</details>`:'';
+}
 function goalsHtml(ms,sug,t0=0,title='Ziel für heute'){
   if(!sug.length||!ms.length)return '';
   if(sug.every(q=>q===sug[0]))return teamGoals(ms,sug,t0,title);
@@ -1161,6 +1262,11 @@ function renderPlan(ms,done){
   const sel=tabs.some(x=>x.key===S.md)?S.md:open;
   const tb=$('mdTabs');
   tb.hidden=!tabs.length;
+  // Vorgeschlagene und gespielte Tage führen in denselben Spieltagsbereich.
+  const link=(key,label,hint)=>`<button data-jump="${esc(key)}">${label}<small>${esc(hint)}</small><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  const last=days.at(-1),next=tabs.some(x=>x.key==='next');
+  $('dayLinks').innerHTML=(last?link(last,playing?'Heute':'Letzter Spieltag',dtab(last)):'')+
+    (next?link('next','Nächster Spieltag','Matchday '+(days.length+1)):'');
   tb.innerHTML=tabs.map(x=>`<button role="tab" data-md="${x.key}" aria-selected="${x.key===sel}"${x.key==='next'?' class="plan-t"':''}><b>Matchday ${x.n}</b><small>${x.sub}</small></button>`).join('');
   let html='',shareDay=null,planOk=false;
   const isOpen=sel==='next'||(playing&&sel===t);
@@ -1192,7 +1298,7 @@ function renderPlan(ms,done){
     const ER=eloRun().R,PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
       return S.canWrite?`<li class="tap${i===0?' next':''}"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
     html='<div class="plan-head"><span class="sub" style="margin:0">'+(playing?'Matchday '+n+', heute':'Vorschlag für Matchday '+n)+'</span><div class="seg-ctl" role="group" aria-label="Spielzeit"><button data-d="2" aria-pressed="'+(S.dur===2)+'">60 Min</button><button data-d="3" aria-pressed="'+(S.dur===3)+'">90 Min</button></div></div><ol>'+dayRows(todayMs).join('')+planRows.join('')+'</ol>'+
-      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalsHtml(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
+      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
       (playing&&S.canWrite?'<p class="note">Hört ihr heute früher auf, beendest du den Matchday hier. Danach steht oben der nächste Matchday mit der nächsten Paarung.</p><div class="share-row"><button class="btn sec" id="endDay">Matchday beenden</button></div>':'')+fairHtml(ms,sug.length);
     planOk=!playing&&sug.length>0;
     if(playing)shareDay=t;
@@ -1208,10 +1314,22 @@ function renderPlan(ms,done){
   $('plan').querySelectorAll('.prow[data-pair],.pslot[data-pair]').forEach(b=>b.onclick=()=>openAdd(+b.dataset.pair));
   $('plan').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dur=+b.dataset.d;try{localStorage.setItem('padel-dur',S.dur)}catch(e){}
     if(todayAll.length&&S.canWrite&&todayAll[0].n!==S.dur){const ids=new Set(todayAll.map(m=>m.id));S.matches=S.matches.map(m=>ids.has(m.id)?Object.assign({},m,{n:S.dur}):m);render();persist({cfg:S.cfg,matches:S.matches},'Spielzeit gespeichert.');return}render()});
-  tb.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{S.md=b.dataset.md;S.selM=null;renderPlan(...S.planArgs)});
+  const selectDay=(key,jump)=>{
+    S.md=key;S.selM=null;renderPlan(...S.planArgs);
+    tb.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
+    if(jump)$('matchday').scrollIntoView({block:'start'});
+  };
+  tb.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>selectDay(b.dataset.md,false));
+  $('dayLinks').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>selectDay(b.dataset.jump,true));
   $('plan').querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{S.selM=b.dataset.show;renderPlan(...S.planArgs)});
-  const on=tb.querySelector('[aria-selected=true]');if(on&&!tb.hidden)tb.scrollLeft=Math.max(0,on.offsetLeft-tb.clientWidth/2+on.offsetWidth/2);
+  centerDay();
   drawCourt();
+}
+function centerDay(){
+  const tb=$('mdTabs'),on=tb.querySelector('[aria-selected=true]');
+  if(!on||!tb.clientWidth)return;
+  const x=on.getBoundingClientRect().left-tb.getBoundingClientRect().left;
+  tb.scrollLeft+=x-(tb.clientWidth-on.offsetWidth)/2;
 }
 function pairHist(p,R){const [a,b]=planSides(p,R),ka=tk(a),kb=tk(b);let wa=0,wb=0;
   S.matches.forEach(m=>{if(m.fun)return;const x=tk(m.a),y=tk(m.b);if(!((x===ka&&y===kb)||(x===kb&&y===ka)))return;((x===ka)===res(m).winA)?wa++:wb++});
@@ -1280,7 +1398,7 @@ function prepareCourt(){
   view.observe($('court'));
 }
 function load3D(){
-  if(!C3.visible||document.hidden||$('layer').innerHTML)return;
+  if(!C3.visible||document.hidden||$('overview').hidden||$('layer').innerHTML)return;
   if(C3.st==='lib'){tryInit3D();return}
   if(C3.st!=='idle')return;
   let ok=false;try{const t=document.createElement('canvas');ok=!!(t.getContext('webgl2')||t.getContext('webgl'))}catch(e){}
@@ -1594,8 +1712,11 @@ function renderLadder(pl){
   box.querySelectorAll('[data-k]').forEach(el=>before[el.dataset.k]=el.getBoundingClientRect().top);
   const E=elo?eloView():null,SV=elo?P.map((_,i)=>[ELO0,...E.hist[i].map(x=>x.before+x.d)]):null;
   const sms=viewMs(),RK=shRank(pl);
+  $('rankCaption').hidden=elo;
+  $('gamesLabel').textContent=hasW(sms)?'Gewertete Games':'Games';
   $('ladderNote').textContent=elo?(isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.':sms.length?(isAll()?'':(()=>{const n=sms.length,pr=S.matches.filter(m=>m.season===cur()&&m.pre&&!m.fun).length;return `Die Tabelle zählt nur die ${n} ${n===1?'Match':'Matches'} von Season ${cur()}`+(pr?`, die ${pr} Übergangsmatches zählen nur in Gesamt. `:'. ')})())+'Die Games-Bilanz zählt gewonnene minus verlorene Games'+(hasW(sms)?', Matches mit x2 zählen doppelt. ':'. ')+bilanzBsp(sms):'';
   $('ladder').classList.toggle('split',!elo);$('howRank').innerHTML=!elo&&sms.length?titleHtml()+howRank():'';
+  $('rankLabel').textContent=elo?'Zur Formkurve':($('howRank').querySelector('.tchance')?'Wertung und Titelchance':'Zur Wertung');
   let mvOf=()=>'';
   if(!elo&&sms.length){const lm=sms.reduce((a,m)=>m.at>a.at?m:a,sms[0]),key=lm.season+'|'+lm.date,bef=sms.filter(m=>m.season+'|'+m.date!==key);
     if(bef.length){const bp=stats(bef).players,br=shRank(bp),pr={},word=n=>n===1?'einen Platz':n===2?'zwei Plätze':n+' Plätze';
@@ -1604,6 +1725,7 @@ function renderLadder(pl){
     const lead=p.m&&p.gd===pl[0].gd;
     const top=RK[i]===1&&p.m>0;
     return `<div class="lrow${lead?' lead':''}${top?' first':''} tap" data-k="${p.i}" data-player="${p.i}" tabindex="0" aria-label="Details zu ${esc(p.name)}"><span class="rank num">${RK[i]}</span><span class="lname">${bdg(p.i)}${esc(p.name)}${mvOf(p.i,RK[i])}</span>
+    ${elo?'':`<span class="num quick-games">${p.gw} : ${p.gl}</span>`}
     <span class="lstat num">${elo?`<b data-cv="${Math.round(E.R[p.i])}" data-cf="i">${Math.round(E.R[p.i])}</b> ${isAll()?'Gesamt-Elo':'Saison-Elo'}`:`<b data-cv="${p.gd}" data-cf="s">${sgn(p.gd)}</b>`}</span>
     ${elo?spark(SV,p.i):`<span class="bar"><i style="transform:scaleX(${prevBars[p.i]??0})" data-w="${gsplit(p.gw,p.gl)}"></i></span>`}
     ${elo?`<span class="gcap num"><span>${SV[p.i].length>1?(SV[p.i].length-1)+(SV[p.i].length===2?' Match':' Matches'):'noch kein Match'}</span><span>${sgn(Math.round(E.R[p.i]-ELO0))} ${isAll()?'seit dem ersten Match':'seit Saisonstart'}</span></span>`:`<span class="gcap num"><span>${p.gw} ${gwL(sms)} gewonnen</span><span>${p.gl} verloren</span></span>`}</div>`;
@@ -1667,12 +1789,24 @@ function duelHtml(ms){
   ${last?`<h4 class="dh">Letzte Duelle, aus Sicht von ${esc(N)}</h4><ol class="dlast">${last}</ol>`:''}
   </div>`;
 }
-function renderPanel(){renderPanelInner();drawChart()}
+function renderPanel(){
+  const home=S.tab==='start',panel=$('panel');
+  $('overview').hidden=!home;
+  panel.hidden=home;
+  panel.setAttribute('aria-labelledby','tab-'+S.tab);
+  document.querySelectorAll('#tabs button').forEach(b=>{
+    const active=b.dataset.t===S.tab;
+    b.setAttribute('aria-selected',active);
+    b.tabIndex=active?0:-1;
+  });
+  if(home){panel.replaceChildren();return}
+  renderPanelInner();drawChart();
+}
 function renderPanelInner(){
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
   const s=cur(),ms=viewMs(),st=stats(ms),el=$('panel');
   if(S.tab==='spieler'){
-    el.innerHTML=ms.length?`<div class="chartbox"><h3>${isAll()?'So hat sich die Games-Bilanz über alle Saisons entwickelt':'So hat sich die Saison entwickelt'}</h3><p class="sub" style="margin:0">Games-Bilanz nach jedem Match</p><div class="chart" id="verlauf" role="img" aria-label="Games-Bilanz pro Spieler im Saisonverlauf"><svg></svg></div></div>`:'<p class="empty">Noch keine Matches in dieser Saison.</p>';
+    const profiles=P.map((name,i)=>`<button data-player="${i}">${bdg(i)}${esc(name)}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
+    el.innerHTML=`<div class="profile-links">${profiles}</div>`+(ms.length?`<div class="chartbox"><h3>${isAll()?'So hat sich die Games-Bilanz über alle Saisons entwickelt':'So hat sich die Saison entwickelt'}</h3><p class="sub" style="margin:0">Games-Bilanz nach jedem Match</p><div class="chart" id="verlauf" role="img" aria-label="Games-Bilanz pro Spieler im Saisonverlauf"><svg></svg></div></div>`:'<p class="empty">Noch keine Matches in dieser Saison.</p>');
   }else if(S.tab==='teams'){
     const tmap={};st.teams.forEach(t=>tmap[tk(t.t)]=t);
     const best=st.teams[0]&&st.teams[0].m?tk(st.teams[0].t):'';
@@ -1683,9 +1817,9 @@ function renderPanelInner(){
       if(!t.m){mx+='<div class="cell none"><small>noch kein Match</small></div>';continue}
       const q=gsplit(t.gw,t.gl),dark=q>=.56,f=dark?.85+Math.min(1,(q-.56)/.2)*.15:.08+Math.max(0,q-.3)/.26*.47,bg=`rgb(${[18,69,158].map(v=>Math.round(255+(v-255)*f)).join(',')})`;
       mx+=`<div class="cell tap" data-team="${tk([r,c])}" tabindex="0" style="background:${bg};color:${dark?'#fff':'var(--ink)'};animation-delay:${(d++)*80}ms;${tk([r,c])===best?'box-shadow:inset 0 0 0 2px var(--k900)':''}"><b class="num">${sgn(t.gd)}</b><small class="num">${t.gw} : ${t.gl} Games</small></div>`}}
-    el.innerHTML=`<div class="mx"><h3>Wer mit wem am besten spielt</h3><p class="sub" style="margin:0">Games-Bilanz jedes Duos, je dunkler, desto höher die Bilanz</p><div class="mxg">${mx}</div></div><div class="scroll"><table><thead><tr><th>Team</th><th>Bilanz</th><th>Pro Match</th><th>Games</th><th>Siege</th></tr></thead><tbody>${
+    el.innerHTML=`<div class="mx"><h3>Wer mit wem am besten spielt</h3><p class="sub" style="margin:0">Games-Bilanz jedes Duos, je dunkler, desto höher die Bilanz</p><div class="mxg">${mx}</div></div><div class="scroll"><table class="team-table"><thead><tr><th>Team</th><th>Bilanz</th><th>${hasW(ms)?'Gew. Ø':'Ø'}</th><th>Games</th><th>Siege</th></tr></thead><tbody>${
       st.teams.map((t,i)=>`<tr class="${i===0&&t.m?'mark':''} tap" data-team="${tk(t.t)}" tabindex="0"><td>${ts(t.t).map(x=>bdg(x,'sm')).join('')}${esc(t.name)}</td><td>${t.m?`<b class="tb">${sgn(t.gd)}</b>`:'–'}</td><td>${t.m?sgn1(t.pm):'–'}</td><td>${t.gw} : ${t.gl}</td><td>${t.w} von ${t.m}</td></tr>`).join('')
-    }</tbody></table></div><p class="note">Sechs mögliche Duos. Sortiert nach der Games-Bilanz pro Match, weil nicht jedes Duo zu jedem Zeitpunkt gleich oft gespielt hat.${hasW(ms)?' Die Games sind gewertet, Matches mit x2 zählen doppelt.':''} Tippe auf ein Team oder ein Feld für Details.</p>${rivalHtml(ms)}`;
+    }</tbody></table></div><p class="note">${hasW(ms)?'Sortiert nach dem gewichteten Schnitt (Gew. Ø). Die Games-Bilanz wird durch die Summe der Matchgewichte geteilt. Ein Match mit x2 zählt doppelt.':'Sortiert nach der Games-Bilanz pro Match (Ø).'} Tippe auf ein Team oder ein Feld für Details.</p>${rivalHtml(ms)}`;
   }else if(S.tab==='duell'){
     el.innerHTML=duelHtml(ms);
     el.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{const k=+b.dataset.dk,[a,c]=S.duel;S.duel=k===a||k===c?[c,a]:[c,k];renderPanel()});
@@ -1714,7 +1848,7 @@ function renderPanelInner(){
       <div class="sc-row"><span>Bestes Team</span><b>${esc(t.teams[0].name)}</b></div>
       <div class="sc-act"><button class="btn sec" data-s="${x}"${shown?' disabled':''}>${shown?'Wird angezeigt':'Ansehen'}</button><button class="btn sec" data-recap="${x}">Rückblick</button></div></div>`}).join('')+'</div>';
     el.querySelectorAll('[data-recap]').forEach(b=>b.onclick=()=>openRecap(+b.dataset.recap));
-    el.querySelectorAll('.sc-act [data-s]').forEach(r=>{const go=()=>{const x=+r.dataset.s;S.view=x===S.cfg.season?null:x;chartFirst=true;firstCourt=true;render();scrollTo({top:0,behavior:motion?'smooth':'auto'})};r.onclick=go});
+    el.querySelectorAll('.sc-act [data-s]').forEach(r=>{const go=()=>{const x=+r.dataset.s;S.view=x===S.cfg.season?null:x;S.md=S.selM=null;chartFirst=true;firstCourt=true;S.tab='start';render();$('tab-start').focus({preventScroll:true});scrollTo(0,0)};r.onclick=go});
   }
 }
 
@@ -1969,7 +2103,7 @@ function drawDetail(){
   sh.innerHTML=h+'<div style="height:16px"></div>';sh.scrollTop=top;
   if(D.kind==='p')drawElo(D.id);
   $('dClose').onclick=closeSheet;$('dClose').focus({preventScroll:true});
-  sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const v=b.dataset.sc;S.view=v==='all'?'all':(+v===S.cfg.season?null:+v);chartFirst=true;firstCourt=true;render();drawDetail()});
+  sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const v=b.dataset.sc;S.md=S.selM=null;S.view=v==='all'?'all':(+v===S.cfg.season?null:+v);chartFirst=true;firstCourt=true;render();drawDetail()});
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-player],[data-team]');if(!el||el.closest('#layer')||e.target.closest('.spark'))return;el.dataset.player!==undefined?openPlayer(+el.dataset.player):openTeam(el.dataset.team)});
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-player],[data-team]');if(el&&!el.closest('#layer')){e.preventDefault();el.click()}});
@@ -2080,7 +2214,7 @@ function undoSave(u){return async()=>{
   persist({cfg,matches:ms},'Eintrag rückgängig gemacht.',null,null,null,u.old||u.restore?null:u.id)}}
 let tt;
 function toast(msg,undo,next){
-  clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(next?' wide':'');d.setAttribute('role','status');
+  clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(undo||next?' action':'')+(next?' wide':'');d.setAttribute('role','status');
   d.innerHTML='<span></span>'+(next?'<button class="nx">Nächstes Match eintragen</button>':'')+(undo?'<button class="ud">Rückgängig</button>':'');d.firstChild.textContent=msg;
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
   if(undo)d.querySelector('.ud').onclick=()=>{undo();d.remove()};
@@ -2181,8 +2315,26 @@ async function persist(state,msg,side,undo,recap,removeId=null){
 /* ---------- Start ---------- */
 try{const d=+localStorage.getItem('padel-dur');if(d===2||d===3)S.dur=d}catch(e){}
 S.rank='saison';try{const r=localStorage.getItem('padel-rank');if(r==='elo'||r==='form')S.rank='form'}catch(e){}
-document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.dataset.r;try{localStorage.setItem('padel-rank',S.rank)}catch(e){}renderLadder(stats(seasonMatches(cur())).players)});
-document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderPanel();const pn=$('panel');pn.classList.remove('sw');void pn.offsetWidth;pn.classList.add('sw')});
+document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.dataset.r;try{localStorage.setItem('padel-rank',S.rank)}catch(e){}renderLadder(stats(viewMs()).players)});
+const mainTabs=[...document.querySelectorAll('#tabs button')];
+mainTabs.forEach((b,i)=>{
+  b.onclick=()=>{
+    S.tab=b.dataset.t;
+    document.querySelector('header .summary').open=false;
+    renderPanel();
+    if(S.tab==='start'){
+      // Nach einem Saisonwechsel in einer anderen Ansicht den Platz neu ausrichten.
+      centerDay();
+      drawCourt();load3D();
+    }
+    scrollTo(0,0);
+  };
+  b.onkeydown=e=>{
+    const n=mainTabs.length,k={ArrowRight:(i+1)%n,ArrowLeft:(i+n-1)%n,Home:0,End:n-1}[e.key];
+    if(!Number.isInteger(k))return;
+    e.preventDefault();mainTabs[k].focus({preventScroll:true});mainTabs[k].click();
+  };
+});
 $('openAdd').onclick=openAdd;$('openAdd2').onclick=openAdd;$('openCfg').onclick=openCfg;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('layer').innerHTML)closeSheet()});
 const prepare3D=()=>setTimeout(prepareCourt,250);
