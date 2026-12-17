@@ -243,6 +243,17 @@ tr.pick{cursor:pointer}
 @keyframes fade{from{opacity:0}}
 @keyframes up{from{transform:translateY(24px);opacity:0}}
 .sheet h2{margin-bottom:4px}
+.restore-stack{display:grid;gap:8px;margin-top:12px}
+.restore-stack .btn{width:100%;height:auto;min-height:46px;justify-content:center;text-align:center;padding:10px 12px;line-height:1.35}
+.restore-choice{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer}
+.restore-choice:has(:checked){background:var(--k50);border-color:var(--k600)}
+.restore-choice input{width:21px;height:21px;flex:none;margin:2px 0;accent-color:var(--k600)}
+.restore-choice small{display:block;color:var(--muted);font-size:14px;line-height:1.4;margin-top:4px}
+.restore-stack .note{margin:0;overflow-wrap:anywhere}
+.restore-footer{position:sticky;bottom:0;background:#fff;padding:10px 0 2px}
+.restore-footer .btn{min-height:46px;height:auto;justify-content:center;padding:10px 12px}
+.restore-footer .pri{flex:1}
+.restore-footer .note{margin:0 0 6px}
 .lbl{font-size:13px;color:var(--muted);font-weight:500;margin:18px 0 8px}
 .pairs{display:grid;gap:6px}
 .pairs button{display:grid;gap:2px;justify-items:start;text-align:left;padding:12px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
@@ -2056,11 +2067,13 @@ function openCfg(){
   <div class="lbl">Neue Saison</div>
   <p class="note" style="margin-top:0">Die laufende Saison bleibt unter „Saisons“ gespeichert.</p>
   <button class="btn sec" id="newS" style="margin-top:8px">Saison ${S.cfg.season+1} starten</button>
-  <div class="lbl">Daten sichern</div>
-  <p class="note" style="margin-top:0">Die Datei enthält alle ${S.matches.length} Matches und die Einstellungen. Mit ihr lässt sich der Stand wiederherstellen, falls etwas verloren geht.</p>
-  <button class="btn sec" id="backup" style="margin-top:8px">Sicherung speichern</button>
+  <div class="lbl">Sicherungen</div>
+  <p class="note" style="margin-top:0">GitHub bewahrt frühere Speicherstände auf. Du kannst einzelne Ergebnisse wiederherstellen oder alle Matches und Einstellungen als Datei sichern.</p>
+  <div class="restore-stack"><button class="btn sec" id="restore">Wiederherstellen</button>
+  <button class="btn sec" id="backup">Sicherung speichern</button></div>
   <div class="actions" style="margin-top:20px"><button class="btn pri" id="close">Fertig</button></div></div></div>`;
   $('backup').onclick=backup;
+  $('restore').onclick=openRestore;
   $('len').onchange=e=>writeCfg(Object.assign({},S.cfg,{days:+e.target.value}));
   const ns=$('newS');ns.onclick=()=>{
     if(!ns.classList.contains('armed')){ns.classList.add('armed');ns.textContent='Wirklich? Nochmal tippen';return}
@@ -2068,9 +2081,22 @@ function openCfg(){
   };
   $('close').onclick=closeSheet;$('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
 }
+function openRestore(){
+  if(!S.canWrite||!art||saving)return;
+  if(pendOpen().length){toast('Bitte zuerst die vorgemerkten Ergebnisse prüfen.');return}
+  if(!window.PadelRestore){toast('Wiederherstellung nicht geladen. Bitte neu laden.');return}
+  window.PadelRestore.open({layer:$('layer'),api:art,players:P,setErr,back:openCfg,close:closeSheet,
+    async commit(state){
+      if(!S.canWrite||saving||pendOpen().length)return 'Bitte neu laden und den Datenstand prüfen.';
+      const ok=await persist(state,'Auswahl wiederhergestellt.');
+      return ok?'':saveError||'Wiederherstellung nicht gespeichert.';
+    }});
+}
 async function backup(){
-  if(!S.canWrite)return;
-  const name='padel-sicherung-'+today()+'.json',blob=new Blob([JSON.stringify({cfg:S.cfg,matches:S.matches.map(serial)},null,1)],{type:'application/json'});
+  if(!S.canWrite||!art||saving)return;
+  let text;
+  try{text=art.currentSnapshot()}catch(e){toast('Bitte den Datenstand neu laden.');return}
+  const name='padel-sicherung-'+today()+'.json',blob=new Blob([text],{type:'application/json'});
   if(dlNs){try{await dlNs.save({filename:name,data:blob});toast('Sicherung gespeichert.')}catch(e){if(!e||e.code!=='declined')toast('Speichern ging nicht. Bitte nochmal versuchen.')}return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 }
@@ -2140,4 +2166,5 @@ render();
 })();
 }
 </script>
-<script src="gh-loader.js?v=owner-7"></script>
+<script src="restore.js?v=4"></script>
+<script src="gh-loader.js?v=restore-4"></script>

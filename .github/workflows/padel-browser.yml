@@ -1,0 +1,34 @@
+name: Padel-Browsertest
+
+on:
+  push:
+    paths:
+      - 'docs/index.html'
+      - 'docs/*.js'
+      - 'tests/restore-browser.cjs'
+      - '.github/workflows/padel-browser.yml'
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Wiederherstellung im Browser prüfen
+        env:
+          TZ: Europe/Berlin
+        run: |
+          npm install --prefix "$RUNNER_TEMP/padel-test" --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          NODE_PATH="$RUNNER_TEMP/padel-test/node_modules" node tests/restore-browser.cjs

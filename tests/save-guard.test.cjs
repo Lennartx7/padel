@@ -35,6 +35,16 @@ async function boot(options = {}) {
         return { ok: !state.userError, json: async () => ({ id: state.userId ?? 350206001 }) };
       }
       if (url.endsWith('/padel')) return { ok: true, json: async () => ({ owner: { id: state.repoOwner ?? 350206001 }, permissions: { push: !state.readOnly } }) };
+      if (url.includes('/commits?') || url.includes('?ref=')) {
+        state.historyReads ??= [];
+        state.historyReads.push(url);
+        assert.equal(opts.headers.Authorization, 'Bearer test');
+        assert.equal(opts.method, undefined);
+        if (state.historyOffline) return { ok: false, status: 503 };
+        return { ok: true, json: async () => url.includes('/commits?')
+          ? [{ sha: B, commit: { committer: { date: '2026-12-15T20:31:11Z' } } }]
+          : { content: Buffer.from(JSON.stringify(old)).toString('base64') } };
+      }
       assert.match(url, /\/contents\/docs\/data\.json/);
       if (opts.method === 'PUT') {
         const { sha, content } = JSON.parse(opts.body);
@@ -253,3 +263,30 @@ for (const options of [{ userId: 123 }, { readOnly: true }, { repoOwner: 123 }, 
     assert.equal(s.reloads, 0);
   });
 }
+
+test('Lesen einer früheren Sicherung ändert die Schreibbasis nicht', async () => {
+  const s = await boot(), api = await s.art();
+  assert.deepEqual(JSON.parse(api.currentSnapshot()), current);
+  const versions = await api.versions(2);
+  assert.equal(versions[0].sha, B);
+  assert.deepEqual(JSON.parse(await api.snapshotAt(B)), old);
+  assert.match(s.historyReads[0], /path=docs%2Fdata.json&per_page=20&page=2/);
+  assert.match(s.historyReads[1], /data.json\?ref=b{40}$/);
+  assert.equal(s.puts.length, 0);
+  assert.deepEqual(JSON.parse(api.currentSnapshot()), current);
+  await assert.rejects(api.publish(wrap(old)), { code: 'conflict' });
+  s.sha = B;
+  await assert.rejects(api.publish(wrap(current)), { code: 'conflict' });
+  assert.equal(s.puts.length, 0);
+});
+
+test('Kein Schreiben oder Datenwechsel bei ungültigem oder nicht erreichbarem Verlauf', async () => {
+  const s = await boot({ historyOffline: true }), api = await s.art();
+  await assert.rejects(api.versions(0));
+  await assert.rejects(api.snapshotAt('invalid'));
+  assert.equal(s.historyReads, undefined);
+  await assert.rejects(api.versions());
+  await assert.rejects(api.snapshotAt(B));
+  assert.deepEqual(JSON.parse(api.currentSnapshot()), current);
+  assert.equal(s.puts.length, 0);
+});

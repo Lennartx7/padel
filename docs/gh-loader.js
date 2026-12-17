@@ -93,7 +93,39 @@
   }
 
   const conflict = () => Object.assign(new Error('Datenstand geändert'), { code: 'conflict' });
+  // Alte Versionen nur lesen. Die Schreibbasis bleibt immer der bestätigte aktuelle Stand.
+  function currentSnapshot() {
+    if (!verified || !base || !token || localStorage.getItem(KEY) !== token) throw conflict();
+    return base.text;
+  }
+
+  async function historyRead(url) {
+    currentSnapshot();
+    return timedRead(async signal => {
+      const r = await fetch(url, { headers: hdr(), signal, cache: 'no-store', redirect: 'error' });
+      if (!r.ok) throw new Error('GitHub ' + r.status);
+      const data = await r.json();
+      currentSnapshot();
+      return data;
+    });
+  }
+
   const art = {
+    currentSnapshot,
+    async versions(page = 1) {
+      if (!Number.isSafeInteger(page) || page < 1) throw new Error('Ungültige Seite');
+      const list = await historyRead(`${API}/commits?path=${encodeURIComponent(REPO_PATH)}&per_page=20&page=${page}`);
+      return list.map(entry => {
+        const date = entry.commit.committer.date;
+        if (!/^[a-f0-9]{40}$/.test(entry.sha) || !Number.isFinite(Date.parse(date))) throw new Error('Version fehlt');
+        return { sha: entry.sha, date };
+      });
+    },
+    async snapshotAt(ref) {
+      if (!/^[a-f0-9]{40}$/.test(ref)) throw new Error('Version fehlt');
+      const file = await historyRead(`${API}/contents/${REPO_PATH}?ref=${ref}`);
+      return b64dec(file.content);
+    },
     async publish(html, { removeId } = {}) {
       if (!base || !token || saving) throw conflict();
       const m = html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
