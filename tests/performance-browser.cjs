@@ -1,0 +1,71 @@
+// Reproduzierbare Startmessung in Chromium. Nur lokale Dateien, keine Live-Abfragen.
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const read = file => readFileSync(join(__dirname, '../docs', file), 'utf8');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const median = xs => xs.slice().sort((a,b) => a-b)[Math.floor(xs.length/2)];
+
+module.exports = async function measure(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block' });
+  page.setDefaultTimeout(6000);
+  const errors = [], samples = { cold: [], warm: [] };
+  page.on('pageerror', e => errors.push(e.message));
+  const html = read('index.html'), matches = read('data.json');
+  const scripts = { 'restore.js': read('restore.js'), 'gh-loader.js': read('gh-loader.js') };
+  await page.route('**/*', async route => {
+    const req = route.request(), url = new URL(req.url());
+    if (url.host !== 'padel.test' || req.method() !== 'GET') return route.abort();
+    const file = url.pathname.slice(1);
+    if (!file) return route.fulfill({ contentType: 'text/html', body: html });
+    if (Object.hasOwn(scripts, file)) {
+      await wait(100);
+      return route.fulfill({ contentType: 'text/javascript', body: scripts[file] });
+    }
+    if (file === 'data.json') {
+      await wait(650);
+      return route.fulfill({ contentType: 'application/json', body: matches });
+    }
+    return route.abort();
+  });
+  await page.addInitScript(() => {
+    // Gleicher 2D-Pfad für alle Läufe, unabhängig vom Grafiktreiber des Runners.
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+      return type.startsWith('webgl') ? null : getContext.call(this, type, ...args);
+    };
+    const stats = window.bootStats = { rows: 0, courts: 0 };
+    const watch = new MutationObserver(list => {
+      for (const change of list) {
+        if (change.target.id === 'ladder' && change.target.querySelector('.lrow')) {
+          stats.rows++;
+          if (stats.rows === 1) requestAnimationFrame(() => { stats.table = Math.round(performance.now()); });
+        }
+        if (change.target.matches?.('#court > svg') && change.addedNodes.length) stats.courts++;
+      }
+    });
+    watch.observe(document, { subtree: true, childList: true });
+  });
+  try {
+    for (let i = 0; i < 3; i++) {
+      for (const mode of ['cold','warm']) {
+        await page.goto('https://padel.test/');
+        await page.waitForFunction(() => window.bootStats.table && document.querySelector('#syncTime[datetime]') && !document.querySelector('#refreshResults').disabled);
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+        const result = await page.evaluate(() => ({
+          ...window.bootStats,
+          restore: performance.getEntriesByType('resource').filter(r => r.name.includes('/restore.js')).length,
+          data: performance.getEntriesByType('resource').filter(r => r.name.includes('/data.json?')).length
+        }));
+        samples[mode].push(result);
+        assert.equal(result.data, 1);
+        assert.equal(await page.locator('#ladder .lrow').count(), 4);
+      }
+      await page.evaluate(() => sessionStorage.clear());
+    }
+    for (const [mode, list] of Object.entries(samples)) {
+      console.log('Startmessung', mode, 'Median (ms)', median(list.map(s => s.table)), JSON.stringify(list));
+    }
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+};

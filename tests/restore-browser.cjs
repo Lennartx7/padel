@@ -119,6 +119,7 @@ async function check(browser, width, owner) {
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
+    await require('./performance-browser.cjs')(browser);
     for (const width of [360, 375, 390, 430, 1280]) {
       for (const owner of [false, true]) {
         console.log('Abgleich und Wiederherstellung', width + 'px', owner ? 'Eigentümer' : 'Gast');
