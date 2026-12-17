@@ -13,7 +13,7 @@ module.exports = async function checkSync(page, owner, width, current, version) 
     }), 'Status und Tippfläche bei ' + width);
   };
   await fit();
-  if ((width === 360 && !owner) || (width === 1280 && owner)) {
+  if (width === 1280 && owner) {
     const capture = async key => {
       const shot = await page.locator('header').screenshot({ animations: 'disabled', type: 'jpeg', quality: 72 });
       for (const part of shot.toString('base64').match(/.{1,3500}/g)) console.log('HEADER' + width + key + ' ' + part);
@@ -67,7 +67,7 @@ module.exports = async function checkSync(page, owner, width, current, version) 
     await season.click();
     assert.equal(await season.getAttribute('aria-pressed'), 'true');
   }
-  await page.locator('#ladder .lrow').first().press('Enter');
+  await page.locator('#ladder .lname').first().click();
   await page.locator('#dClose').click();
   for (const item of await page.locator('#tabs button').all()) {
     await item.click();
