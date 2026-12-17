@@ -1303,7 +1303,11 @@ function render(){
     const tie=pl[1].gd===pl[0].gd;
     const tieFull=tie&&pl[1].gw===pl[0].gw&&pl[1].w===pl[0].w;
     if(done)title=tieFull?pl[0].name+' und '+pl[1].name+' teilen sich Saison '+s:pl[0].name+' gewinnt Saison '+s;
-    else{const after=newFmt(s)?'nach Matchday '+mdays(s).length:'nach '+n+' von '+L+' Matches';title=tie?pl[0].name+' und '+pl[1].name+' liegen '+after+' gleichauf':pl[0].name+' führt '+after}
+    else{
+      const days=dayInfo().days[s]||[];
+      const after=newFmt(s)&&days.at(-1)?.fin?'nach Matchday '+days.length:'nach '+n+' von '+L+' Matches';
+      title=tie?pl[0].name+' und '+pl[1].name+' liegen '+after+' gleichauf':pl[0].name+' führt '+after;
+    }
     const tied=pl.filter(p=>p.gd===pl[0].gd).map(p=>p.name);
     const names=tied.length>2?tied.slice(0,-1).join(', ')+' und '+tied[tied.length-1]:tied.join(' und ');
     const wtd=hasW(ms),p0=pl[0],ft=pl.filter(p=>fullTie(p,p0)),sameRaw=ft.every(p=>p.rgw===p0.rgw&&p.rgl===p0.rgl);
