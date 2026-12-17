@@ -8,7 +8,7 @@ const read = file => readFileSync(join(__dirname, '../docs', file), 'utf8');
 const source = read('index.html').split('<script type="text/plain" id="app">')[1].split('</script>')[0];
 const script = new vm.Script(source.replace('/* ---------- Start ---------- */', `
   render = () => {};
-  globalThis.app = { S, P, seasonMatches, viewMs, stats, shRank, dayInfo, seasonPlan,
+  globalThis.app = { S, P, seasonMatches, viewMs, stats, unweighted, shRank, dayInfo, seasonPlan,
     seasonLen, seasonDone, eloRun, eloView, titleChance, preChance, serial };
 `), { filename: 'docs/index.html#app' });
 const names = ['Lennart', 'Steven', 'Elia', 'JB'];
@@ -82,6 +82,28 @@ test('Saison 2 bis 15.12.2026 – vier Spieltage, Reihenfolge, Siege und Games',
   app.eloView().R.forEach((value, i) => near(value, expected[i]));
 });
 
+test('Ohne ×2 – eigene Reihenfolge, unveränderte Tabelle und nur Saisonmatches', () => {
+  const app = start(data([...sample, match(20, [6, 0], { pre: true }),
+    match(21, [0, 6], { fun: true }), match(22, [6, 0], { season: 1 })]));
+  const official = app.stats(app.viewMs()).players, before = plain(official);
+  const rows = app.unweighted(official);
+  assert.deepEqual(Array.from(rows, p => [p.name, p.gw, p.gl, p.gd, p.weighted]), [
+    ['Steven', 61, 46,  15,  27],
+    ['Elia',   60, 47,  13,  21],
+    ['JB',     47, 60, -13, -29],
+    ['Lennart',46, 61, -15, -19]
+  ]);
+  assert.deepEqual(plain(official), before);
+});
+
+test('Ohne ×2 – bei gleicher Bilanz entscheiden Siege, gemeinsame Plätze bleiben erhalten', () => {
+  const app = start(data(games));
+  const rows = app.unweighted(table(app));
+  assert.ok(rows.every(p => p.gd === 0 && p.gw === 13));
+  assert.deepEqual(Array.from(rows, p => p.name), ['Lennart', 'Steven', 'Elia', 'JB']);
+  assert.deepEqual(plain(app.shRank(rows)), [1, 1, 3, 3]);
+});
+
 test('Originaldaten – die drei Übergangsspiele bleiben in der Historie und außerhalb der Saison', () => {
   const doc = JSON.parse(read('data.json'));
   const ids = ['m1796404619850', 'm1796407585338', 'm1796408528917'];
@@ -127,6 +149,7 @@ test('Abbruch, Wiederöffnung und Datumswechsel berechnen das erste Match neu', 
     assert.deepEqual(weights(app), finished ? [2, 2] : [1, 2]);
     assert.equal(app.seasonLen(2), finished ? 26 : 27);
     assert.equal(lennart(app).gd, finished ? -2 : -6);
+    assert.equal(app.unweighted(table(app)).find(p => p.name === 'Lennart').gd, -1);
     assert.equal(lennart(app).w, 1);
     near(app.eloView().hist[0][0].d, finished ? 32 : 16);
   }

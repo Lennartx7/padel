@@ -766,6 +766,39 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
 }
 @media(min-width:981px){header .tools{flex-wrap:wrap}}
 
+/* Beim Vergleich stehen beide Bilanzen direkt neben den gespielten Games. */
+#rankSw button{white-space:nowrap}
+@media(max-width:409px),(min-width:860px) and (max-width:1179px){
+  #standings:has(#rawRank:not([hidden])) h2 span{display:none}
+  #standings h2::first-letter{text-transform:uppercase}
+}
+#standings.raw :is(.lrow,.rank-caption){
+  display:grid;grid-template-columns:20px minmax(0,1fr) 58px 46px 54px;column-gap:6px;align-items:center;padding-inline:8px
+}
+.raw .rank-caption{margin:0 -4px;padding-block:2px 6px;text-align:right;color:var(--muted)}
+.raw .rank-caption span:first-child{grid-column:1/3;text-align:left}
+.raw .rank-caption span:last-child{color:var(--k700);font-weight:600}
+.raw .quick-games{display:block;text-align:right;white-space:nowrap}
+#rawNote{font-size:13px;color:var(--muted);margin:4px 0 0}
+@media(max-width:389px),(min-width:860px) and (max-width:980px){
+  #standings.raw .lrow .bdg{width:24px;height:24px;margin-right:4px}
+  #standings.raw :is(.lrow,.rank-caption){column-gap:3px}
+  #rankSw button{padding-inline:7px}
+}
+@media(max-width:359px){
+  #rankSw button{padding-inline:4px}
+}
+@media(min-width:860px) and (max-width:1030px){
+  #rankSw button{padding-inline:7px;font-size:13px}
+  #standings.raw .bdg{display:none}
+}
+@media(min-width:860px){
+  #standings.raw .lrow.first{margin-inline:0}
+  #standings.raw .lrow.first .lname{font-size:22px}
+  #standings.raw .lrow.first .bdg{width:28px;height:28px;font-size:16px}
+  #standings.raw .lrow.first .rank,#standings.raw .lrow.first .lstat b{font-size:32px}
+}
+
 /* Zahlen, Spieltage und aufklappbare Informationen */
 #standings .rank-caption{font-size:13px;font-weight:500}
 #standings .ladder .lrow{border-radius:0}
@@ -1044,10 +1077,11 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
   <section id="overview" role="tabpanel" aria-labelledby="tab-start">
     <div class="top">
       <div id="standings" class="card">
-        <div class="court-head"><h2>Einzelwertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
+        <div class="court-head"><h2><span>Einzel</span>wertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button id="rawRank" data-r="raw" aria-pressed="false" hidden>Ohne ×2</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
         <div id="seasonProgress" class="num"></div>
-        <div class="rank-caption" id="rankCaption"><span>Spieler</span><span id="gamesLabel">Games</span><span>Bilanz</span></div>
+        <div class="rank-caption" id="rankCaption"><span>Spieler</span><span id="gamesLabel">Games</span><span id="weightedLabel" hidden>Mit ×2</span><span id="balanceLabel">Bilanz</span></div>
         <div class="ladder" id="ladder"></div>
+        <p id="rawNote" hidden>Jedes Game zählt einmal. Offiziell gilt die Tabelle.</p>
         <div class="day-links" id="dayLinks"></div>
         <details id="rankDetails">
           <summary id="rankLabel">Wertung und Titelchance</summary>
@@ -1208,6 +1242,11 @@ const eloView=()=>isAll()?eloRun():eloRun(Infinity,cur());
 const lenOf=s=>s===S.cfg.season?seasonLen(s):Math.max(1,seasonMatches(s).length);
 const allSeasons=()=>[...new Set(S.matches.map(m=>m.season).concat(S.cfg.season))].sort((a,b)=>b-a);
 
+const byBalance=(x,y)=>y.gd-x.gd||y.gw-x.gw||y.w-x.w||x.i-y.i;
+// Eigene Reihenfolge für den Vergleich. Die offizielle Tabelle bleibt unverändert.
+function unweighted(players){
+  return players.map(p=>({...p,weighted:p.gd,gw:p.rgw,gl:p.rgl,gd:p.rgw-p.rgl})).sort(byBalance);
+}
 function stats(ms){
   const blank=()=>({m:0,wt:0,w:0,l:0,sw:0,sl:0,gw:0,gl:0,rgw:0,rgl:0,close:0,form:[]});
   const pl=P.map(blank),tm={};TEAMS.forEach(t=>tm[tk(t)]=Object.assign(blank(),{t}));
@@ -1220,7 +1259,7 @@ function stats(ms){
     add(tm[tk(m.b)],!r.winA,r.sb,r.sa,r.gb,r.ga);
   }
   const players=pl.map((o,i)=>Object.assign(o,{i,name:P[i],gd:o.gw-o.gl,sd:o.sw-o.sl}))
-    .sort((x,y)=>y.gd-x.gd||y.gw-x.gw||y.w-x.w||x.i-y.i);
+    .sort(byBalance);
   const teams=Object.values(tm).map(o=>Object.assign(o,{name:tn(o.t),gd:o.gw-o.gl,q:o.m?o.w/o.m:-1,pm:o.m?(o.gw-o.gl)/o.wt:-99,gpm:o.m?o.gw/o.wt:0}))
     .sort((x,y)=>y.pm-x.pm||y.gpm-x.gpm||y.q-x.q);
   return {players,teams};
@@ -2105,7 +2144,7 @@ const FRAC={6:'die Hälfte',8:'drei Achtel',9:'ein Drittel',12:'ein Viertel',15:
 function howRank(){
   const L=lenOf(isAll()?S.cfg.season:cur()),fr=FRAC[L];
   return `<details class="fair how"><summary>Warum die Games-Bilanz fair ist</summary>
-  <p>Jedes Game zählt gleich viel. Ein 6:0 bringt deshalb +6 und ein 6:5 nur +1, und auch eine knappe Niederlage kostet wenig. Bei gleicher Bilanz entscheiden erst die gewonnenen Games, dann die Siege.</p>
+  <p>Bei einfacher Wertung bringt ein 6:0 für die Bilanz +6, ein 6:5 nur +1. Bei gleicher Bilanz entscheiden erst die gewonnenen Games, dann die Siege.</p>
   ${newFmt(isAll()?S.cfg.season:cur())?'<p>Seit Saison '+fmtFrom()+' zählt das erste Match eines Matchdays einfach, das zweite und dritte doppelt (x2). Bei zwei Matches zählen beide doppelt.</p>':''}
   <p>${newFmt(isAll()?S.cfg.season:cur())?'Da jede Paarung an gleich vielen Matchdays dran ist, hat am Saisonende jeder gleich oft mit jedem zusammengespielt.':'Da jeder in jedem Match spielt und der Plan jede Teamkombination gleich oft ansetzt, hat am Saisonende jeder gleich oft mit jedem zusammengespielt.'} Partnerglück gleicht sich dadurch aus.</p>
   <p>Gestrichen wird nichts. ${newFmt(isAll()?S.cfg.season:cur())?`Ein Matchday ist bei ${S.cfg.days||9} Matchdays ${DFRAC[S.cfg.days||9]||'1/'+(S.cfg.days||9)} der Saison, ein schlechter Abend zählt also genau so viel wie seine Matches.`:fr?`Ein Spieltag mit drei Matches ist bei ${L} Matches ${fr} der Saison, ein schlechter Tag zählt also genau so viel wie seine Matches.`:'Ein schlechter Tag zählt genau so viel wie seine Matches.'} Wie jeder Spieltag lief, zeigt das Spielerprofil mit einem Balken pro Tag.</p>
@@ -2180,11 +2219,29 @@ function chanceSec(i,st,ms){
   return `<div class="d-sec chance"><h3>Was noch geht</h3><p class="sub">Noch ${rem} ${rem===1?'Match':'Matches'} in Saison ${s}.</p><p>${esc(t)}</p></div>`;
 }
 
+function rankNote(ms,weighted){
+  if(S.rank==='form')return (isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Die Zahl mit Vorzeichen zeigt die Veränderung seit dem Start bei 1000. Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.';
+  if(!ms.length)return '';
+  if(S.rank==='raw')return 'Die Bilanz ergibt sich aus gewonnenen minus verlorenen Games. Bei Gleichstand entscheiden zuerst die gewonnenen Games, dann die Siege. Für die Tabelle und die Titelchance zählen die Games in Matches mit ×2 doppelt.';
+  let scope='';
+  if(!isAll()){
+    const pre=S.matches.some(m=>m.season===cur()&&m.pre&&!m.fun);
+    scope=`Die Tabelle umfasst ${ms.length} ${ms.length===1?'Match':'Matches'} aus Saison ${cur()}. `;
+    if(pre)scope+='Übergangsmatches zählen nur in der Gesamtwertung. ';
+  }
+  return scope+'Die Games-Bilanz ergibt sich aus gewonnenen minus verlorenen Games. '+(weighted?'Matches mit ×2 zählen doppelt. ':'')+bilanzBsp(ms);
+}
+
 let prevBars={},prevVals={},lastRankView=null;
 function renderLadder(pl){
-  const box=$('ladder'),before={},elo=S.rank==='form';
+  const sms=viewMs(),weighted=hasW(sms);
+  $('rawRank').hidden=isAll()||!weighted;
+  if($('rawRank').hidden&&S.rank==='raw')S.rank='saison';
+  const box=$('ladder'),before={},elo=S.rank==='form',raw=S.rank==='raw';
+  if(raw)pl=unweighted(pl);
   document.querySelectorAll('#rankSw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===S.rank));
-  const view=(isAll()?'all':cur())+'/'+S.rank;
+  // Beim Wechsel der Gewichtung folgen die Zeilen dem Spieler.
+  const view=(isAll()?'all':cur())+'/'+(elo?'form':'saison');
   const sameView=lastRankView===view;
   if(motion&&sameView&&box.getClientRects().length){
     const y=box.getBoundingClientRect().top;
@@ -2192,24 +2249,29 @@ function renderLadder(pl){
   }
   lastRankView=view;
   const E=elo?eloView():null,SV=elo?P.map((_,i)=>[ELO0,...E.hist[i].map(x=>x.before+x.d)]):null;
-  const sms=viewMs(),RK=shRank(pl);
+  const RK=shRank(pl);
+  $('standings').classList.toggle('raw',raw);
+  $('weightedLabel').hidden=$('rawNote').hidden=!raw;
+  $('balanceLabel').textContent=raw?'Ohne ×2':'Bilanz';
   $('rankCaption').hidden=elo;
-  $('gamesLabel').textContent=hasW(sms)?'Gewertete Games':'Games';
-  $('ladderNote').textContent=elo?(isAll()?'Die Formkurve zeigt hier die Gesamt-Elo nach jedem Match über alle Saisons. Sie zählt nicht für die Tabelle.':'Die Formkurve zeigt die Saison-Elo nach jedem Match. Sie startet jede Saison für alle bei 1000 und zählt nicht für die Tabelle.')+' Die Zahl mit Vorzeichen zeigt die Veränderung seit dem Start bei 1000. Vor jedem Match schätzt sie, welchen Anteil der Games jedes Duo holen müsste. Holt ein Duo mehr, steigt die Kurve beider Partner, holt es weniger, fällt sie.':sms.length?(isAll()?'':(()=>{const n=sms.length,pr=S.matches.filter(m=>m.season===cur()&&m.pre&&!m.fun).length;return `Die Tabelle zählt nur die ${n} ${n===1?'Match':'Matches'} von Season ${cur()}`+(pr?`, die ${pr} Übergangsmatches zählen nur in Gesamt. `:'. ')})())+'Die Games-Bilanz zählt gewonnene minus verlorene Games'+(hasW(sms)?', Matches mit x2 zählen doppelt. ':'. ')+bilanzBsp(sms):'';
+  $('gamesLabel').textContent=weighted&&!raw?'Gewertete Games':'Games';
+  $('ladderNote').textContent=rankNote(sms,weighted);
   $('ladder').classList.toggle('split',!elo);$('howRank').innerHTML=!elo&&sms.length?titleHtml()+howRank():'';
   $('rankLabel').textContent=elo?'Zur Formkurve':($('howRank').querySelector('.tchance')?'Wertung und Titelchance':'Zur Wertung');
   let mvOf=()=>'';
-  if(!elo&&sms.length){const lm=sms.reduce((a,m)=>m.at>a.at?m:a,sms[0]),key=lm.season+'|'+lm.date,bef=sms.filter(m=>m.season+'|'+m.date!==key);
+  if(!elo&&!raw&&sms.length){const lm=sms.reduce((a,m)=>m.at>a.at?m:a,sms[0]),key=lm.season+'|'+lm.date,bef=sms.filter(m=>m.season+'|'+m.date!==key);
     if(bef.length){const bp=stats(bef).players,br=shRank(bp),pr={},word=n=>n===1?'einen Platz':n===2?'zwei Plätze':n+' Plätze';
       bp.forEach((p,k)=>pr[p.i]=br[k]);mvOf=(i,r)=>{const d=pr[i]-r;return d?`<i class="mv ${d>0?'up':'dn'}" aria-label="seit dem letzten Matchday ${word(Math.abs(d))} ${d>0?'hoch':'runter'}">${d>0?'▲':'▼'}${Math.abs(d)}</i>`:''}}}
   box.innerHTML=pl.map((p,i)=>{
     const lead=p.m&&p.gd===pl[0].gd;
     const top=RK[i]===1&&p.m>0;
-    return `<div class="lrow${lead?' lead':''}${top?' first':''} tap" data-k="${p.i}" data-player="${p.i}" tabindex="0" role="button" aria-label="Details zu ${esc(p.name)}"><span class="rank num">${RK[i]}</span><span class="lname">${bdg(p.i)}${esc(p.name)}${mvOf(p.i,RK[i])}</span>
+    const comparison=raw?`, Platz ${RK[i]} ohne Doppelwertung, ${p.gw} Games gewonnen, ${p.gl} verloren, Bilanz ohne Doppelwertung ${sgn(p.gd)}, mit Doppelwertung ${sgn(p.weighted)}`:'';
+    return `<div class="lrow${lead?' lead':''}${top?' first':''} tap" data-k="${p.i}" data-player="${p.i}" tabindex="0" role="button" aria-label="Details zu ${esc(p.name)}${comparison}"><span class="rank num">${RK[i]}</span><span class="lname">${bdg(p.i)}${esc(p.name)}${mvOf(p.i,RK[i])}</span>
     ${elo?'':`<span class="num quick-games">${p.gw} : ${p.gl}</span>`}
+    ${raw?`<span class="num quick-games">${sgn(p.weighted)}</span>`:''}
     <span class="lstat num">${elo?`<b data-cv="${Math.round(E.R[p.i])}" data-cf="i">${Math.round(E.R[p.i])}</b> ${isAll()?'Gesamt-Elo':'Saison-Elo'}`:`<b data-cv="${p.gd}" data-cf="s">${sgn(p.gd)}</b>`}</span>
-    ${elo?spark(SV,p.i):`<span class="bar"><i style="transform:scaleX(${prevBars[p.i]??0})" data-w="${gsplit(p.gw,p.gl)}"></i></span>`}
-    ${elo?`<span class="gcap num"><span>${SV[p.i].length>1?(SV[p.i].length-1)+(SV[p.i].length===2?' Match':' Matches'):'noch kein Match'}</span><span>${sgn(Math.round(E.R[p.i]-ELO0))}<small> ${isAll()?'seit dem ersten Match':'seit Saisonstart'}</small></span></span>`:`<span class="gcap num"><span>${p.gw} ${gwL(sms)} gewonnen</span><span>${p.gl} verloren</span></span>`}</div>`;
+    ${raw?'':elo?spark(SV,p.i):`<span class="bar"><i style="transform:scaleX(${prevBars[p.i]??0})" data-w="${gsplit(p.gw,p.gl)}"></i></span>`}
+    ${raw?'':elo?`<span class="gcap num"><span>${SV[p.i].length>1?(SV[p.i].length-1)+(SV[p.i].length===2?' Match':' Matches'):'noch kein Match'}</span><span>${sgn(Math.round(E.R[p.i]-ELO0))}<small> ${isAll()?'seit dem ersten Match':'seit Saisonstart'}</small></span></span>`:`<span class="gcap num"><span>${p.gw} ${weighted?'gewertete Games':'Games'} gewonnen</span><span>${p.gl} verloren</span></span>`}</div>`;
   }).join('');
   if(box.querySelector('.mv'))$('ladderNote').textContent+=' Die Pfeile zeigen, wie sich die Plätze seit dem letzten Matchday verändert haben.';
   if(elo&&!sms.length)box.insertAdjacentHTML('afterbegin','<p class="scrubinfo">Die Formkurve beginnt mit dem ersten Match.</p>');
@@ -2567,9 +2629,9 @@ function drawDetail(){
     const opps=[0,1,2,3].filter(x=>x!==i).map(x=>{const l=mine.filter(o=>o.opp.includes(x));return{name:P[x],m:l.length,wt:l.reduce((a,o)=>a+o.wt,0),w:l.filter(o=>o.win).length,gd:l.reduce((a,o)=>a+o.gf-o.ga,0)}});
     const bp=partners.filter(x=>x.m).sort((a,b)=>b.gd/(b.wt||b.m)-a.gd/(a.wt||a.m))[0];
     const q=me.m?Math.round(me.w/me.m*100):0,stk=streakOf(me.form);
-    const EL=eloScope();
-    h=`<div class="d-head pc" style="--pc:${PCOL[i]}"><div class="pcard">${bdg(i)}<div><h2>${esc(P[i])}</h2><p class="d-sub">${me.m?`Platz ${rank} von 4${isAll()?' über alle Saisons':' in Saison '+cur()}`:'Noch keine Matches in diesem Zeitraum'}</p></div></div><button class="x" id="dClose" aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div class="pstats"><div><b class="num">${me.m?sgn(me.gd):'–'}</b><span>Games-Bilanz</span></div><div><b class="num">${me.m?rank+'.':'–'}</b><span>Platz</span></div><div><b class="num">${Math.round(EL.R[i])}</b><span>${isAll()?'Gesamt-Elo':'Saison-Elo'}</span></div></div>
+    const EL=eloScope(),compare=!isAll()&&hasW(ms);
+    h=`<div class="d-head pc" style="--pc:${PCOL[i]}"><div class="pcard">${bdg(i)}<div><h2>${esc(P[i])}</h2><p class="d-sub">${me.m?`${compare?'Offizieller Platz':'Platz'} ${rank} von 4${isAll()?' über alle Saisons':' in Saison '+cur()}`:'Noch keine Matches in diesem Zeitraum'}</p></div></div><button class="x" id="dClose" aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="pstats"><div><b class="num">${me.m?sgn(me.gd):'–'}</b><span>${compare?'Mit ×2':'Games-Bilanz'}</span></div><div><b class="num">${compare?sgn(me.rgw-me.rgl):me.m?rank+'.':'–'}</b><span>${compare?'Ohne ×2':'Platz'}</span></div><div><b class="num">${Math.round(EL.R[i])}</b><span>${isAll()?'Gesamt-Elo':'Saison-Elo'}</span></div></div>
     ${scopeCtl()}
     ${titleTags(i)}
     ${me.m?briefBox(briefPlayer(i,me,rank,st,mine,partners,opps)):''}
@@ -2850,7 +2912,7 @@ async function persist(state,msg,side,undo,recap,removeId=null){
 /* ---------- Start ---------- */
 try{const d=+localStorage.getItem('padel-dur');if(d===2||d===3)S.dur=d}catch(e){}
 S.rank='saison';try{const r=localStorage.getItem('padel-rank');if(r==='elo'||r==='form')S.rank='form'}catch(e){}
-document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.dataset.r;try{localStorage.setItem('padel-rank',S.rank)}catch(e){}renderLadder(stats(viewMs()).players);reveal($('ladder'))});
+document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.dataset.r;try{localStorage.setItem('padel-rank',S.rank==='raw'?'saison':S.rank)}catch(e){}renderLadder(stats(viewMs()).players);reveal($('ladder'))});
 // Dialoge teilen sich eine Ebene. Beim Wechsel innerhalb der Ebene bleibt das ursprüngliche Ziel erhalten.
 function setupDialogFocus(){
   if(typeof MutationObserver==='undefined')return;

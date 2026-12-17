@@ -158,6 +158,21 @@ async function check(browser, width, owner, count = 0) {
       return values.length === 4 && values.every(el => Number(el.textContent.replace('−', '-')) === Number(el.dataset.cv));
     });
     assert.ok(await scoresReady());
+    const raw = page.locator('#rawRank');
+    await raw.click();
+    assert.equal(await raw.getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(await page.locator('#ladder .rank').allTextContents(), ['1','1','3','3']);
+    assert.deepEqual(await page.locator('#ladder .lstat b').allTextContents(), ['+4','+4','−4','−4']);
+    assert.deepEqual(await page.locator('#ladder .lrow').first().locator('.quick-games').allTextContents(), ['12 : 8','+8']);
+    assert.equal(await page.locator('#ladder .mv').count(), 0);
+    await checkHome();
+    await layout();
+    await page.locator('#ladder .lrow').first().press('Enter');
+    assert.deepEqual((await page.locator('.pstats b').allTextContents()).slice(0, 2), ['+8','+4']);
+    await page.keyboard.press('Escape');
+    await page.locator('#rankSw [data-r=saison]').click();
+    assert.deepEqual(await page.locator('#ladder .lstat b').allTextContents(), ['+8','+8','−8','−8']);
+    assert.equal(writes.length, 0);
     if (width === 390 && !owner) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
       await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches);
