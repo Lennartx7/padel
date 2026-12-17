@@ -71,7 +71,15 @@ async function check(browser, width, owner) {
     const download = page.waitForEvent('download');
     await button('Sicherung speichern').click();
     assert.deepEqual(JSON.parse(readFileSync(await (await download).path(), 'utf8')), current);
+    if (width === 390) {
+      // Der erste Modulabruf scheitert. Ein zweiter Versuch muss ohne Neuladen funktionieren.
+      await page.route('**/restore.js?*', route => route.abort(), { times: 1 });
+      await button('Wiederherstellen').click();
+      await page.getByText('Wiederherstellung nicht geladen. Bitte erneut versuchen.').waitFor();
+      assert.equal(writes.length, 0);
+    }
     await button('Wiederherstellen').click();
+    await page.locator('input[type=file]').waitFor({ state: 'attached' });
     await layout();
     const upload = text => page.locator('input[type=file]').setInputFiles({
       name: 'padel-sicherung.json', mimeType: 'application/json', buffer: Buffer.from(text)
@@ -119,6 +127,7 @@ async function check(browser, width, owner) {
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
+    // Start, Bildschirmwechsel und sichtbaren Platz vor den Eingabeabläufen prüfen.
     await require('./performance-browser.cjs')(browser);
     for (const width of [360, 375, 390, 430, 1280]) {
       for (const owner of [false, true]) {
