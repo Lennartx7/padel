@@ -285,10 +285,10 @@ input[type=date],select{font:inherit;font-size:16px;height:var(--touch);padding:
 @media(min-width:700px){.sticky{margin:0 -24px;padding:12px 24px 24px}}
 @media(max-width:600px){.sticky .btn{flex:1;justify-content:center}}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:up .3s var(--ease);font-size:14px;width:max-content;max-width:calc(100% - 32px)}
+.toast.action{flex-wrap:wrap;width:min(calc(100vw - 32px),420px);gap:6px 12px}
+.toast.action span{flex:1 1 100%;white-space:pre-line}
 .toast button{color:var(--k300);font-weight:500;padding:4px 8px}
-.toast.wide{flex-wrap:wrap;width:min(calc(100vw - 32px),420px);row-gap:8px}.toast.wide span{flex:1 1 100%}
 .toast button.nx{background:var(--ball);color:var(--ink);border-radius:8px;padding:0 14px;min-height:var(--touch);font-weight:600}
-.toast.wide button{min-height:var(--touch)}
 .chart.elo{height:170px;margin-top:8px}
 .titles{grid-column:1/-1;border-top:1px solid var(--line);padding-top:16px}
 .titles h3{font:600 18px/1.3 var(--display);margin:0}
@@ -545,7 +545,37 @@ td .bdg{margin-right:8px}
 @media(max-width:600px){.fig{height:340px}h1{font-size:32px}header{padding-block:20px 24px;margin-bottom:28px}header #lead{font-size:15px}}
 .pod .nm .bdg{display:grid;margin:0 auto 6px;width:32px;height:32px;font-size:18px}
 .mrow.tap{cursor:pointer;margin:0 -8px;padding:10px 8px;border-radius:var(--radius);min-height:56px}
-.mrow .go{color:var(--k700);font-size:13px;font-weight:500;white-space:nowrap}
+.mrow .go{color:var(--k700);display:grid;place-items:center;min-width:24px}
+#panel .mrow.tap{grid-template-columns:minmax(0,1fr) auto 24px}
+.history-score{display:flex;align-items:center;justify-content:end;flex-wrap:wrap;gap:3px 5px;width:clamp(86px,26vw,110px)}
+.history-score .msets{width:100%;text-align:right;white-space:normal}
+.history-score small{font-size:13px;color:var(--muted)}
+.history-score .tag{padding:1px 5px}
+#entryMeta,.entry-head,.result-line{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#entryMeta{color:var(--k900);font-size:15px;flex-wrap:wrap;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+#entryMeta .tag{font-size:13px}
+.entry-head{font-size:15px}
+#pickPair{font-weight:600}
+#pairs[hidden]{display:none}
+#pairs{margin:0 0 8px}
+#pairs button{min-height:var(--touch)}
+#sheetAdd .trow:first-child{margin-top:0}
+#sheetAdd .live{font-size:15px;min-height:62px;display:grid;align-content:center}
+.result-line{line-height:1.35;color:var(--muted)}
+.result-line.win{color:var(--ink);font-weight:600}
+.result-line span{flex:1}
+.result-line b{min-width:22px;text-align:center;font-size:17px}
+.result-line.win b{background:var(--k600);color:white;border-radius:4px}
+@media(max-height:500px) and (min-width:560px){
+  #sheetAdd .sticky{display:flex;align-items:center;gap:12px;padding-block:6px calc(6px + env(safe-area-inset-bottom,0px))}
+  #sheetAdd .live{flex:1;margin:0;padding:8px 10px}
+}
+@media(max-height:500px) and (max-width:559px){
+  #sheetAdd{scroll-padding-bottom:90px}
+  #sheetAdd .sticky{display:contents}
+  #sheetAdd .actions{position:sticky;bottom:0;background:var(--surface);padding:8px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+}
+
 @media(hover:hover) and (pointer:fine){.mrow.tap:hover,.plan li.done .prow:hover{background:var(--k50)}}
 .mrow.tap:focus-visible{outline:2px solid var(--k600);outline-offset:-2px}
 .plan li.done.tap{padding:0;display:block}
@@ -553,7 +583,7 @@ td .bdg{margin-right:8px}
 .plan li.done .prow b{font-weight:500}
 .delm{width:100%;margin-top:16px;color:var(--danger);box-shadow:inset 0 0 0 1px #F1C4BF}
 .delm.armed{background:var(--danger);color:#fff;box-shadow:none}
-@media(max-width:600px){.mrow .go{display:none}}
+
 .set-warn{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#FDECEA;color:#9B1C12;font-size:14px;font-weight:500}
 .live.warn.bad{background:#FDECEA;color:#9B1C12;font-weight:500}
 /* Saison, Hauptnavigation und Spieltage */
@@ -1111,18 +1141,25 @@ let _dc={};
 function dayInfo(){
   const t=today(),k=S.matches;
   if(_dc.k===k&&_dc.cfg===S.cfg&&_dc.date===t)return _dc;
-  const g=new Map(),map=new Map(),days={};
-  S.matches.filter(m=>!m.fun&&!m.pre).sort((a,b)=>a.at-b.at).forEach(m=>{const d=m.season+'|'+m.date;if(!g.has(d))g.set(d,[]);g.get(d).push(m)});
-  g.forEach(list=>{const f=list[0],s=f.season,cnt=list.length,plan=f.n||3,fin=cnt>=plan||S.cfg.ended===f.date||f.date<t||s!==S.cfg.season,fin2=fin?cnt:Math.max(cnt,plan);
+  return _dc={k,cfg:S.cfg,date:t,...matchDays(k,S.cfg,t)};
+}
+// Auch die Vorschau nutzt die sortierte Saison ohne Spaß- und Übergangsmatches.
+function matchDays(matches,cfg,t){
+  const g=new Map(),map=new Map(),days={},numbers=new Map();
+  matches.filter(m=>!m.fun&&!m.pre).sort((a,b)=>a.at-b.at).forEach(m=>{const d=m.season+'|'+m.date;if(!g.has(d))g.set(d,[]);g.get(d).push(m);
+    const no=(numbers.get(m.season)||0)+1;numbers.set(m.season,no);map.set(m.id,{no})});
+  g.forEach(list=>{const f=list[0],s=f.season,cnt=list.length,plan=f.n||3,fin=cnt>=plan||cfg.ended===f.date||f.date<t||s!==cfg.season,fin2=fin?cnt:Math.max(cnt,plan);
     (days[s]=days[s]||[]).push({date:f.date,pair:pairOf(f),cnt,fin,size:fin2});
-    list.forEach((m,j)=>map.set(m.id,{w:!newFmt(s)?1:j>0?2:fin2>=3?1:2,pos:j+1}))});
-  return _dc={k,cfg:S.cfg,date:t,map,days};
+    list.forEach((m,j)=>Object.assign(map.get(m.id),{w:weight(s,j+1,fin2),pos:j+1}))});
+  return {map,days};
 }
 const wOf=m=>{const d=dayInfo().map.get(m.id);return d?d.w:1};
 const hasW=ms=>ms.some(m=>wOf(m)>1),gwL=ms=>hasW(ms)?'gewertete Games':'Games';
 const fullTie=(a,b)=>a.gd===b.gd&&a.gw===b.gw&&a.w===b.w;
 const shRank=pl=>pl.map((p,k)=>{let j=k;while(j>0&&fullTie(pl[j-1],p))j--;return j+1});
-const planW=pos=>!newFmt(S.cfg.season)?1:pos>1?2:S.dur>=3?1:2;
+const weight=(season,pos,size)=>!newFmt(season)||pos===1&&size>=3?1:2;
+const planW=pos=>weight(S.cfg.season,pos,S.dur);
+const weightText=w=>w===2?'zählt doppelt':'zählt einfach';
 const X2='<span class="tag x2" title="zählt doppelt">x2</span>';
 const PCOLS=['#FFFFFF','#DDF23A','#7FD3F0'];
 function seasonPlan(s){const ds=dayInfo().days[s]||[],t=today(),out=ds.map(d=>({pair:d.pair,state:d.fin?'done':'now',date:d.date}));
@@ -1590,12 +1627,13 @@ function titlesHtml(s){
   return '<div class="titles"><h3>Saisontitel</h3><p class="sub" style="margin:4px 0 0">Aus den Ergebnissen der Saison berechnet.</p><div class="tgrid">'+ts.map((x,k)=>'<div class="tcard" style="animation-delay:'+(320+k*55)+'ms"><small>'+esc(x.t)+'</small><strong>'+esc(x.who.map(i=>P[i]).join(' und '))+'</strong><span>'+esc(x.txt)+'</span></div>').join('')+'</div></div>';
 }
 
-function mdays(s){const ds=[];S.matches.forEach(m=>{if(m.season===s&&!m.pre&&!ds.includes(m.date))ds.push(m.date)});return ds}
+function mdays(s){return (dayInfo().days[s]||[]).map(d=>d.date)}
 const dtab=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('de-DE',{day:'numeric',month:'short'})};
 const ICON_SHARE='<svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
+const PEN='<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
 function dayRows(list){return list.map(m=>{const r=res(m),V=mv(m),l=V.b,sc=V.sets.map(x=>x.join(':')).join('  ');
   const inner=`<span class="no" aria-label="gespielt"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="m2"><b class="nw"${V.fWin?'':' style="font-weight:400"'}>${esc(tnO(V.f))}</b><span><span class="vs">gegen</span> <span class="nw"${V.fWin?'':' style="font-weight:700"'}>${esc(tn(l))}</span>${m.fun?' <span class="tag grey">zählt nicht</span>':(wOf(m)===2?' '+X2:'')+(upset(m)?' '+UPSET:'')}</span></span><span class="sc num">${esc(sc)}</span>`;
-  const on=S.courtId===m.id;return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(tnO(V.f))} gegen ${esc(tn(l))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="Ergebnis ${esc(sc)} ändern"><svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`:''}</li>`})}
+  const on=S.courtId===m.id;return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(tnO(V.f))} gegen ${esc(tn(l))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="Ergebnis ${esc(sc)} ändern">${PEN}</button>`:''}</li>`})}
 // Platz und Ergebniszeilen verwenden dieselbe Teamreihenfolge, auch im Archiv.
 function courtResult(match){
   if(!match)return null;
@@ -1605,12 +1643,14 @@ function courtResult(match){
 function renderPlan(ms,done){
   S.planArgs=[ms,done];
   const s=cur(),live=s===S.cfg.season,t=today(),days=mdays(s);
-  const todayAll=live&&!done?S.matches.filter(m=>m.season===s&&!m.pre&&m.date===t):[];
+  const todayAll=live&&!done?ms.filter(m=>m.date===t):[];
   if(todayAll[0]&&todayAll[0].n)S.dur=todayAll[0].n;
   const playing=todayAll.length>0&&todayAll.length<S.dur&&S.cfg.ended!==t;
+  // Nach dem letzten Match ist der nächste Spieltag nur eine Vorschau.
+  const canEnter=S.canWrite&&(playing||!todayAll.length);
   const todayMs=playing?todayAll:[];
   const sug=live&&!done?(playing?suggest(ms,S.dur-todayMs.length):suggest(ms,S.dur,null)):[];
-  S.planSug=playing?[]:sug;S.next=sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
+  S.planSug=playing?[]:sug;S.next=!canEnter&&todayAll.length?pairOf(todayAll[0]):sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
   // Tabs: ein Tab pro Matchday, dazu der nächste geplante
   const tabs=days.map((d,i)=>({key:d,n:i+1,sub:d===t?'heute':dtab(d)}));
   if(live&&!done&&!playing&&sug.length)tabs.push({key:'next',n:days.length+1,sub:'als Nächstes'});
@@ -1653,8 +1693,8 @@ function renderPlan(ms,done){
       S.courtMatch=courtResult(pk);
     }
     const vs=(a,b)=>esc(tn(a))+' <span class="vs">gegen</span> '+esc(tn(b));
-    const PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
-      return S.canWrite?`<li class="tap${i===0?' next':''}"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
+    const PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER,canEnter)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
+      return canEnter&&i===0?`<li class="tap next"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
     html='<div class="plan-head"><span class="sub" style="margin:0">'+(playing?'Matchday '+n+', heute':'Vorschlag für Matchday '+n)+'</span><div class="seg-ctl" role="group" aria-label="Spielzeit"><button data-d="2" aria-pressed="'+(S.dur===2)+'">60 Min</button><button data-d="3" aria-pressed="'+(S.dur===3)+'">90 Min</button></div></div><ol>'+dayRows(todayMs).join('')+planRows.join('')+'</ol>'+
       (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
       (playing&&S.canWrite?'<p class="note">Hört ihr heute früher auf, beendest du den Matchday hier. Danach steht oben der nächste Matchday mit der nächsten Paarung.</p><div class="share-row"><button class="btn sec" id="endDay">Matchday beenden</button></div>':'')+fairHtml(ms,sug.length);
@@ -1697,10 +1737,10 @@ function pairHist(p,R){const [a,b]=planSides(p,R),ka=tk(a),kb=tk(b);let wa=0,wb=
   S.matches.forEach(m=>{if(m.fun)return;const x=tk(m.a),y=tk(m.b);if(!((x===ka&&y===kb)||(x===kb&&y===ka)))return;((x===ka)===res(m).winA)?wa++:wb++});
   const n=wa+wb;if(!n)return 'Diese Paarung gab es bisher noch nicht.';
   return `Bisher ${n===1?'einmal':n+'-mal'} gespielt: ${wa===1?'ein Sieg':wa+' Siege'} für ${tn(a)}, ${wb===1?'einer':wb} für ${tn(b)}.`}
-function pairCard(sug,played,todayN,R){
+function pairCard(sug,played,todayN,R,canEnter){
   const p=sug[0],[fa,fb]=planSides(p,R);
-  const slots=sug.map((_,i)=>{const no=played+i+1,w=planW(todayN+i+1),lab=`<b class="num">Match ${no}</b><small>${w===2?'zählt doppelt':'zählt einfach'}</small>`;
-    return S.canWrite?`<button class="pslot${i===0?' next':''}" data-pair="${p}" aria-label="Ergebnis für Match ${no} eintragen">${lab}${i===0?'<span class="go2">Eintragen</span>':''}</button>`:`<span class="pslot${i===0?' next':''}">${lab}</span>`}).join('');
+  const slots=sug.map((_,i)=>{const no=played+i+1,w=planW(todayN+i+1),lab=`<b class="num">Match ${no}</b><small>${weightText(w)}</small>`;
+    return canEnter&&i===0?`<button class="pslot next" data-pair="${p}" aria-label="Ergebnis für Match ${no} eintragen, ${weightText(w)}">${lab}<span class="go2">Eintragen</span></button>`:`<span class="pslot${i===0?' next':''}">${lab}</span>`}).join('');
   return `<li class="pcard2"><span class="m2"><span class="nw">${esc(tnO(fa))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span></span>${oddsHtml(p)}<span class="h2h">${esc(pairHist(p,R))}</span></span><span class="pslots" style="grid-template-columns:repeat(${sug.length},minmax(0,1fr))">${slots}</span></li>`}
 async function setEnded(d,msg){if(!S.canWrite)return;const c=Object.assign({},S.cfg);delete c.ended;if(d)c.ended=d;S.md=null;S.cfg=c;render();await persist({cfg:c,matches:S.matches},msg,null,null,d&&S.matches.some(m=>m.season===c.season&&m.date===d&&!m.fun)?{s:c.season,d}:null)}
 
@@ -2211,14 +2251,16 @@ function renderPanelInner(){
   }else if(S.tab==='matches'){
     const all=S.matches.filter(m=>isAll()||(m.season===s&&!m.pre)).slice().reverse();
     if(!all.length){el.innerHTML='<p class="empty">Noch keine Matches in dieser Saison.</p>';return}
-    let html='',day='',no=ms.length+1;
+    let html='',day='';
     for(const m of all){
       if(m.date!==day){day=m.date;html+=`<div class="day"><span>${esc(fmtDay(day))}</span><button class="linkbtn dshare" data-day="${esc(day)}" aria-label="Matchday vom ${esc(dshort(day))} teilen">Teilen</button></div>`}
-      const r=res(m);if(!m.fun&&(isAll()||!m.pre))no--;
-      const dA=(r.ga-r.gb)*wOf(m),V=mv(m),mL=V.b,sW=V.sets,sg=V.fWin?1:-1,pm=x=>m.fun?'':`<i class="pm ${x>0?'up':'dn'} num">${sgn(x)}</i>`;
-      html+=`<div class="mrow${S.canWrite?' tap':''}"${S.canWrite?` data-edit="${esc(m.id)}" tabindex="0" role="button" aria-label="Match vom ${esc(dshort(m.date))} ändern: ${esc(tnO(V.f))} gegen ${esc(tn(mL))}, ${esc(sW.map(x=>x.join(' zu ')).join(', '))}"`:''}><div class="mteams"><span class="${V.fWin?'win':'lose'}">${esc(tnO(V.f))}${pm(sg*Math.abs(dA))}${!m.fun&&upset(m)&&V.fWin?' '+UPSET:''}</span><span class="${V.fWin?'lose':'win'}">${esc(tn(mL))}${pm(-sg*Math.abs(dA))}${!m.fun&&upset(m)&&!V.fWin?' '+UPSET:''}</span></div>
-      <div style="display:grid;gap:4px;justify-items:end"><span class="msets num">${sW.map(x=>x.join(':')).join('  ')}</span>${m.fun?'<span class="tag grey">zählt nicht</span>':m.pre?'<span class="tag grey">Übergang</span>':(wOf(m)===2?X2+' ':'')+(r.close?'<span class="tag">knapp</span>':`<span class="sub num" style="margin:0;font-size:12px">Match ${no}</span>`)}</div>
-      ${S.canWrite?'<span class="go" aria-hidden="true">Ändern</span>':'<span></span>'}</div>`;
+      const r=res(m),info=dayInfo().map.get(m.id);
+      const dA=(r.ga-r.gb)*wOf(m),V=mv(m),mL=V.b,sW=V.sets,sg=tk(V.f)===tk(m.a)?1:-1,pm=x=>m.fun?'':`<i class="pm ${x>0?'up':'dn'} num">${sgn(x)}</i>`;
+      html+=`<div class="mrow${S.canWrite?' tap':''}"${S.canWrite?` data-edit="${esc(m.id)}" tabindex="0" role="button" aria-label="${info?'Match '+info.no+', '+weightText(info.w):m.fun?'Spaßmatch':'Übergangsmatch'} vom ${esc(dshort(m.date))} ändern: ${esc(tnO(V.f))} gegen ${esc(tn(mL))}, ${esc(sW.map(x=>x.join(' zu ')).join(', '))}"`:''}><div class="mteams"><span class="${V.fWin?'win':'lose'}">${esc(tnO(V.f))}${pm(sg*dA)}${!m.fun&&upset(m)&&V.fWin?' '+UPSET:''}</span><span class="${V.fWin?'lose':'win'}">${esc(tn(mL))}${pm(-sg*dA)}${!m.fun&&upset(m)&&!V.fWin?' '+UPSET:''}</span></div>
+      <div class="history-score num"><span class="msets">${sW.map(x=>x.join(':')).join('  ')}</span>
+      ${info?`<small>${isAll()?'S'+m.season+' · ':''}Match ${info.no}</small><span class="tag${info.w===2?' x2':''}" aria-label="${weightText(info.w)}">×${info.w}</span>`:`<span class="tag grey">${m.fun?'zählt nicht':'Übergang'}</span>`}
+      ${r.close&&info?'<span class="tag">knapp</span>':''}</div>
+      ${S.canWrite?'<span class="go" aria-hidden="true">'+PEN+'</span>':''}</div>`;
     }
     el.innerHTML=html+(S.canWrite?'<p class="note">Tippe auf ein Match, um das Ergebnis zu ändern oder das Match zu löschen.</p>':'');
     el.querySelectorAll('.dshare').forEach(b=>b.onclick=()=>{const d=b.dataset.day,x=(S.matches.find(m=>m.date===d)||{}).season||s;openShare(dayShare(x,d))});
@@ -2403,7 +2445,8 @@ async function dayImage(s,date){
   g.fillStyle='#F4F6F1';g.fillRect(0,0,W,H);g.fillStyle='#0F5BD1';g.fillRect(0,0,W,band);g.fillStyle='#DDF23A';g.fillRect(0,band,W,12);
   g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=4;g.strokeRect(W-220,-40,280,150);g.beginPath();g.moveTo(W-220,40);g.lineTo(W+40,40);g.moveTo(W-90,-40);g.lineTo(W-90,110);g.stroke();
   txt('Padel-Saison '+s,pad,96,'400 32px '+SANS,'rgba(255,255,255,.88)');
-  txt(('Matchday '+(mdays(s).indexOf(date)+1)).toUpperCase(),pad,184,'italic 700 84px '+SERIF,'#fff');
+  const dayNo=mdays(s).indexOf(date)+1;
+  txt(dayNo?'MATCHDAY '+dayNo:'OHNE WERTUNG',pad,184,'italic 700 84px '+SERIF,'#fff');
   const L=lenOf(s);
   txt(dshort(date)+', '+(cnt.length===1?'1 Match':cnt.length+' Matches')+(day.length>cnt.length?', dazu '+(day.length-cnt.length)+' zum Spaß':''),pad,240,'400 32px '+SANS,'rgba(255,255,255,.88)');
   txt('Stand nach Match '+aft.length+' von '+Math.max(L,aft.length),W-pad,240,'400 32px '+SANS,'rgba(255,255,255,.88)','right');
@@ -2497,52 +2540,78 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;c
 let E=null;
 const SP=(i,se)=>newFmt(se??S.cfg.season)?fixSides(...PAIRS[i]):PAIRS[i];
 function openAdd(p){
-  if(!S.canWrite||cur()!==S.cfg.season)return;
-  E={pair:Number.isInteger(p)?p:(S.next??0),sets:[[null,null]],fun:false,date:today()};drawSheet();
+  if(!S.canWrite||cur()!==S.cfg.season||saving)return;
+  E={pair:Number.isInteger(p)?p:(S.next??0),sets:[[null,null]],fun:false,date:today(),at:Date.now()};drawSheet();
 }
 function openEdit(id){
-  const m=S.matches.find(x=>x.id===id);if(!m||!S.canWrite)return;
-  // Paarung finden; steht das Match andersherum gespeichert, werden die Games mitgedreht
-  let pair=0,flip=false;PAIRS.forEach((_,i)=>{const q=SP(i,m.season);if(tk(q[0])===tk(m.a)){pair=i}else if(tk(q[1])===tk(m.a)){pair=i;flip=true}});
-  E={edit:id,season:m.season,pair,edit_pair:pair,sets:m.sets.map(x=>flip?[x[1],x[0]]:[x[0],x[1]]),fun:!!m.fun,date:m.date,armed:false};drawSheet();
+  const m=S.matches.find(x=>x.id===id);if(!m||!S.canWrite||saving)return;
+  const pair=pairOf(m),{f,b,sets}=mv(m);
+  E={edit:id,season:m.season,pair,original:{pair,teams:[f,b]},sets:sets.map(x=>x.slice()),fun:!!m.fun,date:m.date};drawSheet();
+}
+// Eingabe und Speichern verwenden dasselbe Datum, dieselbe Teamreihenfolge und dieselbe Wertung.
+const entryTeams=season=>E.pair===E.original?.pair?E.original.teams:SP(E.pair,season);
+function entryDraft(){
+  const old=E.edit?S.matches.find(m=>m.id===E.edit):null;
+  const full=!old&&!E.fun&&seasonDone(S.cfg.season);
+  const cfg=full?(({ended,...c})=>({...c,season:c.season+1}))(S.cfg):S.cfg;
+  const season=old?.season??cfg.season;
+  const [a,b]=entryTeams(season);
+  const at=old?.date===E.date?old.at:!old&&E.date===today()?E.at:new Date(E.date+'T20:00').getTime();
+  const doc={...(old||{id:'m'+E.at,n:S.dur}),season,a,b,sets:E.sets.map(s=>s.slice()),date:E.date,at,fun:E.fun};
+  const matches=(old?S.matches.map(m=>m===old?doc:m):S.matches.concat(doc)).sort((x,y)=>x.at-y.at);
+  const info=matchDays(matches,cfg,today()).map.get(doc.id);
+  const label=info?'Match '+info.no:doc.fun?'Spaßmatch':'Übergangsmatch';
+  return {old,doc,cfg,matches,info,label,full};
+}
+function scorePreview(m){
+  const r=res(m);
+  return [m.a,m.b].map((team,i)=>`<div class="result-line${r.winA===(i===0)?' win':''}"><span>${esc(tn(team))}</span>${m.sets.map(s=>`<b>${s[i]}</b>`).join('')}</div>`).join('');
 }
 function drawSheet(){
-  const p=SP(E.pair,E.season);
+  if(saving)return;
+  const {doc,label,info,full}=entryDraft(),p=[doc.a,doc.b];
   const old=document.activeElement;
   const focusKey=old?.closest?.('#sheetAdd')?old:null;
   const chips=(si,side)=>'<div class="chips">'+Array.from({length:8},(_,v)=>`<button data-s="${si}" data-side="${side}" data-v="${v}" aria-pressed="${E.sets[si][side]===v}">${v}</button>`).join('')+'</div>';
   let sh=$('sheetAdd'),top=0;
   if(!sh){$('layer').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet" id="sheetAdd" role="dialog" aria-modal="true" aria-labelledby="sh"></div></div>';sh=$('sheetAdd')}else top=sh.scrollTop;
-  sh.innerHTML=`<h2 id="sh">${E.edit?'Ergebnis ändern':'Ergebnis eintragen'}</h2><p class="sub" style="margin:0">${E.edit?'Match vom '+esc(dshort(E.date))+'. Danach rechnen Tabelle, Elo und Plan neu.':!E.fun&&seasonMatches(S.cfg.season).length>=lenOf(S.cfg.season)?`Saison ${S.cfg.season} ist abgeschlossen. Dieses Match ist das erste von Saison ${S.cfg.season+1}.`:'Teams wählen, dann die Games antippen.'}</p>
-  <div class="lbl">Wer hat gespielt?</div><div class="pairs">${(T=>[0,1,2].sort((x,y)=>(y===T)-(x===T)||x-y))(E.edit?E.edit_pair:S.next).map(i=>[SP(i,E.season),i]).map(([q,i])=>`<button data-p="${i}" aria-pressed="${E.pair===i}">${!E.edit&&i===S.next?'<small>Vorschlag</small>':''}<span class="nw">${esc(tn(q[0]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(q[1]))}</span></span></button>`).join('')}</div>
-  <div class="lbl">Ergebnis in Games</div>
+  sh.innerHTML=`<h2 id="sh">${E.edit?'Ergebnis ändern':'Ergebnis eintragen'}</h2>
+  <div id="entryMeta"><strong>Saison ${doc.season} · ${label}</strong><span class="tag${info?.w===2?' x2':''}">${info?weightText(info.w):'ohne Saisonwertung'}</span></div>
+  ${full?'<p class="note">Mit diesem Match beginnt die neue Saison.</p>':!E.edit&&info&&doc.date===today()&&(info.pos>S.dur||S.cfg.ended===doc.date)?'<p class="note">Dieses Ergebnis zählt noch zum heutigen Spieltag.</p>':''}
+  <div class="entry-head"><b>Games je Team</b><button class="linkbtn" id="pickPair" aria-expanded="${!!E.pick}" aria-controls="pairs">${E.pick?'Auswahl schließen':'Paarung ändern'}</button></div>
+  <div class="pairs" id="pairs" ${E.pick?'':'hidden'}>${PAIRS.map((_,i)=>{const [a,b]=SP(i,doc.season);return `<button data-p="${i}" aria-pressed="${E.pair===i}"><span>${esc(tn(a))} <span class="vs">gegen</span> ${esc(tn(b))}</span></button>`}).join('')}</div>
   ${E.sets.map((s,i)=>`<div class="set">${E.sets.length>1?`<div class="set-h"><span>Satz ${i+1}</span>${i>0?`<button class="del" data-rm="${i}">Entfernen</button>`:''}</div>`:''}
-    <div class="trow" role="group" aria-label="${esc(tn(p[0]))}"><span>${esc(tn(p[0]))}</span>${chips(i,0)}</div><div class="trow" role="group" aria-label="${esc(tn(p[1]))}"><span>${esc(tn(p[1]))}</span>${chips(i,1)}</div>${setErr(s)?`<p class="set-warn" role="alert">${esc(setErr(s))}</p>`:''}</div>`).join('')}
+    <div class="trow" role="group" aria-label="${esc(tn(p[0]))}"><span>${esc(tn(p[0]))}</span>${chips(i,0)}</div><div class="trow" role="group" aria-label="${esc(tn(p[1]))}"><span>${esc(tn(p[1]))}</span>${chips(i,1)}</div>${E.sets.length>1&&setErr(s)?`<p class="set-warn" role="alert">${esc(setErr(s))}</p>`:''}</div>`).join('')}
   ${E.sets.length<3?'<button class="linkbtn" id="addSet">Weiteren Satz hinzufügen</button>':''}
-  <div class="row2"><input type="date" id="date" value="${E.date}" aria-label="Datum"><label class="check"><input type="checkbox" id="fun" ${E.fun?'checked':''}>Nur zum Spaß, zählt nicht</label></div>
+  <div class="row2"><input type="date" id="date" value="${esc(E.date)}" aria-label="Datum"><label class="check"><input type="checkbox" id="fun" ${E.fun?'checked':''}>Nur zum Spaß, zählt nicht</label></div>
   ${E.edit?`<button class="btn sec delm${E.armed?' armed':''}" id="delM">${E.armed?'Wirklich löschen? Nochmal tippen':'Match löschen'}</button>`:''}
-  <div class="sticky"><div class="live" id="live"></div><div class="actions"><button class="btn sec" id="cancel">Abbrechen</button><button class="btn pri" id="save">Speichern</button></div></div>`;
+  <div class="sticky"><div class="live" id="live" role="status" aria-atomic="true"></div><div class="actions"><button class="btn sec" id="cancel">Abbrechen</button><button class="btn pri" id="save">Speichern</button></div></div>`;
   sh.scrollTop=top;
   const L=$('layer');
-  L.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{E.pair=+b.dataset.p;drawSheet()});
+  $('pickPair').onclick=()=>{E.pick=!E.pick;drawSheet()};
+  L.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{E.pair=+b.dataset.p;E.pick=false;drawSheet()});
   L.querySelectorAll('.chips button').forEach(b=>b.onclick=()=>{E.sets[+b.dataset.s][+b.dataset.side]=+b.dataset.v;drawSheet()});
   L.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{E.sets.splice(+b.dataset.rm,1);drawSheet()});
   const as=$('addSet');if(as)as.onclick=()=>{E.sets.push([null,null]);drawSheet()};
-  $('date').onchange=e=>{E.date=e.target.value||today()};
+  $('date').onchange=e=>{E.date=e.target.value||today();drawSheet()};
   $('fun').onchange=e=>{E.fun=e.target.checked;drawSheet()};
   $('cancel').onclick=closeSheet;
   $('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
-  const v=check();$('live').textContent=v.msg;$('live').className='live'+(v.ok?'':v.bad?' warn bad':' warn');$('save').disabled=!v.ok;
+  const v=check(),live=$('live');
+  live.className='live'+(v.ok?'':v.bad?' warn bad':' warn');
+  if(v.ok)live.innerHTML=scorePreview(doc);
+  else live.textContent=v.msg;
+  $('save').disabled=!v.ok;
   $('save').onclick=save;
   if(focusKey){
     const d=focusKey.dataset;
     const target=d.side!==undefined?sh.querySelector(`[data-s="${d.s}"][data-side="${d.side}"][data-v="${d.v}"]`):
-      d.p!==undefined?sh.querySelector(`[data-p="${d.p}"]`):d.rm!==undefined?$('addSet'):$(focusKey.id);
+      d.p!==undefined?$('pickPair'):d.rm!==undefined?$('addSet'):$(focusKey.id);
     (target||sh).focus({preventScroll:true});
     if(d.side!==undefined||d.p!==undefined)animateUI(target,[{opacity:.75},{opacity:1}],140);
   }
   const dm=$('delM');if(dm)dm.onclick=async()=>{
-    if(!S.canWrite||!E?.edit)return;
+    if(!S.canWrite||!E?.edit||saving)return;
     if(!E.armed){E.armed=true;drawSheet();setTimeout(()=>{if(E&&E.armed&&$('delM')){E.armed=false;drawSheet()}},4000);return}
     const old=S.matches.find(x=>x.id===E.edit);dm.disabled=true;dm.textContent='Löscht …';
     const ok=await persist({cfg:S.cfg,matches:S.matches.filter(x=>x.id!==E.edit)},'Match gelöscht.',null,{id:old.id,cfg:S.cfg,restore:serial(old)},null,old.id);
@@ -2559,27 +2628,35 @@ function setErr(s){
   return '';
 }
 function check(){
-  const p=SP(E.pair,E.season);
+  const p=entryTeams(E.season);
   if(!p||new Set([...p[0],...p[1]]).size!==4)return{ok:false,bad:true,msg:'Wähle zwei Teams mit vier verschiedenen Spielern.'};
   const bad=E.sets.map(setErr).find(Boolean);
   if(bad)return{ok:false,bad:true,msg:bad};
-  if(E.sets.some(s=>s[0]===null||s[1]===null))return{ok:false,msg:'Noch nicht alle Games eingetragen.'};
+  const pending=E.sets.find(s=>s.includes(null));
+  if(pending)return{ok:false,msg:pending.every(x=>x===null)?'Tippe für jedes Team die Games an.':'Noch die Games für '+tn(p[pending.indexOf(null)])+' eintragen.'};
   const r=res({sets:E.sets});
   if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
-  return{ok:true,msg:tn(r.winA?p[0]:p[1])+' gewinnen '+E.sets.map(s=>s.join(':')).join(', ')};
+  return{ok:true};
 }
-function closeSheet(){if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
+function closeSheet(){if(E&&saving)return;if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
 async function save(){
-  if(!S.canWrite||!E||!check().ok)return;
-  const p=SP(E.pair,E.season),btn=$('save');btn.disabled=true;btn.textContent='Speichert …';
-  if(E.edit)return saveEdit(p,btn);
-  const full=!E.fun&&seasonMatches(S.cfg.season).length>=lenOf(S.cfg.season),cfg=full?(({ended,...c})=>Object.assign(c,{season:S.cfg.season+1}))(S.cfg):S.cfg;
-  const t=today(),doc={season:cfg.season,a:p[0].map(i=>P[i]),b:p[1].map(i=>P[i]),sets:E.sets.map(s=>[s[0],s[1]]),date:E.date,at:E.date===t?Date.now():new Date(E.date+'T20:00').getTime(),fun:E.fun,n:S.dur};
-  if(E.pat){doc.at=E.pat;doc.id=E.pid}else{E.pat=doc.at;E.pid='m'+doc.at}
+  if(!S.canWrite||!E||saving||!check().ok)return;
+  const {old,doc,cfg,matches,info,label,full}=entryDraft(),btn=$('save');
+  if(E.edit&&!old){closeSheet();toast('Dieses Match gibt es nicht mehr.');return}
+  btn.disabled=true;btn.textContent='Speichert …';
+  const msg=`${full?'Saison '+doc.season+' · ':''}${label}${info?' (×'+info.w+')':''} ${old?'geändert':'gespeichert'}.\n${tn(doc.a)}  ${doc.sets.map(s=>s.join(':')).join(' ')}  ${tn(doc.b)}`;
+  const side=res(doc).winA?1:0;
+  if(old){
+    const ok=await persist({cfg,matches},msg,side,{id:old.id,cfg,old:serial(old)});
+    if(!ok&&$('save')===btn){
+      btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';
+      $('live').textContent='Änderung nicht gespeichert. '+saveError;
+    }
+    return;
+  }
   try{
-    doc.id=E.pid;
-    const dayN=S.matches.filter(m=>m.season===doc.season&&m.date===doc.date&&!m.fun).length+(doc.fun?0:1);
-    const ok=await persist({cfg,matches:S.matches.concat(doc)},full?'Match gespeichert. Damit beginnt Saison '+cfg.season+'.':'Match gespeichert.',res(doc).winA?1:0,{id:doc.id,cfg:S.cfg,next:!doc.fun&&!full&&doc.date===t&&dayN<S.dur},!doc.fun&&dayN>=S.dur?{s:doc.season,d:doc.date}:null);
+    const dayN=matches.filter(m=>m.season===doc.season&&m.date===doc.date&&!m.fun&&!m.pre).length;
+    const ok=await persist({cfg,matches},msg,side,{id:doc.id,cfg:S.cfg,next:!doc.fun&&!full&&doc.date===today()&&doc.date!==cfg.ended&&dayN<S.dur},!doc.fun&&dayN>=S.dur?{s:doc.season,d:doc.date}:null);
     if(!ok)throw 0;
     pendSet(pendGet().filter(x=>x.id!==doc.id));
   }catch(e){
@@ -2587,16 +2664,6 @@ async function save(){
     if($('save')!==btn)return;
     btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';
     $('live').textContent=(queued?'Ergebnis auf diesem Gerät vorgemerkt. ':'Ergebnis nicht gespeichert. Bitte zuerst notieren. ')+(saveError||'Bitte später erneut versuchen.');
-  }
-}
-async function saveEdit(p,btn){
-  const old=S.matches.find(x=>x.id===E.edit);
-  if(!old){closeSheet();toast('Dieses Match gibt es nicht mehr.');return}
-  const doc={...old,a:p[0].slice(),b:p[1].slice(),sets:E.sets.map(s=>[s[0],s[1]]),fun:E.fun,date:E.date,at:E.date===old.date?old.at:new Date(E.date+'T20:00').getTime()};
-  const ok=await persist({cfg:S.cfg,matches:S.matches.map(x=>x.id===old.id?doc:x).sort((x,y)=>x.at-y.at)},'Änderung gespeichert.',res(doc).winA?1:0,{id:old.id,cfg:S.cfg,old:serial(old)});
-  if(!ok&&$('save')===btn){
-    btn.disabled=false;btn.textContent='Speichern';$('live').className='live warn';
-    $('live').textContent='Änderung nicht gespeichert. Bitte zuerst notieren. '+saveError;
   }
 }
 function undoSave(u){return async()=>{
@@ -2608,7 +2675,7 @@ function undoSave(u){return async()=>{
   persist({cfg,matches:ms},'Eintrag rückgängig gemacht.',null,null,null,u.old||u.restore?null:u.id)}}
 let tt;
 function toast(msg,undo,next){
-  clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(undo||next?' action':'')+(next?' wide':'');d.setAttribute('role','status');
+  clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(undo||next?' action':'');d.setAttribute('role','status');
   d.innerHTML='<span></span>'+(next?'<button class="nx">Nächstes Match eintragen</button>':'')+(undo?'<button class="ud">Rückgängig</button>':'');d.firstChild.textContent=msg;
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
   if(undo)d.querySelector('.ud').onclick=()=>{undo();d.remove()};
@@ -2695,6 +2762,7 @@ async function persist(state,msg,side,undo,recap,removeId=null){
   const data=JSON.stringify({cfg:state.cfg,matches:state.matches.map(serial)}).replace(/</g,'\\u003c');
   const body=PAGE_BODY.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,(_,a,b)=>a+data+b);
   saving=true;
+  const sheet=$('sheetAdd');if(sheet)sheet.inert=true;
   try{sessionStorage.setItem('padel-flash',JSON.stringify({msg,side:side??null,undo:undo||null,recap:recap||null,next:!!(undo&&undo.next)}))}catch(e){}
   try{
     await art.publish('<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+PAGE_HEAD_SKEL+'</style></head><body>'+body+'</body></html>',{removeId});
@@ -2703,7 +2771,7 @@ async function persist(state,msg,side,undo,recap,removeId=null){
     try{sessionStorage.removeItem('padel-flash')}catch(x){}
     saveError=e?.code==='denied'?'Schreibzugriff nicht bestätigt. Bitte Verbindung und Schlüssel prüfen.':e?.code==='conflict'?'Datenstand geändert. Bitte neu laden und die Ergebnisse prüfen.':'Speichern hat nicht geklappt. Bitte erneut versuchen.';
     toast(saveError);return false;
-  }finally{saving=false}
+  }finally{saving=false;if(sheet)sheet.inert=false}
 }
 
 /* ---------- Start ---------- */

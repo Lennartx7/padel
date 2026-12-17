@@ -12,7 +12,52 @@ const game = i => ({ id: 'm' + i, at: 1797366511454 + i, date: '2026-12-15', sea
 const current = { cfg, matches: [game(1), game(3)] };
 const backup = { cfg, matches: [game(1), game(2)] };
 
-async function check(browser, width, owner) {
+async function checkEntries(page, count, writes) {
+  const at = sel => page.locator(sel).first();
+  await page.setViewportSize({ width: 375, height: 667 });
+  await at('#dayLinks [data-jump=next]').tap();
+  await at('#plan [data-d="' + count + '"]').tap();
+  for (let i = 0; i < count; i++) {
+    const label = 'Match ' + (3 + i), w = count === 3 && i === 0 ? 1 : 2;
+    assert.equal(await page.locator('.pslot').count(), count - i);
+    assert.equal(await page.locator('button.pslot').count(), 1);
+    assert.equal(await at('.pslot.next b').innerText(), label);
+    if (!i) {
+      await at('.pslot:nth-child(2)').tap();
+      assert.equal(await page.locator('#sheetAdd').count(), 0);
+    }
+    await at(i ? '.toast .nx' : '.pslot.next').tap();
+    assert.equal(await at('#entryMeta strong').innerText(), 'Saison 2 · ' + label);
+    assert.equal(await at('#entryMeta .tag').innerText(), w === 1 ? 'zählt einfach' : 'zählt doppelt');
+    const teams = await page.locator('.trow span').allTextContents();
+    await at('.chips [data-side="0"][data-v="4"]').tap();
+    await at('.chips [data-side="1"][data-v="6"]').tap();
+    assert.ok(await page.locator('.chips button, #save').evaluateAll(items => items.length === 17 && items.every(el => {
+      const r = el.getBoundingClientRect();
+      return r.height >= 44 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    })), 'Beide Zahlenreihen und Speichern gleichzeitig bedienbar');
+    assert.deepEqual(await page.locator('#live .result-line').allTextContents(), [teams[0] + '4', teams[1] + '6']);
+    await at('#save').tap();
+    await at('.toast .ud').waitFor();
+    assert.equal(await at('.toast span').innerText(), label + ' (×' + w + ') gespeichert.\n' + teams.join(' 4:6 '));
+    assert.equal(writes.length, i + 1);
+    const saved = JSON.parse(Buffer.from(writes.at(-1).content, 'base64')).matches;
+    assert.deepEqual(saved.slice(0, 2), current.matches);
+    assert.deepEqual(saved.at(-1).sets, [[4, 6]]);
+    assert.equal(saved.at(-1).n, count);
+    await at('#tab-matches').tap();
+    assert.equal(await at('.history-score small').innerText(), label);
+    assert.equal(await at('.history-score .tag').innerText(), '×' + w);
+    assert.equal(await at('.history-score .msets').innerText(), '4:6');
+  }
+  assert.equal(await page.locator('button.pslot').count(), 0, 'Vorschau des nächsten Spieltags');
+  await at('.mrow .go').tap();
+  assert.equal(await at('#sh').innerText(), 'Ergebnis ändern');
+  await at('.chips [data-side="0"][data-v="6"]').tap();
+  assert.ok(await at('#save').isDisabled());
+}
+
+async function check(browser, width, owner, count = 0) {
   const page = await browser.newPage({ viewport: { width, height: 780 }, hasTouch: width < 800, reducedMotion: 'reduce', serviceWorkers: 'block' });
   page.setDefaultTimeout(8000);
   const errors = [], writes = [];
@@ -54,8 +99,10 @@ async function check(browser, width, owner) {
       .every(el => el.scrollWidth <= el.clientWidth + 1)), true, 'Horizontaler Überlauf bei ' + width);
   };
   try {
+    if (count) await page.clock.install({ time: new Date('2026-12-17T12:00:00+01:00') });
     await page.goto(url);
     await page.locator('#ghFoot').waitFor();
+    if (count) return await checkEntries(page, count, writes);
     await require('./sync-browser.cjs')(page, owner, width, current, version);
     // Prüfen, ob die feste Eingabe oder die Navigation auf dem Handy etwas verdeckt.
     const mobile = width < 860;
@@ -167,6 +214,7 @@ async function check(browser, width, owner) {
     await page.locator('.mrow').first().waitFor();
     await layout();
     if (!owner) {
+      assert.equal(await page.locator('[data-edit], [data-pair]').count(), 0);
       assert.equal(await page.locator('#openCfg').isVisible(), false);
       assert.equal(await page.locator('#restore').count(), 0);
       assert.equal(writes.length, 0);
@@ -245,6 +293,10 @@ async function check(browser, width, owner) {
   try {
     // Start, Bildschirmwechsel und sichtbaren Platz vor den Eingabeabläufen prüfen.
     await require('./performance-browser.cjs')(browser);
+    for (const count of [2, 3]) {
+      console.log('Ergebniseingabe', count * 30 + ' Minuten');
+      await check(browser, 375, true, count);
+    }
     for (const width of [360, 375, 390, 430, 1280]) {
       for (const owner of [false, true]) {
         console.log('Abgleich und Wiederherstellung', width + 'px', owner ? 'Eigentümer' : 'Gast');
