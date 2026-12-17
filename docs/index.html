@@ -1246,6 +1246,12 @@ const ICON_SHARE='<svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-
 function dayRows(list){return list.map(m=>{const r=res(m),V=mv(m),l=V.b,sc=V.sets.map(x=>x.join(':')).join('  ');
   const inner=`<span class="no" aria-label="gespielt"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="m2"><b class="nw"${V.fWin?'':' style="font-weight:400"'}>${esc(tnO(V.f))}</b><span><span class="vs">gegen</span> <span class="nw"${V.fWin?'':' style="font-weight:700"'}>${esc(tn(l))}</span>${m.fun?' <span class="tag grey">zählt nicht</span>':(wOf(m)===2?' '+X2:'')+(upset(m)?' '+UPSET:'')}</span><span class="sc num">${esc(sc)}</span>`;
   const on=S.courtId===m.id;return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(tnO(V.f))} gegen ${esc(tn(l))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="Ergebnis ${esc(sc)} ändern"><svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>`:''}</li>`})}
+// Platz und Ergebniszeilen verwenden dieselbe Teamreihenfolge, auch im Archiv.
+function courtResult(match){
+  if(!match)return null;
+  const {f,b,sets}=mv(match);
+  return {a:f,b,score:sets.map(x=>x.join(':')).join('  ')};
+}
 function renderPlan(ms,done){
   S.planArgs=[ms,done];
   const s=cur(),live=s===S.cfg.season,t=today(),days=mdays(s);
@@ -1276,26 +1282,27 @@ function renderPlan(ms,done){
     $('courtSub').textContent=fmtDay(sel);
     const pk=list.find(m=>m.id===S.selM)||last;S.courtId=pk&&pk.id;
     if(pk&&pk!==last)$('courtTitle').textContent='Match '+(list.indexOf(pk)+1)+' von '+list.length;
-    S.courtMatch=pk?{a:pk.a,b:pk.b,score:pk.sets.map(x=>x.join(':')).join('  ')}:null;
+    S.courtMatch=courtResult(pk);
     html=`<div class="plan-head"><span class="sub" style="margin:0">${list.length===1?'1 Match':list.length+' Matches'} am ${esc(dshort(sel))}</span></div><ol>${dayRows(list).join('')}</ol>`;
     if(done)html+=!live?`<p class="note">Saison ${s} ist abgeschlossen, mit ${ms.length} Matches.${S.canWrite?' Die laufende Saison wählst du oben.':''}</p>`:S.canWrite?'<p class="note">Die Saison ist vorbei. Das nächste Ergebnis startet automatisch die nächste Saison.</p>':'<p class="note">Die Saison ist vorbei.</p>';
     else if(live&&sel===t&&S.canWrite&&S.cfg.ended===t)html+='<div class="share-row"><button class="btn sec" id="reopenDay">Matchday fortsetzen</button></div>';
     if(list.some(m=>!m.fun))html+='<div class="share-row"><button class="btn pri" id="cineBtn"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Zusammenfassung abspielen</button></div>';
     shareDay=sel;
   }else if(sel){
-    const n=playing?days.indexOf(t)+1:days.length+1;
+    const n=playing?days.indexOf(t)+1:days.length+1,ER=eloRun().R;
     if(sug.length){
       $('courtTitle').textContent='Als Nächstes';$('courtSub').textContent='Match '+(ms.length+1)+' von '+lenOf(s);
-      S.courtMatch={a:PAIRS[sug[0]][0],b:PAIRS[sug[0]][1]};S.courtId=null;
-      const pk=todayMs.find(m=>m.id===S.selM);if(pk){S.courtId=pk.id;$('courtTitle').textContent='Match '+(todayMs.indexOf(pk)+1)+' von heute';$('courtSub').textContent='Heute';S.courtMatch={a:pk.a,b:pk.b,score:pk.sets.map(x=>x.join(':')).join('  ')}}
+      const [a,b]=planSides(sug[0],ER);
+      S.courtMatch={a,b};S.courtId=null;
+      const pk=todayMs.find(m=>m.id===S.selM);if(pk){S.courtId=pk.id;$('courtTitle').textContent='Match '+(todayMs.indexOf(pk)+1)+' von heute';$('courtSub').textContent='Heute';S.courtMatch=courtResult(pk)}
     }else{
       const lm=todayMs[todayMs.length-1];
       $('courtTitle').textContent='Letztes Match';$('courtSub').textContent='Heute';
       const pk=todayMs.find(m=>m.id===S.selM)||lm;S.courtId=pk&&pk.id;
-      S.courtMatch=pk?{a:pk.a,b:pk.b,score:pk.sets.map(x=>x.join(':')).join('  ')}:null;
+      S.courtMatch=courtResult(pk);
     }
     const vs=(a,b)=>esc(tn(a))+' <span class="vs">gegen</span> '+esc(tn(b));
-    const ER=eloRun().R,PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
+    const PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
       return S.canWrite?`<li class="tap${i===0?' next':''}"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
     html='<div class="plan-head"><span class="sub" style="margin:0">'+(playing?'Matchday '+n+', heute':'Vorschlag für Matchday '+n)+'</span><div class="seg-ctl" role="group" aria-label="Spielzeit"><button data-d="2" aria-pressed="'+(S.dur===2)+'">60 Min</button><button data-d="3" aria-pressed="'+(S.dur===3)+'">90 Min</button></div></div><ol>'+dayRows(todayMs).join('')+planRows.join('')+'</ol>'+
       (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+

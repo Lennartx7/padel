@@ -72,6 +72,10 @@ async function check(browser, width, owner) {
     await page.locator('#dayLinks [data-jump="2026-12-15"]').click();
     assert.equal(await page.locator('#mdTabs [aria-selected=true]').getAttribute('data-md'), '2026-12-15');
     assert.equal(await page.locator('#plan [data-show]').count(), 2);
+    // In den Testdaten steht das alphabetisch erste Duo an zweiter Stelle.
+    const score = await page.locator('#plan [data-show][aria-pressed=true] .sc').innerText();
+    assert.equal(score, '4:6');
+    assert.equal(await page.locator('#court > svg text.num').textContent(), score);
     await tab('Start').press('ArrowRight');
     await page.locator('.profile-links button').first().click();
     await page.locator('#dClose').click();
