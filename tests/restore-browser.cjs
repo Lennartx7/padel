@@ -69,6 +69,41 @@ async function check(browser, width, owner) {
         return r.left >= 0 && r.right <= innerWidth && r.height >= 44 && r.bottom <= limit;
       }) && (innerWidth >= 860 || document.querySelector('#dayLinks').getBoundingClientRect().bottom <= limit);
     }), 'Navigation und Spieltag im ersten Bildschirm');
+    assert.ok(await page.locator('#rankSw button, #kicker button, #dayLinks button').evaluateAll(items =>
+      items.every(el => el.getBoundingClientRect().height >= 44)));
+    // Echte Werte ab dem ersten Bild, auch beim Wechsel der Bewegungseinstellung.
+    const scoresReady = () => page.evaluate(() => {
+      const values = [...document.querySelectorAll('#ladder [data-cv]')];
+      return values.length === 4 && values.every(el => Number(el.textContent.replace('−', '-')) === Number(el.dataset.cv));
+    });
+    assert.ok(await scoresReady());
+    if (width === 390 && !owner) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches);
+      assert.ok(await page.evaluate(() => {
+        document.querySelector('#tab-teams').click();
+        return document.querySelector('#panel').getAnimations({ subtree: true }).length > 0;
+      }));
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.waitForFunction(() => !document.getAnimations().length);
+      await tab('Start').click();
+    }
+    await page.locator('#rankSw [data-r=form]').click();
+    assert.ok(await scoresReady());
+    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.locator('#rankSw [data-r=saison]').click();
+    if (owner) {
+      const add = page.locator(width < 860 ? '#openAdd2' : '#openAdd');
+      await add.press('Enter');
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await page.locator('#sheetAdd').evaluate(el => el.contains(document.activeElement)));
+      const chip = page.locator('.chips [data-side="0"][data-v="5"]').first();
+      await chip.press('Enter');
+      assert.ok(await chip.evaluate(el => el === document.activeElement && el.getAttribute('aria-pressed') === 'true'));
+      await page.keyboard.press('Escape');
+      assert.ok(await add.evaluate(el => el === document.activeElement));
+      assert.equal(writes.length, 0);
+    }
     await page.locator('#dayLinks [data-jump="2026-12-15"]').click();
     assert.equal(await page.locator('#mdTabs [aria-selected=true]').getAttribute('data-md'), '2026-12-15');
     assert.equal(await page.locator('#plan [data-show]').count(), 2);
@@ -78,11 +113,16 @@ async function check(browser, width, owner) {
     assert.equal(await page.locator('#court > svg text.num').textContent(), score);
     await tab('Start').press('ArrowRight');
     await page.locator('.profile-links button').first().click();
-    await page.locator('#dClose').click();
+    await page.locator('#dClose').press('Enter');
+    assert.ok(await page.locator('.profile-links button').first().evaluate(el => el === document.activeElement));
     await tab('Teams').click();
     assert.ok(await page.locator('.team-table').evaluate(t => t.parentElement.scrollWidth <= t.parentElement.clientWidth + 1));
     await tab('Duell').click();
+    assert.ok(await page.locator('.dchips button').evaluateAll(items =>
+      items.length === 4 && items.every(el => el.offsetHeight >= 44 && el.scrollWidth <= el.clientWidth + 1)));
     await page.locator('[data-dk="3"]').click();
+    assert.ok(await page.locator('.dside strong').evaluateAll(names =>
+      names.length === 2 && names.every(el => el.scrollWidth <= el.clientWidth + 1)));
     await tab('Start').click();
     assert.ok(await page.locator('#ladder').isVisible());
     assert.equal(await page.locator('#panel').isVisible(), false);
