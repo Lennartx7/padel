@@ -475,6 +475,15 @@ h2{font-weight:600;font-size:26px;letter-spacing:0}
 header{position:relative;background:var(--k600);color:#fff;box-shadow:0 0 0 100vmax var(--k600);clip-path:inset(0 -100vmax -8px);padding-block:28px 28px;margin-bottom:32px}
 header::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:var(--ball);box-shadow:0 0 0 100vmax var(--ball);clip-path:inset(0 -100vmax)}
 header .sub,header #lead,header .ring-t span,header .season-top{color:rgba(255,255,255,.88)}
+.sync{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:6px 0 -8px;font-size:13px;line-height:1.35;color:#fff}
+.sync time{display:block;color:rgba(255,255,255,.9)}
+#syncIssue:not(:empty){display:block;font-weight:600}
+#refreshResults{min-height:44px;display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:0 10px;min-width:118px;font-weight:600;border-radius:10px;background:rgba(255,255,255,.12)}
+#refreshResults:disabled{cursor:progress}
+#refreshResults:active{background:rgba(0,0,0,.15)}
+@media(hover:hover){#refreshResults:hover{background:rgba(255,255,255,.18)}}
+@media(prefers-reduced-motion:no-preference){#refreshResults:disabled svg{animation:syncTurn 1s linear infinite}}
+@keyframes syncTurn{to{transform:rotate(360deg)}}
 header .ring-t b{color:#fff}
 header .ring .arc{stroke:var(--ball)} header .ring circle:first-child{stroke:rgba(255,255,255,.22)}
 header .ssel{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.4)}
@@ -552,6 +561,13 @@ td .bdg{margin-right:8px}
       <p class="sub" id="kicker" style="margin:0">Padel-Saison 1</p>
       <h1 id="title">Die Saison wird geladen</h1>
       <p class="sub" id="lead"></p>
+      <div class="sync">
+        <div><span id="syncIssue" role="status"></span><time class="num" id="syncTime">Daten werden geladen …</time></div>
+        <button id="refreshResults" type="button" disabled aria-label="Ergebnisse aktualisieren" aria-describedby="syncIssue syncTime">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6"/></svg>
+          <span id="refreshLabel" role="status">Aktualisieren</span>
+        </button>
+      </div>
     </div>
     <div class="season">
       <div class="season-top"><div class="ring" id="ring"></div><button class="btn sec" id="openCfg" hidden style="height:36px;padding:0 12px;font-size:14px">Saison</button></div>
@@ -2167,4 +2183,4 @@ render();
 }
 </script>
 <script src="restore.js?v=4"></script>
-<script src="gh-loader.js?v=restore-4"></script>
+<script src="gh-loader.js?v=sync-03"></script>

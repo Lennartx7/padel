@@ -13,6 +13,7 @@
   const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
   const b64enc = s => { const u = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(r) };
 
+  const players = new Set(['Lennart', 'Steven', 'Elia', 'JB']);
   function matchIds(text) {
     const data = JSON.parse(text);
     if (!Number.isInteger(data?.cfg?.season) || data.cfg.season < 1 || !Array.isArray(data.matches))
@@ -23,7 +24,7 @@
           !Number.isInteger(match.season) || match.season < 1 || !Number.isFinite(match.at) ||
           !/^\d{4}-\d\d-\d\d$/.test(match.date) ||
           !Array.isArray(match.a) || match.a.length !== 2 || !Array.isArray(match.b) || match.b.length !== 2 ||
-          new Set([...match.a, ...match.b]).size !== 4 ||
+          new Set([...match.a, ...match.b]).size !== 4 || [...match.a, ...match.b].some(name => !players.has(name)) ||
           !Array.isArray(match.sets) || !match.sets.length || match.sets.length > 3 ||
           match.sets.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
             pair.some(v => !Number.isInteger(v) || v < 0 || v > 20)))
@@ -60,7 +61,7 @@
       try { return await readOwner(signal) }
       catch (e) {
         // Einen bestätigten Stand nie durch die eventuell ältere Pages-Kopie ersetzen.
-        if (!initial && token) throw e;
+        if (token && (!initial || lastSuccess)) throw e;
       }
     }
     const r = await fetch(`${FILE}?t=${Date.now()}`, { signal, cache: 'no-store' });
@@ -217,6 +218,42 @@
   let nextVersionCheck = 0, wakePending = false;
   const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML;
 
+  // Zeit und Lesekopie gehören zusammen. Nie eine Schreibbasis aus dem Speicher erzeugen.
+  const cacheKey = token ? 'padel-sync-owner' : 'padel-sync-guest';
+  const refresh = $('refreshResults');
+  let lastSuccess = null, failed = false, feedbackTimer;
+  function restoreCopy() {
+    try {
+      const copy = JSON.parse(sessionStorage.getItem(cacheKey));
+      if (!Number.isSafeInteger(copy?.at) || copy.at <= 0 || copy.at > Date.now() || typeof copy.text !== 'string') return;
+      matchIds(copy.text);
+      dataTxt = copy.text;
+      lastSuccess = new Date(copy.at);
+    } catch (e) { /* Bei fehlendem Speicher bleibt die eingebettete Kopie verfügbar. */ }
+  }
+
+  function confirmed() {
+    lastSuccess = new Date();
+    failed = false;
+    try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: lastSuccess.getTime(), text: dataTxt })) }
+    catch (e) { /* Im geöffneten Tab funktioniert der Abgleich auch ohne Speicher. */ }
+  }
+
+  function showSync() {
+    if (!refresh) return;
+    refresh.disabled = checking || reloading;
+    const issue = $('syncIssue'), time = $('syncTime');
+    const message = failed ? 'Abruf fehlgeschlagen' : '';
+    if (issue.textContent !== message) issue.textContent = message;
+    if (!lastSuccess) {
+      time.textContent = dataTxt ? 'Öffentliche Lesekopie' : 'Ersatzstand der App';
+      return;
+    }
+    const day = lastSuccess.toDateString() === new Date().toDateString() ? '' : lastSuccess.toLocaleDateString('de-DE') + ', ';
+    time.dateTime = lastSuccess.toISOString();
+    time.textContent = 'Letzter Abgleich ' + day + lastSuccess.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
   function reload() {
     reloading = true;
     location.reload();
@@ -263,11 +300,16 @@
     else check();
   }
 
-  async function check() {
+  async function check(manual = false) {
     if (blocked()) { deferred = true; return }
     if (checking) return;
     checking = true;
     deferred = false;
+    if (manual) {
+      clearTimeout(feedbackTimer);
+      $('refreshLabel').textContent = 'Prüfe …';
+    }
+    showSync();
     checkVersion();
     try {
       const d = await timedRead(readData);
@@ -279,22 +321,31 @@
       }
       // Eine neue Schreibbasis nur beim vollständigen Start der App übernehmen.
       if (d.sha) {
-        if (base && (base.sha !== d.sha || dataTxt !== d.text)) reload();
-        else if (!base || recovered) recoverAccess(d.sha);
-        return;
+        if (base && (base.sha !== d.sha || dataTxt !== d.text)) return reload();
+        if (!base || recovered) return recoverAccess(d.sha);
+      } else {
+        if (base) {
+          if (expired) reload();
+          return;
+        }
+        if (d.text !== dataTxt) {
+          if (!applyResults) return reload();
+          applyResults(d.text);
+          $('data').textContent = d.text.replace(/</g, '\\u003c');
+          dataTxt = d.text;
+        }
       }
-      if (base) {
-        if (expired) reload();
-        return;
-      }
-      if (d.text === dataTxt) return;
-      if (!applyResults) return reload();
-      applyResults(d.text);
-      $('data').textContent = d.text.replace(/</g, '\\u003c');
-      dataTxt = d.text;
-    } catch (e) { /* Bei Netz- und Datenfehlern den letzten gültigen Stand behalten. */ }
-    finally {
+      confirmed();
+    } catch (e) {
+      failed = true;
+    } finally {
       checking = false;
+      showSync();
+      if (manual) {
+        const label = $('refreshLabel');
+        label.textContent = failed || deferred || reloading ? 'Aktualisieren' : 'Geprüft';
+        feedbackTimer = setTimeout(() => { label.textContent = 'Aktualisieren' }, 1800);
+      }
       if (wakePending) { wakePending = false; check() }
     }
   }
@@ -317,12 +368,19 @@
 
   (async () => {
     const owner = !!token;
+    restoreCopy();
     try {
       const loaded = await timedRead(signal => readData(signal, true));
-      $('data').textContent = loaded.text.replace(/</g, '\\u003c');
       dataTxt = loaded.text;
       if (loaded.sha) base = loaded;
-    } catch (e) {}
+      if (owner && !base) {
+        lastSuccess = null;
+        failed = true;
+      } else confirmed();
+    } catch (e) { failed = true }
+    if (dataTxt) $('data').textContent = dataTxt.replace(/</g, '\\u003c');
+    if (refresh) refresh.onclick = () => check(true);
+    showSync();
     try {
       const version = sessionStorage.getItem('padel-saved-sha');
       sessionStorage.removeItem('padel-saved-sha');

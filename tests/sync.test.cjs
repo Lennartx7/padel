@@ -376,3 +376,89 @@ test('Neues Gerät speichert nur den geprüften Schlüssel und kann sich wieder 
   assert.equal(owner.reloads, 1);
   assert.equal((await phone({ session })).ui().S.canWrite, false);
 });
+
+test('Manuell abgleichen, auch bei identischem Inhalt. Fehler behalten Zeit und Daten', async () => {
+  const s = await phone({ data: updated });
+  const button = s.element('refreshResults'), stamp = s.element('syncTime');
+  const first = stamp.dateTime;
+  assert.ok(Date.parse(first));
+  assert.match(stamp.textContent, /Letzter Abgleich \d\d:\d\d/);
+  const old = s.ui().S.matches;
+  s.offline = true;
+  await button.onclick();
+  assert.equal(stamp.dateTime, first);
+  assert.match(s.element('syncIssue').textContent, /fehlgeschlagen/);
+  s.offline = false;
+  s.raw = encoded({ ...start, matches: [{ ...entry, a: ['Unbekannt','JB'] }] });
+  await button.onclick();
+  assert.equal(stamp.dateTime, first);
+  assert.equal(s.ui().S.matches, old);
+  s.raw = null;
+  await button.onclick();
+  assert.equal(s.element('syncIssue').textContent, '');
+  assert.equal(s.reads, 4);
+  assert.equal(s.ui().S.matches, old);
+  assert.equal(s.writes, 0);
+});
+
+test('Erster Start ohne Netz zeigt den Ersatzstand ohne erfundene Uhrzeit', async () => {
+  const s = await phone({ offline: true });
+  assert.match(s.element('syncTime').textContent, /Ersatzstand/);
+  assert.ok(!s.element('syncTime').dateTime);
+  assert.match(s.element('syncIssue').textContent, /fehlgeschlagen/);
+  s.offline = false;
+  await s.poll();
+  assert.ok(Date.parse(s.element('syncTime').dateTime));
+  assert.equal(s.element('syncIssue').textContent, '');
+});
+
+for (const owner of [false, true]) {
+  test('Letzte Lesekopie beim Neustart ohne Netz behalten, Eigentümer ' + owner, async () => {
+    const session = new Map();
+    const s = await phone({ session, owner, data: updated });
+    const cached = await phone({ session, owner, offline: true });
+    assert.equal(cached.ui().S.matches.length, 2);
+    assert.equal(cached.ui().S.canWrite, false);
+    assert.equal(cached.element('syncTime').dateTime, s.element('syncTime').dateTime);
+    assert.match(cached.element('syncIssue').textContent, /fehlgeschlagen/);
+    cached.offline = false;
+    await cached.element('refreshResults').onclick();
+    if (owner) assert.equal(cached.reloads, 1);
+    else assert.equal(cached.ui().S.matches.length, 1);
+  });
+}
+
+test('Manueller Abruf und Timer teilen eine Anfrage. Nachträglich geöffnete Eingabe bleibt erhalten', async () => {
+  const s = await phone({ owner: true });
+  const refresh = s.element('refreshResults'), before = s.element('syncTime').dateTime;
+  let finish;
+  s.delay = new Promise(resolve => { finish = resolve; });
+  s.data = updated; s.sha = B;
+  const waiting = refresh.onclick();
+  assert.equal(refresh.disabled, true);
+  await s.poll();
+  assert.equal(s.reads, 2);
+  s.ui().openEdit('pre');
+  s.element('layer').innerHTML = s.element('sheetAdd').innerHTML; // Im DOM liegt das Formular im Layer.
+  finish(); await waiting;
+  assert.equal(s.reloads, 0);
+  assert.equal(s.ui().editing(), true);
+  assert.equal(s.element('syncTime').dateTime, before);
+  assert.equal(refresh.disabled, false);
+  s.ui().closeSheet();
+  await tick();
+  assert.equal(s.reloads, 1);
+  assert.equal(s.writes, 0);
+});
+
+test('Ausfall der Eigentümer-API macht eine ältere öffentliche Kopie nicht zum aktuellen Stand', async () => {
+  const session = new Map();
+  const s = await phone({ session, owner: true, data: updated });
+  const next = await phone({ session, owner: true, apiError: 503 });
+  assert.equal(next.ui().S.matches.length, 2);
+  assert.equal(next.element('syncTime').dateTime, s.element('syncTime').dateTime);
+  assert.equal(next.ui().S.canWrite, false);
+  const fallback = await phone({ owner: true, apiError: 503 });
+  assert.ok(!fallback.element('syncTime').dateTime);
+  assert.match(fallback.element('syncIssue').textContent, /fehlgeschlagen/);
+});

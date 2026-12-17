@@ -56,6 +56,7 @@ async function check(browser, width, owner) {
   try {
     await page.goto(url);
     await page.locator('#ghFoot').waitFor();
+    await require('./sync-browser.cjs')(page, owner, width, current, version);
     await page.getByRole('tab', { name: 'Matches', exact: true }).click();
     await page.locator('.mrow').first().waitFor();
     await layout();

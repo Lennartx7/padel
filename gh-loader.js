@@ -2,43 +2,160 @@
 // GitHub-Pages-Ersatz für die Artifact-Laufzeit (window.claude): liest data.json, speichert per GitHub-API.
 (() => {
   const OWNER = 'Lennartx7', REPO = 'padel', FILE = 'data.json', REPO_PATH = 'docs/data.json', KEY = 'padel-gh-token';
+  const OWNER_ID = 350206001; // Öffentliche GitHub-Konto-ID von Lennartx7.
   const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
   const $ = id => document.getElementById(id);
-  let token = null, sha = null, expired = false;
+  let token = null, expired = false;
+  // Nur der beim Start angezeigte API-Stand darf die Basis eines Schreibvorgangs sein.
+  let base = null, saving = false;
   try { token = localStorage.getItem(KEY) } catch (e) {}
-  const hdr = () => ({ Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+  const hdr = (key = token) => ({ Authorization: 'Bearer ' + key, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
   const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
   const b64enc = s => { const u = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < u.length; i += 8192) r += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(r) };
 
-  async function readData() {
-    if (token) {
-      // Besitzer liest frisch über die API, weil Pages nach dem Speichern noch etwa eine Minute alt ausliefert
-      const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), cache: 'no-store' });
-      if (r.ok) { const j = await r.json(); sha = j.sha; return b64dec(j.content) }
-      if (r.status === 401) { try { localStorage.removeItem(KEY) } catch (e) {} token = null; expired = true }
+  const players = new Set(['Lennart', 'Steven', 'Elia', 'JB']);
+  function matchIds(text) {
+    const data = JSON.parse(text);
+    if (!Number.isInteger(data?.cfg?.season) || data.cfg.season < 1 || !Array.isArray(data.matches))
+      throw new Error('Ungültige Saisondaten');
+    const ids = new Set();
+    for (const match of data.matches) {
+      if (typeof match?.id !== 'string' || !match.id || ids.has(match.id) ||
+          !Number.isInteger(match.season) || match.season < 1 || !Number.isFinite(match.at) ||
+          !/^\d{4}-\d\d-\d\d$/.test(match.date) ||
+          !Array.isArray(match.a) || match.a.length !== 2 || !Array.isArray(match.b) || match.b.length !== 2 ||
+          new Set([...match.a, ...match.b]).size !== 4 || [...match.a, ...match.b].some(name => !players.has(name)) ||
+          !Array.isArray(match.sets) || !match.sets.length || match.sets.length > 3 ||
+          match.sets.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
+            pair.some(v => !Number.isInteger(v) || v < 0 || v > 20)))
+        throw new Error('Fehlendes oder doppeltes Match');
+      ids.add(match.id);
     }
-    const r = await fetch(`${FILE}?t=${Date.now()}`, { cache: 'no-store' });
-    return r.ok ? r.text() : null;
+    return ids;
   }
 
-  async function canPush() {
-    if (!token) return false;
-    try { const r = await fetch(API, { headers: hdr() }); return r.ok && !!(await r.json()).permissions?.push } catch (e) { return false }
+  // Auch das Lesen des Antwortinhalts begrenzen, wenn das Handy das Netz wechselt.
+  async function timedRead(read) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try { return await read(controller.signal) }
+    finally { clearTimeout(timer) }
+  }
+
+  async function readOwner(signal) {
+    const r = await fetch(`${API}/contents/${REPO_PATH}?t=${Date.now()}`, { headers: hdr(), signal, cache: 'no-store' });
+    if (r.status === 401) {
+      try { localStorage.removeItem(KEY) } catch (e) {}
+      token = null; expired = true;
+    }
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const j = await r.json();
+    if (!/^[a-f0-9]{40}$/i.test(j.sha) || typeof j.content !== 'string')
+      throw new Error('Dateiversion fehlt');
+    const text = b64dec(j.content);
+    return { text, sha: j.sha, ids: matchIds(text) };
+  }
+
+  async function readData(signal, initial = false) {
+    if (token) {
+      try { return await readOwner(signal) }
+      catch (e) {
+        // Einen bestätigten Stand nie durch die eventuell ältere Pages-Kopie ersetzen.
+        if (token && (!initial || lastSuccess)) throw e;
+      }
+    }
+    const r = await fetch(`${FILE}?t=${Date.now()}`, { signal, cache: 'no-store' });
+    if (!r.ok) throw new Error('Ergebnisse nicht erreichbar');
+    const text = await r.text();
+    matchIds(text);
+    return { text };
+  }
+
+  let permissionFailed = false, verified = false;
+  // Die App lässt nur den Eigentümer eintragen. GitHub prüft beim PUT die Rechte des Schlüssels.
+  async function canPush(key = token) {
+    if (!key) return false;
+    try {
+      const allowed = await timedRead(async signal => {
+        async function read(url) {
+          const r = await fetch(url, { headers: hdr(key), signal, cache: 'no-store', redirect: 'error' });
+          if (!r.ok) throw new Error('GitHub ' + r.status);
+          return r.json();
+        }
+        const [user, repo] = await Promise.all([read('https://api.github.com/user'), read(API)]);
+        return user.id === OWNER_ID && repo.owner?.id === OWNER_ID && repo.permissions?.push === true;
+      });
+      permissionFailed = false;
+      return allowed;
+    } catch (e) {
+      permissionFailed = true;
+      return false;
+    }
+  }
+
+  const conflict = () => Object.assign(new Error('Datenstand geändert'), { code: 'conflict' });
+  // Alte Versionen nur lesen. Die Schreibbasis bleibt immer der bestätigte aktuelle Stand.
+  function currentSnapshot() {
+    if (!verified || !base || !token || localStorage.getItem(KEY) !== token) throw conflict();
+    return base.text;
+  }
+
+  async function historyRead(url) {
+    currentSnapshot();
+    return timedRead(async signal => {
+      const r = await fetch(url, { headers: hdr(), signal, cache: 'no-store', redirect: 'error' });
+      if (!r.ok) throw new Error('GitHub ' + r.status);
+      const data = await r.json();
+      currentSnapshot();
+      return data;
+    });
   }
 
   const art = {
-    async publish(html) {
+    currentSnapshot,
+    async versions(page = 1) {
+      if (!Number.isSafeInteger(page) || page < 1) throw new Error('Ungültige Seite');
+      const list = await historyRead(`${API}/commits?path=${encodeURIComponent(REPO_PATH)}&per_page=20&page=${page}`);
+      return list.map(entry => {
+        const date = entry.commit.committer.date;
+        if (!/^[a-f0-9]{40}$/.test(entry.sha) || !Number.isFinite(Date.parse(date))) throw new Error('Version fehlt');
+        return { sha: entry.sha, date };
+      });
+    },
+    async snapshotAt(ref) {
+      if (!/^[a-f0-9]{40}$/.test(ref)) throw new Error('Version fehlt');
+      const file = await historyRead(`${API}/contents/${REPO_PATH}?ref=${ref}`);
+      return b64dec(file.content);
+    },
+    async publish(html, { removeId } = {}) {
+      if (!base || !token || saving) throw conflict();
       const m = html.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/);
       if (!m) throw new Error('kein data-Block');
-      JSON.parse(m[1]);
-      const r = await fetch(`${API}/contents/${REPO_PATH}`, {
-        method: 'PUT', headers: hdr(),
-        body: JSON.stringify({ message: 'Ergebnis gespeichert', content: b64enc(m[1]), sha })
-      });
-      if (r.status === 409 || r.status === 422) { const e = new Error('conflict'); e.code = 'conflict'; throw e }
-      if (!r.ok) throw new Error('GitHub ' + r.status);
-      sha = (await r.json()).content.sha;
-      location.reload();
+      const ids = matchIds(m[1]);
+      // Nur explizites Löschen oder Rückgängig darf genau diese eine ID entfernen.
+      for (const id of base.ids) if (!ids.has(id) && id !== removeId) throw conflict();
+
+      saving = true;
+      try {
+        const [latest, allowed] = await Promise.all([timedRead(readOwner), canPush()]);
+        if (!allowed || !token || localStorage.getItem(KEY) !== token)
+          throw Object.assign(new Error('Schreibzugriff nicht bestätigt'), { code: 'denied' });
+        if (latest.sha !== base.sha || latest.text !== base.text) throw conflict();
+        // Auch wenn sich nach der Vorprüfung etwas ändert, gilt die ursprüngliche Version.
+        const r = await fetch(`${API}/contents/${REPO_PATH}`, {
+          method: 'PUT', headers: hdr(),
+          body: JSON.stringify({ message: 'Ergebnis gespeichert', content: b64enc(m[1]), sha: base.sha })
+        });
+        if (r.status === 409 || r.status === 422) throw conflict();
+        if (!r.ok) throw new Error('GitHub ' + r.status);
+        base = null;
+        // Rückgängig gehört nur zu genau dem Stand, den dieser Tab gespeichert hat.
+        try {
+          const saved = await r.json();
+          if (saved.content?.sha) sessionStorage.setItem('padel-saved-sha', saved.content.sha);
+        } catch (e) { /* Das Schreiben war erfolgreich, auch ohne Rückgängig. */ }
+        location.reload();
+      } finally { saving = false }
     }
   };
 
@@ -54,10 +171,16 @@
     }
   };
 
+  let applyResults;
   window.claude = {
+    onResults(fn) { applyResults = fn },
+    resumeSync() { if (deferred) check() },
     use: async n => {
-      if (n === 'artifact') return (await canPush()) ? art : null;
-      if (n === 'user') return { canEdit: canPush };
+      if (n === 'artifact') {
+        verified = !!base && await canPush();
+        return verified ? art : null;
+      }
+      if (n === 'user') return { canEdit: () => verified && !!base && !!token };
       if (n === 'downloads' && !canShareFiles) return downloads;
       throw new Error('nicht verfügbar');
     }
@@ -76,9 +199,11 @@
       if (token) { try { localStorage.removeItem(KEY) } catch (e) {} return location.reload() }
       const t = (prompt('GitHub-Schlüssel einfügen') || '').trim();
       if (!t) return;
-      token = t;
-      if (!(await canPush())) { token = null; alert('Der Schlüssel passt nicht oder darf das Repo „padel“ nicht ändern.'); return }
-      try { localStorage.setItem(KEY, t) } catch (e) {}
+      if (!(await canPush(t))) {
+        alert(permissionFailed ? 'Zugriff konnte nicht geprüft werden. Bitte erneut versuchen.' : 'Nur Lennarts GitHub-Konto mit Schreibzugriff kann Ergebnisse eintragen.');
+        return;
+      }
+      try { localStorage.setItem(KEY, t) } catch (e) { alert('Der Schlüssel konnte auf diesem Gerät nicht gespeichert werden.'); return }
       location.reload();
     };
     f.appendChild(b);
@@ -89,33 +214,191 @@
     document.body.appendChild(f);
   }
 
-  // Neue Ergebnisse und neue App-Fassungen von selbst übernehmen: beim Zurückkehren in die App und jede Minute.
-  // Nie während ein Fenster offen ist (z. B. beim Eintragen), damit nichts Getipptes verloren geht.
-  let dataTxt = null;
-  const page = () => fetch('./', { cache: 'reload' }).then(r => r.ok ? r.text() : null).catch(() => null);
-  async function check() {
-    if (document.hidden || $('layer')?.innerHTML) return;
+  let dataTxt = null, checking = false, deferred = false, reloading = false;
+  let nextVersionCheck = 0, wakePending = false;
+  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML;
+
+  // Zeit und Lesekopie gehören zusammen. Nie eine Schreibbasis aus dem Speicher erzeugen.
+  const cacheKey = token ? 'padel-sync-owner' : 'padel-sync-guest';
+  const refresh = $('refreshResults');
+  let lastSuccess = null, failed = false, feedbackTimer;
+  function restoreCopy() {
     try {
-      const [d, p] = await Promise.all([readData(), page()]);
-      if (d && dataTxt !== null && d !== dataTxt) return location.reload();
-      // Neue Fassung: Programm oder Gestaltung im frischen HTML weichen von der geladenen Seite ab. Höchstens alle 5 Minuten, damit ein träger Cache keine Schleife auslöst.
-      const part = re => (p.match(re) || [])[1];
-      if (p && (part(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/) !== $('app').textContent || part(/<style>([\s\S]*?)<\/style>/) !== document.querySelector('style').textContent)) {
-        const last = +sessionStorage.getItem('padel-rl') || 0;
-        if (Date.now() - last > 300000) { sessionStorage.setItem('padel-rl', Date.now()); location.reload() }
-      }
-    } catch (e) {}
+      const copy = JSON.parse(sessionStorage.getItem(cacheKey));
+      if (!Number.isSafeInteger(copy?.at) || copy.at <= 0 || copy.at > Date.now() || typeof copy.text !== 'string') return;
+      matchIds(copy.text);
+      dataTxt = copy.text;
+      lastSuccess = new Date(copy.at);
+    } catch (e) { /* Bei fehlendem Speicher bleibt die eingebettete Kopie verfügbar. */ }
   }
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) check() });
-  addEventListener('pageshow', e => { if (e.persisted) check() });
-  setInterval(check, 60000);
-  setTimeout(check, 5000);
+
+  function confirmed() {
+    lastSuccess = new Date();
+    failed = false;
+    try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: lastSuccess.getTime(), text: dataTxt })) }
+    catch (e) { /* Im geöffneten Tab funktioniert der Abgleich auch ohne Speicher. */ }
+  }
+
+  function showSync() {
+    if (!refresh) return;
+    refresh.disabled = checking || reloading;
+    const issue = $('syncIssue'), time = $('syncTime');
+    const message = failed ? 'Abruf fehlgeschlagen' : '';
+    if (issue.textContent !== message) issue.textContent = message;
+    if (!lastSuccess) {
+      time.textContent = dataTxt ? 'Öffentliche Lesekopie' : 'Ersatzstand der App';
+      return;
+    }
+    const day = lastSuccess.toDateString() === new Date().toDateString() ? '' : lastSuccess.toLocaleDateString('de-DE') + ', ';
+    time.dateTime = lastSuccess.toISOString();
+    time.textContent = 'Letzter Abgleich ' + day + lastSuccess.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function reload() {
+    reloading = true;
+    location.reload();
+  }
+
+  // Bei schwankendem Netz die gleiche Wiederherstellung nicht alle fünf Sekunden starten.
+  function recoverAccess(sha) {
+    try {
+      const key = 'padel-recovery';
+      const last = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (last?.sha === sha && Date.now() - last.at < 60000) {
+        if (base) permissionFailed = true;
+        return;
+      }
+      sessionStorage.setItem(key, JSON.stringify({ sha, at: Date.now() }));
+    } catch (e) {}
+    reload();
+  }
+
+  // Den großen HTML-Abruf von der Ergebnisabfrage trennen.
+  async function checkVersion() {
+    if (Date.now() < nextVersionCheck) return;
+    nextVersionCheck = Date.now() + 300000;
+    try {
+      const html = await timedRead(async signal => {
+        const r = await fetch('./', { signal, cache: 'reload' });
+        return r.ok ? r.text() : null;
+      });
+      if (!html) return;
+      const script = html.match(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/)?.[1];
+      const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+      if (!script || !style || (script === $('app').textContent && style === document.querySelector('style').textContent)) return;
+      if (blocked()) { nextVersionCheck = 0; deferred = true; return }
+      const last = Number(sessionStorage.getItem('padel-rl')) || 0;
+      if (Date.now() - last > 300000) {
+        sessionStorage.setItem('padel-rl', Date.now());
+        reload();
+      }
+    } catch (e) { /* Eine fehlende Versionsprüfung hindert die Ergebnisanzeige nicht. */ }
+  }
+
+  function wake() {
+    if (checking) wakePending = true;
+    else check();
+  }
+
+  async function check(manual = false) {
+    if (blocked()) { deferred = true; return }
+    if (checking) return;
+    checking = true;
+    deferred = false;
+    if (manual) {
+      clearTimeout(feedbackTimer);
+      $('refreshLabel').textContent = 'Prüfe …';
+    }
+    showSync();
+    checkVersion();
+    try {
+      const d = await timedRead(readData);
+      const recovered = d.sha && base && permissionFailed && await canPush();
+      if (blocked()) {
+        if (recovered) permissionFailed = true;
+        deferred = true;
+        return;
+      }
+      // Eine neue Schreibbasis nur beim vollständigen Start der App übernehmen.
+      if (d.sha) {
+        if (base && (base.sha !== d.sha || dataTxt !== d.text)) return reload();
+        if (!base || recovered) return recoverAccess(d.sha);
+      } else {
+        if (base) {
+          if (expired) reload();
+          return;
+        }
+        if (d.text !== dataTxt) {
+          if (!applyResults) return reload();
+          applyResults(d.text);
+          $('data').textContent = d.text.replace(/</g, '\\u003c');
+          dataTxt = d.text;
+        }
+      }
+      confirmed();
+    } catch (e) {
+      failed = true;
+    } finally {
+      checking = false;
+      showSync();
+      if (manual) {
+        const label = $('refreshLabel');
+        label.textContent = failed || deferred || reloading ? 'Aktualisieren' : 'Geprüft';
+        feedbackTimer = setTimeout(() => { label.textContent = 'Aktualisieren' }, 1800);
+      }
+      if (wakePending) { wakePending = false; check() }
+    }
+  }
+
+  function startSync() {
+    // Abmelden gilt auch für weitere geöffnete Tabs.
+    addEventListener('storage', event => {
+      if (token && event.storageArea === localStorage && (event.key === KEY || event.key === null)) {
+        token = null;
+        verified = false;
+        reload();
+      }
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() });
+    addEventListener('pageshow', event => { if (event.persisted) { reloading = false; wake() } });
+    addEventListener('online', wake);
+    setInterval(check, 60000);
+    setTimeout(check, 5000);
+  }
 
   (async () => {
-    try { const t = await readData(); dataTxt = t; if (t) { JSON.parse(t); $('data').textContent = t.replace(/</g, '\\u003c') } } catch (e) {}
+    const owner = !!token;
+    restoreCopy();
+    try {
+      const loaded = await timedRead(signal => readData(signal, true));
+      dataTxt = loaded.text;
+      if (loaded.sha) base = loaded;
+      if (owner && !base) {
+        lastSuccess = null;
+        failed = true;
+      } else confirmed();
+    } catch (e) { failed = true }
+    if (dataTxt) $('data').textContent = dataTxt.replace(/</g, '\\u003c');
+    if (refresh) refresh.onclick = () => check(true);
+    showSync();
+    try {
+      const version = sessionStorage.getItem('padel-saved-sha');
+      sessionStorage.removeItem('padel-saved-sha');
+      if (!base || version !== base.sha) sessionStorage.removeItem('padel-flash');
+    } catch (e) {}
+    if (owner && !base) {
+      const warning = document.createElement('div');
+      warning.className = 'banner';
+      warning.setAttribute('role', 'alert');
+      warning.textContent = expired
+        ? 'Zugang abgelaufen. Bitte unten erneut freischalten.'
+        : 'Ergebnisse möglicherweise veraltet. Speichern bleibt bis zum nächsten erfolgreichen Abgleich gesperrt.';
+      $('banner')?.before(warning);
+    }
     const s = document.createElement('script');
     s.textContent = $('app').textContent;
     document.body.appendChild(s);
     footer();
+    startSync();
   })();
 })();
