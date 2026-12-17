@@ -13,7 +13,7 @@ const current = { cfg, matches: [game(1), game(3)] };
 const backup = { cfg, matches: [game(1), game(2)] };
 
 async function check(browser, width, owner) {
-  const page = await browser.newPage({ viewport: { width, height: 780 }, hasTouch: width < 800, serviceWorkers: 'block' });
+  const page = await browser.newPage({ viewport: { width, height: 780 }, hasTouch: width < 800, reducedMotion: 'reduce', serviceWorkers: 'block' });
   page.setDefaultTimeout(8000);
   const errors = [], writes = [];
   let latest = 'a'.repeat(40), saved = current;
@@ -121,7 +121,7 @@ async function check(browser, width, owner) {
   try {
     for (const width of [360, 375, 390, 430, 1280]) {
       for (const owner of [false, true]) {
-        console.log(width + 'px', owner ? 'Eigentümer' : 'Gast');
+        console.log('Abgleich und Wiederherstellung', width + 'px', owner ? 'Eigentümer' : 'Gast');
         await check(browser, width, owner);
       }
     }
