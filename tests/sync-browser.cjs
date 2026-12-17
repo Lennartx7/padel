@@ -13,16 +13,6 @@ module.exports = async function checkSync(page, owner, width, current, version) 
     }), 'Status und Tippfläche bei ' + width);
   };
   await fit();
-  if (width === 1280 && owner) {
-    const capture = async key => {
-      const shot = await page.locator('header').screenshot({ animations: 'disabled', type: 'jpeg', quality: 72 });
-      for (const part of shot.toString('base64').match(/.{1,3500}/g)) console.log('HEADER' + width + key + ' ' + part);
-    };
-    const hidden = await page.addStyleTag({ content: '.sync { display:none }' });
-    await capture('before');
-    await hidden.evaluate(el => el.remove());
-    await capture('after');
-  }
   const first = await stampValue();
   assert.ok(Date.parse(first));
   const data = { ...current, matches: [{ ...current.matches[0], id: 'vorjahr', season: 1 }, ...current.matches] };
@@ -69,6 +59,11 @@ module.exports = async function checkSync(page, owner, width, current, version) 
   }
   await page.locator('#ladder .lname').first().click();
   await page.locator('#dClose').click();
+  // Enter darf das gerade fokussierte Schließen nicht gleich mit auslösen.
+  await page.locator('#ladder .lrow').first().press('Enter');
+  await page.locator('#dClose').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#sheetD').waitFor({ state: 'detached' });
   for (const item of await page.locator('#tabs button').all()) {
     await item.click();
     assert.equal(await item.getAttribute('aria-selected'), 'true');

@@ -341,10 +341,12 @@
     } finally {
       checking = false;
       showSync();
-      if (manual) {
+      if (refresh && (manual || failed)) {
+        clearTimeout(feedbackTimer);
         const label = $('refreshLabel');
         label.textContent = failed || deferred || reloading ? 'Aktualisieren' : 'Geprüft';
-        feedbackTimer = setTimeout(() => { label.textContent = 'Aktualisieren' }, 1800);
+        if (label.textContent === 'Geprüft')
+          feedbackTimer = setTimeout(() => { label.textContent = 'Aktualisieren' }, 1800);
       }
       if (wakePending) { wakePending = false; check() }
     }

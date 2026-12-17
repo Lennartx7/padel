@@ -1955,7 +1955,7 @@ function drawDetail(){
   sh.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const v=b.dataset.sc;S.view=v==='all'?'all':(+v===S.cfg.season?null:+v);chartFirst=true;firstCourt=true;render();drawDetail()});
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-player],[data-team]');if(!el||el.closest('#layer')||e.target.closest('.spark'))return;el.dataset.player!==undefined?openPlayer(+el.dataset.player):openTeam(el.dataset.team)});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-player],[data-team]');if(el&&!el.closest('#layer'))el.click()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const el=e.target.closest&&e.target.closest('[data-player],[data-team]');if(el&&!el.closest('#layer')){e.preventDefault();el.click()}});
 
 /* ---------- Eintragen ---------- */
 let E=null;

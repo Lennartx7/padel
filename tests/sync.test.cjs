@@ -40,7 +40,7 @@ async function phone(options = {}) {
     } } };
   const ctx = vm.createContext({
     prompt: () => 'test', alert: msg => { state.message = msg; },
-    document: doc, window: {}, addEventListener: listen, localStorage: local, sessionStorage: local,
+    Date: state.clock || Date, document: doc, window: {}, addEventListener: listen, localStorage: local, sessionStorage: local,
     ResizeObserver: class { observe() {} }, innerWidth: state.width || 390, matchMedia: () => ({ matches: false }),
     location: { reload() { state.reloads++; } }, TextEncoder, TextDecoder, btoa, atob, AbortController,
     setInterval(f, ms) { state.poll = f; state.period = ms; },
@@ -378,15 +378,22 @@ test('Neues Gerät speichert nur den geprüften Schlüssel und kann sich wieder 
 });
 
 test('Manuell abgleichen, auch bei identischem Inhalt. Fehler behalten Zeit und Daten', async () => {
-  const s = await phone({ data: updated });
+  let now = Date.parse('2026-12-16T18:35:00Z');
+  class Clock extends Date {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  }
+  const s = await phone({ data: updated, clock: Clock });
   const button = s.element('refreshResults'), stamp = s.element('syncTime');
   const first = stamp.dateTime;
   assert.ok(Date.parse(first));
   assert.match(stamp.textContent, /Letzter Abgleich \d\d:\d\d/);
   const old = s.ui().S.matches;
+  now += 86400000;
   s.offline = true;
   await button.onclick();
   assert.equal(stamp.dateTime, first);
+  assert.match(stamp.textContent, /16\.12\.2026/);
   assert.match(s.element('syncIssue').textContent, /fehlgeschlagen/);
   s.offline = false;
   s.raw = encoded({ ...start, matches: [{ ...entry, a: ['Unbekannt','JB'] }] });
@@ -397,6 +404,7 @@ test('Manuell abgleichen, auch bei identischem Inhalt. Fehler behalten Zeit und 
   await button.onclick();
   assert.equal(s.element('syncIssue').textContent, '');
   assert.equal(s.reads, 4);
+  assert.equal(Date.parse(stamp.dateTime), now);
   assert.equal(s.ui().S.matches, old);
   assert.equal(s.writes, 0);
 });
@@ -461,4 +469,23 @@ test('Ausfall der Eigentümer-API macht eine ältere öffentliche Kopie nicht zu
   const fallback = await phone({ owner: true, apiError: 503 });
   assert.ok(!fallback.element('syncTime').dateTime);
   assert.match(fallback.element('syncIssue').textContent, /fehlgeschlagen/);
+});
+
+test('Fehlerhafter Tab-Speicher kann keinen Datenstand oder Schreibzugriff vortäuschen', async () => {
+  const session = new Map([['padel-sync-owner', JSON.stringify({ at: Date.now(), text: '{' })]]);
+  const s = await phone({ session, owner: true, offline: true });
+  assert.equal(s.ui().S.canWrite, false);
+  assert.match(s.element('syncTime').textContent, /Ersatzstand/);
+  assert.ok(!s.element('syncTime').dateTime);
+  assert.equal(s.writes, 0);
+});
+
+test('Automatischer Fehlschlag nach manuellem Erfolg ersetzt die kurzzeitige Bestätigung', async () => {
+  const s = await phone();
+  await s.element('refreshResults').onclick();
+  assert.equal(s.element('refreshLabel').textContent, 'Geprüft');
+  s.offline = true;
+  await s.poll();
+  assert.equal(s.element('refreshLabel').textContent, 'Aktualisieren');
+  assert.match(s.element('syncIssue').textContent, /fehlgeschlagen/);
 });
