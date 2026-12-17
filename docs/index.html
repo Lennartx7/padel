@@ -13,6 +13,7 @@
 <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
 <title>Padel-Saison</title>
+<script defer src="gh-loader.js?v=perf-08"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="color-scheme" content="light">
 <style>
@@ -633,7 +634,7 @@ function orderFronts(fronts,used=[]){
 }
 let _fc={k:'',m:null};
 function frontOf(m){
-  const k=S.matches.map(x=>x.id+x.date+JSON.stringify(x.sets)).join('|');
+  const k=S.matches;
   if(_fc.k!==k){const mp=new Map(),g={};S.matches.slice().sort((a,b)=>a.at-b.at).forEach(x=>{const d=x.season+'|'+x.date;(g[d]=g[d]||[]).push(x)});
     Object.values(g).forEach(list=>{const o=orderFronts(list.map(x=>res(x).winA?x.a:x.b));list.forEach((x,j)=>mp.set(x,o[j]))});_fc={k,m:mp}}
   return _fc.m.get(m)||ts(res(m).winA?m.a:m.b);
@@ -677,16 +678,17 @@ function pairOf(m){const k=tk(m.a);return PAIRS.findIndex(p=>tk(p[0])===k||tk(p[
 function seasonMatches(s){return S.matches.filter(m=>m.season===s&&!m.fun&&!m.pre)}
 /* Neues Format ab Saison cfg.fmt: feste Paarung pro Matchday, 1. Match zählt einfach, 2. und 3. doppelt; bei zwei Matches zählen beide doppelt. */
 const fmtFrom=()=>S.cfg.fmt||2,newFmt=s=>s>=fmtFrom(),DAYS=()=>S.cfg.days||9;
-let _dc={k:'',map:null,days:null};
+// Änderungen ersetzen die Matchliste. Dieselbe Liste muss nicht für jedes Game erneut durchlaufen werden.
+let _dc={};
 function dayInfo(){
-  const t=today(),k=S.matches.map(x=>x.id+x.at+x.date+x.season+(x.fun?'f':'')+(x.pre?'p':'')+(x.n||'')).join('|')+S.cfg.ended+t+S.cfg.season;
-  if(_dc.k===k)return _dc;
+  const t=today(),k=S.matches;
+  if(_dc.k===k&&_dc.cfg===S.cfg&&_dc.date===t)return _dc;
   const g=new Map(),map=new Map(),days={};
   S.matches.filter(m=>!m.fun&&!m.pre).sort((a,b)=>a.at-b.at).forEach(m=>{const d=m.season+'|'+m.date;if(!g.has(d))g.set(d,[]);g.get(d).push(m)});
   g.forEach(list=>{const f=list[0],s=f.season,cnt=list.length,plan=f.n||3,fin=cnt>=plan||S.cfg.ended===f.date||f.date<t||s!==S.cfg.season,fin2=fin?cnt:Math.max(cnt,plan);
     (days[s]=days[s]||[]).push({date:f.date,pair:pairOf(f),cnt,fin,size:fin2});
     list.forEach((m,j)=>map.set(m.id,{w:!newFmt(s)?1:j>0?2:fin2>=3?1:2,pos:j+1}))});
-  return _dc={k,map,days};
+  return _dc={k,cfg:S.cfg,date:t,map,days};
 }
 const wOf=m=>{const d=dayInfo().map.get(m.id);return d?d.w:1};
 const hasW=ms=>ms.some(m=>wOf(m)>1),gwL=ms=>hasW(ms)?'gewertete Games':'Games';
@@ -1222,9 +1224,11 @@ function pairCard(sug,played,todayN,R){
   return `<li class="pcard2"><span class="m2"><span class="nw">${esc(tnO(fa))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span></span>${oddsHtml(p)}<span class="h2h">${esc(pairHist(p,R))}</span></span><span class="pslots" style="grid-template-columns:repeat(${sug.length},minmax(0,1fr))">${slots}</span></li>`}
 async function setEnded(d,msg){if(!S.canWrite)return;const c=Object.assign({},S.cfg);delete c.ended;if(d)c.ended=d;S.md=null;S.cfg=c;render();await persist({cfg:c,matches:S.matches},msg,null,null,d&&S.matches.some(m=>m.season===c.season&&m.date===d&&!m.fun)?{s:c.season,d}:null)}
 
+let courtWidth=0,courtHeight=0,chartWidth=0,chartHeight=0;
 function drawCourt(){
   const box=$('court'),svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;
   if(!W||!H)return;
+  courtWidth=W;courtHeight=H;
   const cm=S.courtMatch,vert=W<520;
   // Platzkoordinaten: u entlang der Länge (0 bis 1), v quer (0 bis 1)
   const m=4,len=vert?Math.min(H-2*m-28,(W-2*m)*2):Math.min(W-2*m,(H-2*m)*2),wid=len/2;
@@ -1266,16 +1270,26 @@ function drawCourt(){
    Lädt three.js erst nach dem ersten Bild und nie, solange ein Fenster offen ist. Bis dahin und bei Fehlern bleibt der flache Platz.
    Gerendert wird nur bei Ereignissen: Aufbau, Ballflug, Kamerafahrt. Dazwischen steht das Bild still. */
 const C3={st:'idle',anims:[],raf:0,built:false,ballSide:null,orbitWant:null,orbitDone:null};
+function prepareCourt(){
+  if(typeof IntersectionObserver==='undefined'){C3.visible=true;load3D();return}
+  const view=new IntersectionObserver(entries=>{
+    C3.visible=entries[entries.length-1].isIntersecting;
+    load3D();
+    if(C3.st==='ready'||C3.st==='fail')view.disconnect();
+  });
+  view.observe($('court'));
+}
 function load3D(){
+  if(!C3.visible||document.hidden||$('layer').innerHTML)return;
+  if(C3.st==='lib'){tryInit3D();return}
   if(C3.st!=='idle')return;
   let ok=false;try{const t=document.createElement('canvas');ok=!!(t.getContext('webgl2')||t.getContext('webgl'))}catch(e){}
   if(!ok){C3.st='fail';return}
   C3.st='loading';
   const sc=document.createElement('script');sc.src='vendor/three.min.js';sc.async=true;sc.crossOrigin='anonymous';
-  sc.onload=()=>{C3.st='lib';tryInit3D()};sc.onerror=()=>{C3.st='fail'};document.head.appendChild(sc);
+  sc.onload=()=>{C3.st='lib';load3D()};sc.onerror=()=>{C3.st='fail'};document.head.appendChild(sc);
 }
 function tryInit3D(){
-  if($('layer').innerHTML){setTimeout(tryInit3D,700);return}
   try{init3D();C3.st='ready';drawCourt()}catch(e){C3.st='fail';console.warn('3D aus',e)}
 }
 const ez=k=>1-Math.pow(1-k,3),ezio=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
@@ -1439,6 +1453,7 @@ let chartFirst=true;
 function drawChart(){
   const box=$('verlauf');if(!box)return;
   const svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
+  chartWidth=W;chartHeight=H;
   const ms=viewMs(),L=isAll()?ms.length:Math.min(Math.max(lenOf(cur()),ms.length),Math.max(6,ms.length+2)),st=stats(ms);
   const cum=P.map(()=>[0]);ms.forEach(m=>{const r=res(m),w=wOf(m);P.forEach((_,i)=>{const d=(m.a.includes(i)?r.ga-r.gb:r.gb-r.ga)*w;cum[i].push(cum[i][cum[i].length-1]+d)})});
   const all=cum.flat(),lo0=Math.min(0,...all),hi0=Math.max(0,...all),rg=Math.max(4,hi0-lo0),step=[1,2,5,10,20,50].find(x=>rg/x<=5)||100;
@@ -1531,7 +1546,7 @@ let _tc=null;
 function titleChance(s){
   if(!newFmt(s)||s!==S.cfg.season||seasonDone(s))return null;
   const ms=seasonMatches(s);if(!ms.length)return null;
-  const key=s+'|'+S.matches.length+'|'+S.matches[S.matches.length-1].at+'|'+S.dur;if(_tc&&_tc.key===key)return _tc.p;
+  const key=dayInfo();if(_tc&&_tc.key===key&&_tc.dur===S.dur)return _tc.p;
   const slots=[];(dayInfo().days[s]||[]).forEach(d=>{if(!d.fin&&d.pair>=0)for(let k=d.cnt+1;k<=d.size;k++)slots.push([d.pair,k>1?2:d.size>=3?1:2])});
   seasonPlan(s).forEach(o=>{if(o.state==='plan')[1,2,2].forEach(w=>slots.push([o.pair,w]))});
   if(!slots.length)return null;
@@ -1540,11 +1555,13 @@ function titleChance(s){
   const N=5000,win=[0,0,0,0];
   // Die Elo ist nach wenigen Matches nur eine Schätzung: jeder Durchgang verschiebt sie zufällig (Standardabweichung 80).
   for(let n=0;n<N;n++){const v=base.map(b=>b.slice()),Rn=R.map(r=>r+80*Math.sqrt(-2*Math.log(rnd()||1e-9))*Math.cos(2*Math.PI*rnd()));
-    for(const [q,w] of slots){const [a,b]=PAIRS[q],e=1/(1+Math.pow(10,(teamR(Rn,b)-teamR(Rn,a))/400));let ga=0,gb=0;while(ga<6&&gb<6)rnd()<e?ga++:gb++;
+    // Die Elo bleibt innerhalb eines Durchgangs gleich, auch bei mehreren Matches desselben Duos.
+    const odds=PAIRS.map(([a,b])=>1/(1+Math.pow(10,(teamR(Rn,b)-teamR(Rn,a))/400)));
+    for(const [q,w] of slots){const [a,b]=PAIRS[q],e=odds[q];let ga=0,gb=0;while(ga<6&&gb<6)rnd()<e?ga++:gb++;
       a.forEach(i=>{v[i][0]+=(ga-gb)*w;v[i][1]+=ga*w;if(ga>gb)v[i][2]++});b.forEach(i=>{v[i][0]+=(gb-ga)*w;v[i][1]+=gb*w;if(gb>ga)v[i][2]++})}
     const top=[0,1,2,3].sort((i,j)=>v[j][0]-v[i][0]||v[j][1]-v[i][1]||v[j][2]-v[i][2]),f=top.filter(i=>v[i].every((y,k)=>y===v[top[0]][k]));
     f.forEach(i=>win[i]+=1/f.length)}
-  _tc={key,p:win.map(c=>c/N)};return _tc.p}
+  _tc={key,dur:S.dur,p:win.map(c=>c/N)};return _tc.p}
 const tcPct=x=>x>=.995&&x<1?'über 99 %':x>0&&x<.005?'unter 1 %':Math.round(x*100)+' %';
 function titleHtml(){if(isAll())return '';const p=titleChance(cur());if(!p)return '';
   const o=[0,1,2,3].sort((i,j)=>p[j]-p[i]||i-j);
@@ -2023,7 +2040,7 @@ function check(){
   if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
   return{ok:true,msg:tn(r.winA?p[0]:p[1])+' gewinnen '+E.sets.map(s=>s.join(':')).join(', ')};
 }
-function closeSheet(){$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.()}
+function closeSheet(){$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
 async function save(){
   if(!S.canWrite||!E||!check().ok)return;
   const p=SP(E.pair,E.season),btn=$('save');btn.disabled=true;btn.textContent='Speichert …';
@@ -2097,10 +2114,29 @@ function openCfg(){
   };
   $('close').onclick=closeSheet;$('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
 }
-function openRestore(){
+// Die Wiederherstellung wird nur im Eigentümermenü benötigt.
+let restoreLoad;
+function loadRestore(){
+  if(window.PadelRestore)return Promise.resolve();
+  if(!restoreLoad)restoreLoad=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src='restore.js?v=4';
+    script.onload=()=>window.PadelRestore?resolve():reject();
+    script.onerror=reject;
+    document.head.appendChild(script);
+  }).catch(error=>{restoreLoad=null;throw error});
+  return restoreLoad;
+}
+async function openRestore(){
   if(!S.canWrite||!art||saving)return;
   if(pendOpen().length){toast('Bitte zuerst die vorgemerkten Ergebnisse prüfen.');return}
-  if(!window.PadelRestore){toast('Wiederherstellung nicht geladen. Bitte neu laden.');return}
+  const button=$('restore');
+  if(!button||button.disabled)return;
+  button.disabled=true;button.textContent='Wird geladen …';
+  try{await loadRestore()}
+  catch(e){if(button.isConnected)toast('Wiederherstellung nicht geladen. Bitte erneut versuchen.');return}
+  finally{button.disabled=false;button.textContent='Wiederherstellen'}
+  if(!button.isConnected||!S.canWrite||!art||saving||pendOpen().length)return;
   window.PadelRestore.open({layer:$('layer'),api:art,players:P,setErr,back:openCfg,close:closeSheet,
     async commit(state){
       if(!S.canWrite||saving||pendOpen().length)return 'Bitte neu laden und den Datenstand prüfen.';
@@ -2149,8 +2185,16 @@ document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.d
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderPanel();const pn=$('panel');pn.classList.remove('sw');void pn.offsetWidth;pn.classList.add('sw')});
 $('openAdd').onclick=openAdd;$('openAdd2').onclick=openAdd;$('openCfg').onclick=openCfg;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('layer').innerHTML)closeSheet()});
-addEventListener('load',()=>setTimeout(load3D,250));if(document.readyState==='complete')setTimeout(load3D,250);
-const ro=new ResizeObserver(()=>{drawCourt();drawChart();$('fab').style.display=S.canWrite&&cur()===S.cfg.season&&innerWidth<860?'flex':'none'});ro.observe($('court'));ro.observe($('panel'));
+const prepare3D=()=>setTimeout(prepareCourt,250);
+if(document.readyState==='complete')prepare3D();else addEventListener('load',prepare3D,{once:true});
+document.addEventListener('visibilitychange',load3D);
+const ro=new ResizeObserver(()=>{
+  const court=$('court'),chart=$('verlauf');
+  if(court.clientWidth!==courtWidth||court.clientHeight!==courtHeight)drawCourt();
+  if(chart&&(chart.clientWidth!==chartWidth||chart.clientHeight!==chartHeight))drawChart();
+  $('fab').style.display=S.canWrite&&cur()===S.cfg.season&&innerWidth<860?'flex':'none';
+});
+ro.observe($('court'));ro.observe($('panel'));
 function loadSeason(text){
   const d=JSON.parse(text),cfg={season:int(d.cfg?.season,1),length:int(d.cfg?.length,18)};
   if(d.cfg?.fmt)cfg.fmt=int(d.cfg.fmt,2);
@@ -2177,10 +2221,8 @@ render();
   }catch(e){art=null}
   S.canWrite=!!art;
   try{const f=JSON.parse(sessionStorage.getItem('padel-flash')||'null');sessionStorage.removeItem('padel-flash');if(f&&S.canWrite){if(f.side!==null)ballFrom=f.side;firstCourt=false;setTimeout(()=>toast(f.msg,f.undo&&f.undo.id?undoSave(f.undo):null,!!f.next),300);if(f.recap)setTimeout(()=>{if(!$('layer').innerHTML)openCine(f.recap.s,f.recap.d)},f.side!==null?3600:900)}}catch(e){}
-  render();
+  if(S.canWrite)render();
   try{dlNs=await window.claude.use('downloads')}catch(e){dlNs=null}
 })();
 }
 </script>
-<script src="restore.js?v=4"></script>
-<script src="gh-loader.js?v=sync-03"></script>

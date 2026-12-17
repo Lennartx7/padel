@@ -489,3 +489,59 @@ test('Automatischer Fehlschlag nach manuellem Erfolg ersetzt die kurzzeitige Bes
   assert.equal(s.element('refreshLabel').textContent, 'Aktualisieren');
   assert.match(s.element('syncIssue').textContent, /fehlgeschlagen/);
 });
+
+for (const owner of [false, true]) {
+  test('Beim erneuten Start sofort lesen, Schreibzugriff erst nach frischem Abgleich, Eigentümer ' + owner, async () => {
+    const session = new Map();
+    const previous = await phone({ session, owner });
+    let finish;
+    const delay = new Promise(resolve => { finish = resolve; });
+    const s = await phone({ session, owner, delay, data: updated, sha: B });
+    assert.equal(s.ui().S.matches.length, 1);
+    assert.equal(s.element('syncTime').dateTime, previous.element('syncTime').dateTime);
+    assert.equal(s.element('refreshResults').disabled, true);
+    assert.equal(s.ui().S.canWrite, false);
+    s.element('openAdd2').onclick();
+    assert.equal(s.ui().editing(), false);
+    finish(); await tick();
+    assert.equal(s.ui().S.matches.length, 2);
+    assert.equal(s.ui().S.canWrite, owner);
+    assert.equal(s.element('refreshResults').disabled, false);
+    assert.equal(s.reads, 1);
+    assert.equal(s.writes, 0);
+    if (owner) assert.deepEqual(JSON.parse((await s.handle()).currentSnapshot()), updated);
+  });
+
+  test('Detailfenster während des schnellen Starts bewahren, Eigentümer ' + owner, async () => {
+    const session = new Map();
+    await phone({ session, owner });
+    let finish;
+    const delay = new Promise(resolve => { finish = resolve; });
+    const s = await phone({ session, owner, delay, data: updated, sha: B });
+    s.element('layer').innerHTML = 'Details';
+    finish(); await tick();
+    assert.equal(s.ui().S.matches.length, 1);
+    assert.equal(s.ui().S.canWrite, false);
+    assert.equal(s.element('layer').innerHTML, 'Details');
+    assert.equal(s.reloads, 0);
+    s.ui().closeSheet();
+    await tick();
+    if (owner) assert.equal(s.reloads, 1);
+    else assert.equal(s.ui().S.matches.length, 2);
+    assert.equal(s.writes, 0);
+  });
+}
+
+test('Nach dem Speichern keine veraltete Vorschau oder vorzeitiges Rückgängig', async () => {
+  const session = new Map();
+  await phone({ session, owner: true });
+  session.set('padel-saved-sha', B);
+  let finish;
+  const delay = new Promise(resolve => { finish = resolve; });
+  const s = await phone({ session, owner: true, delay, data: updated, sha: B });
+  assert.equal(s.ui(), undefined);
+  finish(); await tick();
+  assert.equal(s.ui().S.matches.length, 2);
+  assert.equal(s.ui().S.canWrite, true);
+  assert.equal(s.writes, 0);
+});

@@ -171,12 +171,14 @@
     }
   };
 
-  let applyResults;
+  let applyResults, initialRead;
   window.claude = {
     onResults(fn) { applyResults = fn },
     resumeSync() { if (deferred) check() },
     use: async n => {
       if (n === 'artifact') {
+        // Eine frühe Lesekopie darf nie Rechte oder die Version zum Speichern liefern.
+        await initialRead;
         verified = !!base && await canPush();
         return verified ? art : null;
       }
@@ -279,7 +281,7 @@
     nextVersionCheck = Date.now() + 300000;
     try {
       const html = await timedRead(async signal => {
-        const r = await fetch('./', { signal, cache: 'reload' });
+        const r = await fetch('./', { signal, cache: 'no-cache' });
         return r.ok ? r.text() : null;
       });
       if (!html) return;
@@ -368,11 +370,20 @@
     setTimeout(check, 5000);
   }
 
-  (async () => {
-    const owner = !!token;
-    restoreCopy();
+  function launch() {
+    const s = document.createElement('script');
+    s.textContent = $('app').textContent;
+    document.body.appendChild(s);
+  }
+
+  async function loadInitial(owner, preview) {
     try {
       const loaded = await timedRead(signal => readData(signal, true));
+      if (preview && loaded.text !== dataTxt) {
+        // Auch beim Start keine geöffnete Detailansicht unter dem Nutzer austauschen.
+        if (blocked()) { deferred = true; return }
+        applyResults(loaded.text);
+      }
       dataTxt = loaded.text;
       if (loaded.sha) base = loaded;
       if (owner && !base) {
@@ -381,14 +392,12 @@
       } else confirmed();
     } catch (e) { failed = true }
     if (dataTxt) $('data').textContent = dataTxt.replace(/</g, '\\u003c');
-    if (refresh) refresh.onclick = () => check(true);
-    showSync();
     try {
       const version = sessionStorage.getItem('padel-saved-sha');
       sessionStorage.removeItem('padel-saved-sha');
       if (!base || version !== base.sha) sessionStorage.removeItem('padel-flash');
     } catch (e) {}
-    if (owner && !base) {
+    if (owner && !base && !deferred) {
       const warning = document.createElement('div');
       warning.className = 'banner';
       warning.setAttribute('role', 'alert');
@@ -397,10 +406,27 @@
         : 'Ergebnisse möglicherweise veraltet. Speichern bleibt bis zum nächsten erfolgreichen Abgleich gesperrt.';
       $('banner')?.before(warning);
     }
-    const s = document.createElement('script');
-    s.textContent = $('app').textContent;
-    document.body.appendChild(s);
+  }
+
+  (async () => {
+    restoreCopy();
+    // Nach dem Speichern erst den bestätigten Stand für Rückgängig und Rückblick laden.
+    let preview = !!dataTxt;
+    try { if (sessionStorage.getItem('padel-saved-sha')) preview = false } catch (e) {}
+    initialRead = loadInitial(!!token, preview);
+    if (preview) {
+      checking = true;
+      $('data').textContent = dataTxt.replace(/</g, '\\u003c');
+      showSync();
+      launch();
+    }
+    await initialRead;
+    checking = false;
+    if (refresh) refresh.onclick = () => check(true);
+    showSync();
+    if (!preview) launch();
     footer();
     startSync();
+    if (deferred && !blocked()) check();
   })();
 })();

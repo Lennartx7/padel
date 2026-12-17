@@ -279,3 +279,20 @@ test('Alle gespeicherten Saisons – Spieltage, Bilanzen, Siege und Elo unabhän
     }
   }
 });
+
+test('Spieltage nur für die unveränderte Matchliste, Konfiguration und den aktuellen Tag wiederverwenden', () => {
+  const app = start(data(games.slice(0, 2)));
+  const cached = app.dayInfo();
+  assert.equal(app.dayInfo(), cached);
+  assert.deepEqual(weights(app), [1, 2]);
+  app.S.matches = app.S.matches.map(m => ({ ...m, n: 2 }));
+  assert.notEqual(app.dayInfo(), cached);
+  assert.deepEqual(weights(app), [2, 2]);
+  app.S.matches = app.S.matches.map(m => ({ ...m, n: 3 }));
+  app.S.cfg = { ...app.S.cfg, ended: today };
+  assert.deepEqual(weights(app), [2, 2]);
+  app.S.cfg = { ...config };
+  assert.deepEqual(weights(app), [1, 2]);
+  app.setDay('2026-12-18');
+  assert.deepEqual(weights(app), [2, 2]);
+});

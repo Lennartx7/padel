@@ -54,6 +54,7 @@ module.exports = async function measure(browser) {
         await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
         const result = await page.evaluate(() => ({
           ...window.bootStats,
+          end: performance.getEntriesByType('resource').find(r => r.name.includes('/data.json?'))?.responseEnd,
           restore: performance.getEntriesByType('resource').filter(r => r.name.includes('/restore.js')).length,
           data: performance.getEntriesByType('resource').filter(r => r.name.includes('/data.json?')).length
         }));
@@ -66,6 +67,12 @@ module.exports = async function measure(browser) {
     for (const [mode, list] of Object.entries(samples)) {
       console.log('Startmessung', mode, 'Median (ms)', median(list.map(s => s.table)), JSON.stringify(list));
     }
+    for (const sample of [...samples.cold, ...samples.warm]) {
+      assert.equal(sample.rows, 1, 'Gasttabelle nur einmal aufbauen');
+      assert.equal(sample.courts, 1, '2D-Platz nur einmal aufbauen');
+      assert.equal(sample.restore, 0, 'Kein Wiederherstellungsskript für Gäste');
+    }
+    assert.ok(samples.warm.every(s => s.table < s.end), 'Lesekopie vor Abschluss der Netzabfrage sichtbar');
     assert.deepEqual(errors, []);
   } finally { await page.close(); }
 };
