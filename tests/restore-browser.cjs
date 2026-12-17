@@ -50,7 +50,25 @@ async function checkEntries(page, count, writes) {
     assert.equal(await at('.history-score .tag').innerText(), '×' + w);
     assert.equal(await at('.history-score .msets').innerText(), '4:6');
   }
-  assert.equal(await page.locator('button.pslot').count(), 0, 'Vorschau des nächsten Spieltags');
+  // Nach dem letzten Match darf die Vorschau den Spieltag weder verlängern noch umwerten.
+  await at('#tab-start').tap();
+  const today = '#mdTabs [data-md="2026-12-17"]';
+  const factors = () => page.locator('#plan .day-score .tag').allTextContents();
+  const finished = count === 2 ? ['×2', '×2'] : ['×1', '×2', '×2'];
+  assert.equal(await at(today).getAttribute('aria-selected'), 'true');
+  assert.deepEqual(await factors(), finished);
+  await at(today).press('ArrowRight');
+  for (const size of [2, 3]) {
+    await at('#plan [data-d="' + size + '"]').press('Enter');
+    assert.equal(await page.locator('.pslot').count(), size);
+    assert.equal(await page.locator('button.pslot').count(), 0);
+    assert.equal(await at('.pslot b').innerText(), 'Match ' + (3 + count));
+    assert.equal(await at('.pslot small').innerText(), size === 2 ? 'zählt doppelt' : 'zählt einfach');
+  }
+  await at('#mdTabs [data-md=next]').press('ArrowLeft');
+  assert.deepEqual(await factors(), finished);
+  assert.equal(writes.length, count);
+  await at('#tab-matches').tap();
   await at('.mrow .go').tap();
   assert.equal(await at('#sh').innerText(), 'Ergebnis ändern');
   await at('.chips [data-side="0"][data-v="6"]').tap();

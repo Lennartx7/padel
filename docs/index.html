@@ -802,6 +802,43 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
 .pslot b,.mteams .win{font-weight:600}
 #plan .seg-ctl button{padding-inline:10px}
 #plan .plan-head{gap:6px}
+/* Erst die Matches, dann der Platz und die Auswertungen. */
+#matchday{display:grid;grid-template-columns:minmax(0,1fr);align-content:start}
+#plan{display:contents}
+#mdTabs,#plan .plan-head,#plan ol{order:-2}
+#plan ol{margin-bottom:14px}
+#plan .plan-head{margin-bottom:8px;font-size:15px;color:var(--k900)}
+#plan .plan-head strong{font-weight:600}
+#matchday.played .court-head{order:-2}
+#matchday .court-head{gap:4px 10px;align-items:center}
+#matchday .share-row{margin-top:12px}
+#matchday .share-row .btn{flex:auto;justify-content:center}
+#plan .duo{display:flex;align-items:center;gap:4px;font-size:16px;font-weight:600}
+.duo .bdg.sm{margin:0 2px 0 0}
+.duo .bdg.sm+.bdg.sm{margin-left:-7px}
+#plan .duo+.duo{margin-top:4px}
+#plan .pslot{padding:9px 8px}
+#plan button.pslot.next{background:var(--k600);color:white}
+#plan button.pslot.next :is(small,.go2){color:inherit}
+#plan .pslot:only-child{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:48px}
+.pslot:only-child .go2{margin:0 0 0 auto}
+#plan .prow[data-show]{grid-template-columns:38px minmax(0,1fr) auto;gap:8px}
+#plan .prow .no{display:grid;justify-items:center;gap:2px;line-height:1.1;font-weight:600}
+#plan .prow .no small{font-size:12px;color:var(--muted)}
+#plan .prow .tag{font-size:12px;padding:2px 5px}
+#plan .prow .nw{white-space:normal}
+#plan .prow .m2 .tag{justify-self:start}
+#plan .day-score{display:grid;justify-items:end;gap:2px;line-height:1.1}
+#plan .sc{white-space:normal;max-width:5ch;text-align:right}
+#plan .odds{margin:8px 0 4px}
+#plan .h2h{display:block;margin-bottom:10px}
+@media(max-width:374px){
+  #plan .pcard2{padding:8px;gap:8px}
+  #plan .pslots{gap:5px}
+  #plan .pslot{padding:8px 5px}
+  #plan .prow[data-show]{gap:4px;padding-inline:5px}
+}
+
 
 /* Spieler, Duell, Teams und Saisonarchiv */
 .profile-links button{border-radius:var(--radius);font-weight:600}
@@ -897,19 +934,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   #ladder .scrubinfo{margin:0 4px 4px;line-height:1.3;min-height:24px}
   #ladder .scrubinfo.on{font-weight:600}
 
-  /* Gespielte Matches zuerst, danach der Platz mit dem ausgewählten Ergebnis. */
-  #matchday.played{display:grid;grid-template-columns:minmax(0,1fr)}
-  .played :is(.md-tabs,.court-head){order:-2}
-  .played #plan{display:contents}
-  .played #plan .plan-head{display:none}
-  .played #plan ol{order:-1;margin-bottom:12px}
-  .played #plan .share-row{margin-top:12px}
-  #matchday #court{height:clamp(232px,35svh,320px)}
-  #plan .prow[data-show]{grid-template-columns:16px minmax(0,1fr) auto;gap:4px;padding:8px;line-height:1.3;font-size:15px}
-  #plan .prow .sc{white-space:normal;max-width:5ch;text-align:right}
-  #plan .prow .nw{white-space:normal}
-  #plan .prow .vs{display:none}
-  #plan .prow .tag{font-size:11px;padding:1px 4px}
+  #plan .prow[data-show]{font-size:15px;line-height:1.3;padding:8px}
+  #matchday #court{height:clamp(232px,31svh,300px)}
   #matchday .md-tabs{margin-inline:0;padding-inline:0;scroll-padding:0}
   #matchday .md-tabs button{min-width:calc((100% - 12px)/3);padding-inline:7px;align-content:center}
 }
@@ -1041,7 +1067,7 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
   <section id="panel" role="tabpanel" hidden style="padding-bottom:40px"></section>
 </div>
 
-<div class="fab" id="fab"><button class="btn pri" id="openAdd2"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Ergebnis eintragen</button></div>
+<div class="fab" id="fab"><button class="btn pri" id="openAdd2"><svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span id="addLabel">Ergebnis eintragen</span></button></div>
 <div id="layer"></div>
 
 <script type="application/json" id="data">{"cfg":{"season":2,"length":27,"fmt":2,"days":9,"start":1},"matches":[{"id":"s1-2026-04-12-1","season":1,"date":"2026-04-12","at":1776020400000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[3,6]],"fun":false},{"id":"s1-2026-04-12-2","season":1,"date":"2026-04-12","at":1776022200000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[5,6]],"fun":false},{"id":"s1-2026-04-12-3","season":1,"date":"2026-04-12","at":1776024000000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[1,6]],"fun":false},{"id":"s1-2026-04-19-1","season":1,"date":"2026-04-19","at":1776625200000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[4,6]],"fun":false},{"id":"s1-2026-04-19-2","season":1,"date":"2026-04-19","at":1776627000000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[3,6]],"fun":false},{"id":"s1-2026-04-19-3","season":1,"date":"2026-04-19","at":1776628800000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[4,6]],"fun":false},{"id":"s1-2026-04-24-1","season":1,"date":"2026-04-24","at":1777057200000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[5,6]],"fun":false},{"id":"s1-2026-04-24-2","season":1,"date":"2026-04-24","at":1777059000000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[6,4]],"fun":false},{"id":"s1-2026-04-24-3","season":1,"date":"2026-04-24","at":1777060800000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[6,5]],"fun":false},{"id":"s1-2026-04-30-1","season":1,"date":"2026-04-30","at":1777575600000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[6,2]],"fun":false},{"id":"s1-2026-04-30-2","season":1,"date":"2026-04-30","at":1777577400000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[5,6]],"fun":false},{"id":"s1-2026-04-30-3","season":1,"date":"2026-04-30","at":1777579200000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[0,6]],"fun":false},{"id":"s1-2026-05-04-1","season":1,"date":"2026-05-04","at":1777921200000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[1,6]],"fun":false},{"id":"s1-2026-05-04-2","season":1,"date":"2026-05-04","at":1777923000000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[3,6]],"fun":false},{"id":"s1-2026-05-04-3","season":1,"date":"2026-05-04","at":1777924800000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[2,6]],"fun":false},{"id":"s1-2026-06-19-1","season":1,"date":"2026-06-19","at":1781895600000,"a":["JB","Elia"],"b":["Steven","Lennart"],"sets":[[3,6]],"fun":false},{"id":"s1-2026-06-19-2","season":1,"date":"2026-06-19","at":1781897400000,"a":["JB","Steven"],"b":["Elia","Lennart"],"sets":[[5,6]],"fun":false},{"id":"s1-2026-06-19-3","season":1,"date":"2026-06-19","at":1781899200000,"a":["JB","Lennart"],"b":["Elia","Steven"],"sets":[[2,6]],"fun":false},{"id":"m1796404619850","season":2,"date":"2026-12-04","at":1796404619850,"a":["Lennart","Steven"],"b":["Elia","JB"],"sets":[[6,4]],"fun":false,"pre":true},{"id":"m1796407585338","season":2,"date":"2026-12-04","at":1796407585338,"a":["Lennart","Elia"],"b":["Steven","JB"],"sets":[[6,7]],"fun":false,"pre":true},{"id":"m1796408528917","season":2,"date":"2026-12-04","at":1796408528917,"a":["Lennart","JB"],"b":["Steven","Elia"],"sets":[[0,6]],"fun":false,"pre":true},{"id":"m1796555272002","season":2,"date":"2026-12-06","at":1796555272002,"a":["Elia","Lennart"],"b":["JB","Steven"],"sets":[[5,6]],"fun":false,"n":3},{"id":"m1796555278558","season":2,"date":"2026-12-06","at":1796555278558,"a":["Elia","Lennart"],"b":["JB","Steven"],"sets":[[6,4]],"fun":false,"n":3},{"id":"m1796556393395","season":2,"date":"2026-12-06","at":1796556393395,"a":["Elia","Lennart"],"b":["JB","Steven"],"sets":[[1,6]],"fun":false,"n":3},{"id":"m1796670427084","season":2,"date":"2026-12-07","at":1796670427084,"a":["Elia","Steven"],"b":["JB","Lennart"],"sets":[[6,2]],"fun":false,"n":3},{"id":"m1796670470075","season":2,"date":"2026-12-07","at":1796670470075,"a":["Elia","Steven"],"b":["JB","Lennart"],"sets":[[6,1]],"fun":false,"n":3},{"id":"m1796670477051","season":2,"date":"2026-12-07","at":1796670477051,"a":["Elia","Steven"],"b":["JB","Lennart"],"sets":[[6,1]],"fun":false,"n":3}]}</script>
@@ -1158,7 +1184,7 @@ const hasW=ms=>ms.some(m=>wOf(m)>1),gwL=ms=>hasW(ms)?'gewertete Games':'Games';
 const fullTie=(a,b)=>a.gd===b.gd&&a.gw===b.gw&&a.w===b.w;
 const shRank=pl=>pl.map((p,k)=>{let j=k;while(j>0&&fullTie(pl[j-1],p))j--;return j+1});
 const weight=(season,pos,size)=>!newFmt(season)||pos===1&&size>=3?1:2;
-const planW=pos=>weight(S.cfg.season,pos,S.dur);
+const planW=pos=>weight(S.cfg.season,pos,S.planSize);
 const weightText=w=>w===2?'zählt doppelt':'zählt einfach';
 const X2='<span class="tag x2" title="zählt doppelt">x2</span>';
 const PCOLS=['#FFFFFF','#DDF23A','#7FD3F0'];
@@ -1631,9 +1657,15 @@ function mdays(s){return (dayInfo().days[s]||[]).map(d=>d.date)}
 const dtab=d=>{const [y,m,x]=d.split('-').map(Number);return new Date(y,m-1,x).toLocaleDateString('de-DE',{day:'numeric',month:'short'})};
 const ICON_SHARE='<svg class="icon" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>';
 const PEN='<svg class="icon" viewBox="0 0 24 24"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
-function dayRows(list){return list.map(m=>{const r=res(m),V=mv(m),l=V.b,sc=V.sets.map(x=>x.join(':')).join('  ');
-  const inner=`<span class="no" aria-label="gespielt"><svg class="icon" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span><span class="m2"><b class="nw"${V.fWin?'':' style="font-weight:400"'}>${esc(tnO(V.f))}</b><span><span class="vs">gegen</span> <span class="nw"${V.fWin?'':' style="font-weight:700"'}>${esc(tn(l))}</span>${m.fun?' <span class="tag grey">zählt nicht</span>':(wOf(m)===2?' '+X2:'')+(upset(m)?' '+UPSET:'')}</span></span><span class="sc num">${esc(sc)}</span>`;
-  const on=S.courtId===m.id;return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(tnO(V.f))} gegen ${esc(tn(l))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="Ergebnis ${esc(sc)} ändern">${PEN}</button>`:''}</li>`})}
+function dayRows(list){return list.map(m=>{
+  const V=mv(m),sc=V.sets.map(x=>x.join(':')).join('  '),info=dayInfo().map.get(m.id);
+  const number=info?'Match '+info.no+', '+weightText(info.w):'Spaßmatch';
+  const inner=`<span class="no num">${info?'<small>Match</small>'+info.no:'–'}</span>
+    <span class="m2"><span class="nw"${V.fWin?' style="font-weight:600"':''}>${esc(tnO(V.f))}</span><span class="nw"${V.fWin?'':' style="font-weight:600"'}>${esc(tn(V.b))}</span>${info&&upset(m)?UPSET:''}</span>
+    <span class="day-score"><span class="sc num">${esc(sc)}</span><span>${info?'<span class="tag'+(info.w===2?' x2':'')+'">×'+info.w+'</span>':'<span class="tag grey">zählt nicht</span>'}</span></span>`;
+  const on=S.courtId===m.id;
+  return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${number}, ${esc(tnO(V.f))} gegen ${esc(tn(V.b))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="${number}, Ergebnis ${esc(sc)} ändern">${PEN}</button>`:''}</li>`
+})}
 // Platz und Ergebniszeilen verwenden dieselbe Teamreihenfolge, auch im Archiv.
 function courtResult(match){
   if(!match)return null;
@@ -1644,60 +1676,59 @@ function renderPlan(ms,done){
   S.planArgs=[ms,done];
   const s=cur(),live=s===S.cfg.season,t=today(),days=mdays(s);
   const todayAll=live&&!done?ms.filter(m=>m.date===t):[];
-  if(todayAll[0]&&todayAll[0].n)S.dur=todayAll[0].n;
-  const playing=todayAll.length>0&&todayAll.length<S.dur&&S.cfg.ended!==t;
+  const current=todayAll.length?dayInfo().days[s].find(d=>d.date===t):null;
+  const playing=!!current&&!current.fin;
+  S.planSize=playing?current.size:S.dur;
   // Nach dem letzten Match ist der nächste Spieltag nur eine Vorschau.
-  const canEnter=S.canWrite&&(playing||!todayAll.length);
+  const canEnter=S.canWrite&&(playing||!current);
+  if(S.canWrite)$('addLabel').textContent=current?.fin?'Weiteres Ergebnis für heute':'Ergebnis eintragen';
   const todayMs=playing?todayAll:[];
-  const sug=live&&!done?(playing?suggest(ms,S.dur-todayMs.length):suggest(ms,S.dur,null)):[];
-  S.planSug=playing?[]:sug;S.next=!canEnter&&todayAll.length?pairOf(todayAll[0]):sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
+  const sug=live&&!done?(playing?suggest(ms,S.planSize-todayMs.length):suggest(ms,S.dur,null)):[];
+  S.planSug=playing?[]:sug;S.next=todayAll.length&&!playing?pairOf(todayAll[0]):sug.length?sug[0]:(suggest(seasonMatches(S.cfg.season),1)[0]??0);
   // Tabs: ein Tab pro Matchday, dazu der nächste geplante
   const tabs=days.map((d,i)=>({key:d,n:i+1,sub:d===t?'heute':dtab(d)}));
-  if(live&&!done&&!playing&&sug.length)tabs.push({key:'next',n:days.length+1,sub:'als Nächstes'});
-  const open=playing?t:(tabs.some(x=>x.key==='next')?'next':days[days.length-1]);
+  if(live&&!done&&!playing&&sug.length)tabs.push({key:'next',n:days.length+1,sub:'Vorschau'});
+  const open=todayAll.length?t:(tabs.some(x=>x.key==='next')?'next':days[days.length-1]);
   const sel=tabs.some(x=>x.key===S.md)?S.md:open;
   const tb=$('mdTabs');
   tb.hidden=!tabs.length;
   // Vorgeschlagene und gespielte Tage führen in denselben Spieltagsbereich.
   const link=(key,label,hint)=>`<button data-jump="${esc(key)}">${label}<small>${esc(hint)}</small><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`;
   const last=days.at(-1),next=tabs.some(x=>x.key==='next');
-  $('dayLinks').innerHTML=(last?link(last,playing?'Heute':'Letzter Spieltag',(isAll()?'Saison '+s+' · ':'')+dtab(last)):'')+
+  $('dayLinks').innerHTML=(last?link(last,last===t?'Heute':'Letzter Spieltag',(isAll()?'Saison '+s+' · ':'')+dtab(last)):'')+
     (next?link('next','Nächster Spieltag',(isAll()?'Saison '+s+' · Tag ':'Matchday ')+(days.length+1)):'');
   tb.innerHTML=tabs.map(x=>`<button role="tab" data-md="${x.key}" aria-selected="${x.key===sel}"${x.key==='next'?' class="plan-t"':''}><b>Matchday ${x.n}</b><small>${x.sub}</small></button>`).join('');
   let html='',shareDay=null,planOk=false;
   const isOpen=sel==='next'||(playing&&sel===t);
   $('matchday').classList.toggle('played',!!sel&&!isOpen);
   if(!isOpen&&sel){
-    const list=S.matches.filter(m=>m.season===s&&!m.pre&&m.date===sel),last=list[list.length-1],n=days.indexOf(sel)+1;
-    $('courtTitle').textContent=done&&sel===days[days.length-1]?'Letztes Match':'Matchday '+n;
-    $('courtSub').textContent=fmtDay(sel);
+    const list=S.matches.filter(m=>m.season===s&&!m.pre&&m.date===sel),last=list[list.length-1];
+    $('courtSub').textContent=sel===t?'Heute · abgeschlossen':fmtDay(sel);
     const pk=list.find(m=>m.id===S.selM)||last;S.courtId=pk&&pk.id;
-    if(pk&&pk!==last)$('courtTitle').textContent='Match '+(list.indexOf(pk)+1)+' von '+list.length;
+    $('courtTitle').textContent='Matchday '+(days.indexOf(sel)+1);
     S.courtMatch=courtResult(pk);
-    html=`<div class="plan-head"><span class="sub" style="margin:0">${list.length===1?'1 Match':list.length+' Matches'} am ${esc(dshort(sel))}</span></div><ol>${dayRows(list).join('')}</ol>`;
+    html=`<ol>${dayRows(list).join('')}</ol>`;
     if(done)html+=!live?`<p class="note">Saison ${s} ist abgeschlossen, mit ${ms.length} Matches.${S.canWrite?' Die laufende Saison wählst du oben.':''}</p>`:S.canWrite?'<p class="note">Die Saison ist vorbei. Das nächste Ergebnis startet automatisch die nächste Saison.</p>':'<p class="note">Die Saison ist vorbei.</p>';
-    else if(live&&sel===t&&S.canWrite&&S.cfg.ended===t)html+='<div class="share-row"><button class="btn sec" id="reopenDay">Matchday fortsetzen</button></div>';
+    else if(live&&sel===t&&S.canWrite&&S.cfg.ended===t)html+='<div class="share-row"><button class="btn sec" id="reopenDay">Spieltag fortsetzen</button></div>';
+    else if(sel===t&&S.canWrite&&current.cnt===2&&todayAll[0]?.n===2)html+='<div class="share-row"><button class="btn sec" id="extendDay">Heute auf 90 Min. verlängern</button></div>';
     if(list.some(m=>!m.fun))html+='<div class="share-row"><button class="btn pri" id="cineBtn"><svg class="icon" viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>Zusammenfassung abspielen</button></div>';
     shareDay=sel;
   }else if(sel){
-    const n=playing?days.indexOf(t)+1:days.length+1,ER=eloRun().R;
-    if(sug.length){
-      $('courtTitle').textContent='Als Nächstes';$('courtSub').textContent='Match '+(ms.length+1)+' von '+lenOf(s);
-      const [a,b]=planSides(sug[0],ER);
-      S.courtMatch={a,b};S.courtId=null;
-      const pk=todayMs.find(m=>m.id===S.selM);if(pk){S.courtId=pk.id;$('courtTitle').textContent='Match '+(todayMs.indexOf(pk)+1)+' von heute';$('courtSub').textContent='Heute';S.courtMatch=courtResult(pk)}
-    }else{
-      const lm=todayMs[todayMs.length-1];
-      $('courtTitle').textContent='Letztes Match';$('courtSub').textContent='Heute';
-      const pk=todayMs.find(m=>m.id===S.selM)||lm;S.courtId=pk&&pk.id;
-      S.courtMatch=courtResult(pk);
-    }
-    const vs=(a,b)=>esc(tn(a))+' <span class="vs">gegen</span> '+esc(tn(b));
+    const n=days.length+1,ER=eloRun().R;
+    const pk=todayMs.find(m=>m.id===S.selM)||(!sug.length&&todayMs.at(-1));
+    const [a,b]=sug.length?planSides(sug[0],ER):[];
+    S.courtId=pk?.id;
+    S.courtMatch=pk?courtResult(pk):{a,b};
+    $('courtTitle').textContent=pk?'Match '+dayInfo().map.get(pk.id).no:current?.fin?'Vorschau':'Als Nächstes';
+    $('courtSub').textContent=pk?'Heute':'Match '+(ms.length+1)+' · '+weightText(planW(todayMs.length+1));
     const PF=planFronts(sug,ER,todayMs.map(m=>frontOf(m)[0])),planRows=newFmt(s)&&sug.length?[pairCard(sug,ms.length,todayMs.length,ER,canEnter)]:sug.map((p,i)=>{const [fa,fb]=planSides(p,ER),inner=`<span class="no num">${ms.length+i+1}</span><span class="m2"><span class="nw">${esc(tnO(PF[i]))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span>${planW(todayMs.length+i+1)===2?' '+X2:''}</span>${oddsHtml(p)}</span>`;
       return canEnter&&i===0?`<li class="tap next"><button class="prow" data-pair="${p}" aria-label="Ergebnis für ${esc(tnO(PF[i]))} gegen ${esc(tn(fb))} eintragen">${inner}<span class="go">Eintragen</span></button></li>`:`<li class="${i===0?'next':''}">${inner}</li>`});
-    html='<div class="plan-head"><span class="sub" style="margin:0">'+(playing?'Matchday '+n+', heute':'Vorschlag für Matchday '+n)+'</span><div class="seg-ctl" role="group" aria-label="Spielzeit"><button data-d="2" aria-pressed="'+(S.dur===2)+'">60 Min</button><button data-d="3" aria-pressed="'+(S.dur===3)+'">90 Min</button></div></div><ol>'+dayRows(todayMs).join('')+planRows.join('')+'</ol>'+
-      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.dur-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
-      (playing&&S.canWrite?'<p class="note">Hört ihr heute früher auf, beendest du den Matchday hier. Danach steht oben der nächste Matchday mit der nächsten Paarung.</p><div class="share-row"><button class="btn sec" id="endDay">Matchday beenden</button></div>':'')+fairHtml(ms,sug.length);
+    const status=playing?todayMs.length+' von '+S.planSize+' gespielt':current?'Nächster Spieltag':'Spielzeit';
+    const duration=playing&&!S.canWrite?S.planSize*30+' Min.':`<div class="seg-ctl" role="group" aria-label="${playing?'Spielzeit heute':'Spielzeit für die Vorschau'}">${[2,3].map(d=>`<button data-d="${d}" aria-pressed="${S.planSize===d}">${d*30} Min</button>`).join('')}</div>`;
+    html=`<div class="plan-head"><strong>${status}</strong>${duration}</div><ol>${planRows.join('')}${dayRows(todayMs).join('')}</ol>`+
+      (newFmt(s)&&sug.length?`<details class="fair"><summary>Bisherige Duelle und Siegchance</summary>${oddsHtml(sug[0])}<span class="h2h">${esc(pairHist(sug[0],ER))}</span></details>`:'')+
+      (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.planSize-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
+      (playing&&S.canWrite?'<p class="note">Ihr hört früher auf? Für die Wertung zählen die heute gespielten Matches.</p><div class="share-row"><button class="btn sec" id="endDay">Spieltag beenden</button></div>':'')+fairHtml(ms,sug.length);
     planOk=!playing&&sug.length>0;
     if(playing)shareDay=t;
   }
@@ -1706,23 +1737,56 @@ function renderPlan(ms,done){
   $('plan').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
   if(shareDay)$('shareDay').onclick=()=>openShare(dayShare(s,shareDay));
   if(planOk)$('sharePlan').onclick=()=>openShare(planShare());
-  if($('endDay'))$('endDay').onclick=()=>setEnded(t,'Matchday beendet. Oben steht jetzt der nächste Matchday.');
+  if($('endDay'))$('endDay').onclick=()=>{
+    if(confirm(newFmt(s)&&S.planSize===3?'Spieltag beenden? Das erste Match zählt dann doppelt.':'Spieltag für heute beenden?'))setEnded(t,'Spieltag beendet.');
+  };
   if($('cineBtn'))$('cineBtn').onclick=()=>openCine(s,sel);
-  if($('reopenDay'))$('reopenDay').onclick=()=>setEnded(null,'Matchday läuft wieder.');
+  if($('reopenDay'))$('reopenDay').onclick=()=>setEnded(null,'Spieltag läuft wieder.');
   $('plan').querySelectorAll('.prow[data-pair],.pslot[data-pair]').forEach(b=>b.onclick=()=>openAdd(+b.dataset.pair));
-  $('plan').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.dur=+b.dataset.d;try{localStorage.setItem('padel-dur',S.dur)}catch(e){}
-    if(todayAll.length&&S.canWrite&&todayAll[0].n!==S.dur){const ids=new Set(todayAll.map(m=>m.id));S.matches=S.matches.map(m=>ids.has(m.id)?Object.assign({},m,{n:S.dur}):m);render();persist({cfg:S.cfg,matches:S.matches},'Spielzeit gespeichert.');return}render()});
+  // Eine Vorschau gilt nur auf diesem Gerät. Nur für einen laufenden Tag gibt es etwas zu speichern.
+  $('plan').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    const size=+b.dataset.d;
+    if(size===S.planSize||saving)return;
+    if(playing){
+      const effect=size===2?'Das erste Match zählt dann doppelt.':'Das erste Match zählt dann einfach.';
+      if(S.canWrite&&confirm('Heute auf '+size*30+' Minuten ändern? '+effect))changeDuration(size);
+      return;
+    }
+    S.dur=size;
+    try{localStorage.setItem('padel-dur',size)}catch(e){}
+    renderPlan(...S.planArgs);
+    $('plan').querySelector('[data-d][aria-pressed=true]').focus({preventScroll:true});
+    reveal($('plan').querySelector('ol'));
+  });
+  function changeDuration(size){
+    if(!S.canWrite||saving||today()!==t)return;
+    const matches=S.matches.map(m=>todayAll.includes(m)?{...m,n:size}:m);
+    persist({cfg:S.cfg,matches},'Spielzeit für heute gespeichert.');
+  }
+  if($('extendDay'))$('extendDay').onclick=()=>{
+    if(confirm('Heute ein drittes Match spielen? Das erste Match zählt dann einfach.'))changeDuration(3);
+  };
   const selectDay=(key,jump)=>{
     S.md=key;S.selM=null;renderPlan(...S.planArgs);
-    reveal($('plan').querySelector('ol')||$('plan'));
+    reveal($('plan').querySelector('ol'));
     tb.querySelector('[aria-selected=true]')?.focus({preventScroll:true});
     if(jump)$('matchday').scrollIntoView({block:'start'});
   };
-  tb.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>selectDay(b.dataset.md,false));
+  tb.querySelectorAll('[data-md]').forEach(b=>{
+    b.tabIndex=b.dataset.md===sel?0:-1;
+    b.onclick=()=>selectDay(b.dataset.md,false);
+  });
+  tb.onkeydown=e=>{
+    const i=tabs.findIndex(x=>x.key===sel),k={ArrowLeft:i-1,ArrowRight:i+1,Home:0,End:tabs.length-1}[e.key];
+    if(!Number.isInteger(k))return;
+    e.preventDefault();selectDay(tabs[(k+tabs.length)%tabs.length].key,false);
+  };
   $('dayLinks').querySelectorAll('[data-jump]').forEach(b=>b.onclick=()=>selectDay(b.dataset.jump,true));
   $('plan').querySelectorAll('[data-show]').forEach(b=>b.onclick=()=>{
-    S.selM=b.dataset.show;renderPlan(...S.planArgs);
-    $('plan').querySelector('[data-show][aria-pressed=true]')?.focus({preventScroll:true});
+    const id=b.dataset.show;
+    S.selM=isOpen&&S.courtId===id?null:id;
+    renderPlan(...S.planArgs);
+    [...$('plan').querySelectorAll('[data-show]')].find(x=>x.dataset.show===id)?.focus({preventScroll:true});
   });
   centerDay();
   drawCourt();
@@ -1741,8 +1805,14 @@ function pairCard(sug,played,todayN,R,canEnter){
   const p=sug[0],[fa,fb]=planSides(p,R);
   const slots=sug.map((_,i)=>{const no=played+i+1,w=planW(todayN+i+1),lab=`<b class="num">Match ${no}</b><small>${weightText(w)}</small>`;
     return canEnter&&i===0?`<button class="pslot next" data-pair="${p}" aria-label="Ergebnis für Match ${no} eintragen, ${weightText(w)}">${lab}<span class="go2">Eintragen</span></button>`:`<span class="pslot${i===0?' next':''}">${lab}</span>`}).join('');
-  return `<li class="pcard2"><span class="m2"><span class="nw">${esc(tnO(fa))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(fb))}</span></span>${oddsHtml(p)}<span class="h2h">${esc(pairHist(p,R))}</span></span><span class="pslots" style="grid-template-columns:repeat(${sug.length},minmax(0,1fr))">${slots}</span></li>`}
-async function setEnded(d,msg){if(!S.canWrite)return;const c=Object.assign({},S.cfg);delete c.ended;if(d)c.ended=d;S.md=null;S.cfg=c;render();await persist({cfg:c,matches:S.matches},msg,null,null,d&&S.matches.some(m=>m.season===c.season&&m.date===d&&!m.fun)?{s:c.season,d}:null)}
+  const duo=team=>`<span class="duo">${team.map(i=>bdg(i,'sm')).join('')}${esc(tnO(team))}</span>`;
+  return `<li class="pcard2"><span class="m2">${duo(fa)}${duo(fb)}</span><span class="pslots" style="grid-template-columns:repeat(${sug.length},minmax(0,1fr))">${slots}</span></li>`
+}
+async function setEnded(d,msg){
+  if(!S.canWrite||saving)return;
+  const cfg={...S.cfg};delete cfg.ended;if(d)cfg.ended=d;
+  await persist({cfg,matches:S.matches},msg,null,null,d?{s:cfg.season,d}:null);
+}
 
 let courtWidth=0,courtHeight=0,chartWidth=0,chartHeight=0;
 function drawCourt(){
@@ -2070,7 +2140,7 @@ let _tc=null;
 function titleChance(s){
   if(!newFmt(s)||s!==S.cfg.season||seasonDone(s))return null;
   const ms=seasonMatches(s);if(!ms.length)return null;
-  const key=dayInfo();if(_tc&&_tc.key===key&&_tc.dur===S.dur)return _tc.p;
+  const key=dayInfo();if(_tc&&_tc.key===key)return _tc.p;
   const slots=[];(dayInfo().days[s]||[]).forEach(d=>{if(!d.fin&&d.pair>=0)for(let k=d.cnt+1;k<=d.size;k++)slots.push([d.pair,k>1?2:d.size>=3?1:2])});
   seasonPlan(s).forEach(o=>{if(o.state==='plan')[1,2,2].forEach(w=>slots.push([o.pair,w]))});
   if(!slots.length)return null;
@@ -2085,7 +2155,7 @@ function titleChance(s){
       a.forEach(i=>{v[i][0]+=(ga-gb)*w;v[i][1]+=ga*w;if(ga>gb)v[i][2]++});b.forEach(i=>{v[i][0]+=(gb-ga)*w;v[i][1]+=gb*w;if(gb>ga)v[i][2]++})}
     const top=[0,1,2,3].sort((i,j)=>v[j][0]-v[i][0]||v[j][1]-v[i][1]||v[j][2]-v[i][2]),f=top.filter(i=>v[i].every((y,k)=>y===v[top[0]][k]));
     f.forEach(i=>win[i]+=1/f.length)}
-  _tc={key,dur:S.dur,p:win.map(c=>c/N)};return _tc.p}
+  _tc={key,p:win.map(c=>c/N)};return _tc.p}
 const tcPct=x=>x>=.995&&x<1?'über 99 %':x>0&&x<.005?'unter 1 %':Math.round(x*100)+' %';
 function titleHtml(){if(isAll())return '';const p=titleChance(cur());if(!p)return '';
   const o=[0,1,2,3].sort((i,j)=>p[j]-p[i]||i-j);
@@ -2368,10 +2438,10 @@ let dlNs=null;
 function dayShare(s,date){return{h:'Matchday teilen',sub:`Das Bild zeigt die Ergebnisse vom ${dshort(date)} und die Tabelle danach.`,make:()=>dayImage(s,date),name:'padel-matchday-'+date+'.png',alt:`Matchday vom ${dshort(date)} mit Ergebnissen und Tabelle`,title:'Padel-Matchday vom '+dshort(date)}}
 function planShare(){
   const s=S.cfg.season,ms=seasonMatches(s),sug=S.planSug.slice(),E=eloRun(),mins=S.dur===2?60:90,from=ms.length+1,to=ms.length+sug.length;
-  const PF=planFronts(sug,E.R),lines=sug.map((p,k)=>{const [fa,fb]=planSides(p,E.R),c=Math.round(chanceOf(fa,fb,E.R)*100);return `${k+1}. ${tnO(PF[k])} gegen ${tn(fb)} (Siegchance ${c} zu ${100-c})`});
+  const PF=planFronts(sug,E.R),lines=sug.map((p,k)=>{const [fa,fb]=planSides(p,E.R),c=Math.round(chanceOf(fa,fb,E.R)*100);return `Match ${from+k} · ${weightText(planW(k+1))}: ${tnO(PF[k])} gegen ${tn(fb)} (Siegchance ${c} zu ${100-c})`});
   const st=ms.length?stats(ms).players.map(p=>`${p.name} ${sgn(p.gd)}`).join(', '):'';
   const text=`Padel, Matchday ${mdays(s).length+1} (${mins} Minuten)\n${lines.join('\n')}\n\nSaison ${s}, ${sug.length===1?'Match '+from:'Matches '+from+' bis '+to} von ${lenOf(s)}.`+(st?` Games-Bilanz vorher: ${st}.`:'');
-  return{h:'Plan für den Matchday teilen',sub:`Das Bild zeigt die ${sug.length===1?'Paarung':sug.length+' Paarungen'} für ${mins} Minuten in der Reihenfolge des Vorschlags und den Stand davor.`,make:()=>planImage(s,sug,mins),name:'padel-plan-'+today()+'.png',alt:`Plan für Matchday ${mdays(s).length+1} mit ${sug.length} Paarungen`,title:'Padel, Matchday '+(mdays(s).length+1),text};
+  return{h:'Plan für den Matchday teilen',sub:`Vorschau für ${mins} Minuten mit Paarung, Wertung und aktuellem Tabellenstand.`,make:()=>planImage(s,sug,mins),name:'padel-plan-'+today()+'.png',alt:`Plan für Matchday ${mdays(s).length+1} mit ${sug.length} Paarungen`,title:'Padel, Matchday '+(mdays(s).length+1),text};
 }
 async function openShare(o){
   $('layer').innerHTML=`<div class="sheet-bg" id="bg"><div class="sheet" id="sheetS" role="dialog" aria-modal="true" aria-labelledby="shh"><h2 id="shh">${esc(o.h)}</h2><p class="sub" style="margin:0">${esc(o.sub)}</p><div class="shot-wrap" id="shotWrap"><p class="empty">Das Bild wird erstellt …</p></div>${o.text?`<div class="lbl">Oder als Text für WhatsApp</div><textarea class="sharetxt" id="shareTxt" readonly rows="${o.text.split('\n').length+1}">${esc(o.text)}</textarea>`:''}<div class="sticky"><p class="note" id="shareNote" style="margin:0 0 8px"></p><div class="actions wrapok" id="shareAct"><button class="btn sec" id="shClose">Schließen</button></div></div></div></div>`;
@@ -2406,9 +2476,10 @@ async function planImage(s,sug,mins){
   txt(('Matchday '+(mdays(s).length+1)).toUpperCase(),pad,184,'italic 700 84px '+SERIF,'#fff');
   txt(mins+' Minuten, '+(sug.length===1?'1 Match':sug.length+' Matches'),pad,240,'400 32px '+SANS,'rgba(255,255,255,.88)');
   txt((sug.length===1?'Match '+from:'Match '+from+' bis '+to)+' von '+lenOf(s),W-pad,240,'400 32px '+SANS,'rgba(255,255,255,.88)','right');
-  let y=band+64+40;txt(('Reihenfolge').toUpperCase(),pad,y,'italic 700 46px '+SERIF,'#0F1F33');y+=16;
+  let y=band+64+40;txt('MATCHES',pad,y,'italic 700 46px '+SERIF,'#0F1F33');y+=16;
   sug.forEach((p,k)=>{y+=rowM;const top=y-rowM+16;rr(pad-BL,top,W-2*pad+2*BL,rowM-16,16,k===0?'#EEF4FF':'#F2F3F5');
-    txt(String(k+1),NX,top+72,'italic 700 52px '+SERIF,'#0F5BD1');
+    txt(String(from+k),NX,top+72,'italic 700 52px '+SERIF,'#0F5BD1');
+    txt('×'+weight(s,k+1,mins/30),W-pad-200,top+68,'600 34px '+SANS,'#0F5BD1','right');
     const [fa,fb]=planSides(p,EG.R);txt(tnO(planFronts(sug,EG.R)[k]),TX,top+48,'600 36px '+SANS,'#14213D');
     txt('gegen '+tn(fb),TX,top+90,'400 32px '+SANS,'#5C6780');
     const ca=Math.round(chanceOf(fa,fb,EG.R)*100);txt(ca+' %',W-pad,top+48,'600 36px '+SANS,ca>=50?'#0F5BD1':'#14213D','right');txt((100-ca)+' %',W-pad,top+90,'400 32px '+SANS,'#5C6780','right')});
@@ -2557,7 +2628,9 @@ function entryDraft(){
   const season=old?.season??cfg.season;
   const [a,b]=entryTeams(season);
   const at=old?.date===E.date?old.at:!old&&E.date===today()?E.at:new Date(E.date+'T20:00').getTime();
-  const doc={...(old||{id:'m'+E.at,n:S.dur}),season,a,b,sets:E.sets.map(s=>s.slice()),date:E.date,at,fun:E.fun};
+  const first=S.matches.find(m=>m.season===season&&m.date===E.date&&!m.fun&&!m.pre);
+  const n=first?(first.n||3):S.dur;
+  const doc={...(old||{id:'m'+E.at,n}),season,a,b,sets:E.sets.map(s=>s.slice()),date:E.date,at,fun:E.fun};
   const matches=(old?S.matches.map(m=>m===old?doc:m):S.matches.concat(doc)).sort((x,y)=>x.at-y.at);
   const info=matchDays(matches,cfg,today()).map.get(doc.id);
   const label=info?'Match '+info.no:doc.fun?'Spaßmatch':'Übergangsmatch';
@@ -2577,7 +2650,7 @@ function drawSheet(){
   if(!sh){$('layer').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet" id="sheetAdd" role="dialog" aria-modal="true" aria-labelledby="sh"></div></div>';sh=$('sheetAdd')}else top=sh.scrollTop;
   sh.innerHTML=`<h2 id="sh">${E.edit?'Ergebnis ändern':'Ergebnis eintragen'}</h2>
   <div id="entryMeta"><strong>Saison ${doc.season} · ${label}</strong><span class="tag${info?.w===2?' x2':''}">${info?weightText(info.w):'ohne Saisonwertung'}</span></div>
-  ${full?'<p class="note">Mit diesem Match beginnt die neue Saison.</p>':!E.edit&&info&&doc.date===today()&&(info.pos>S.dur||S.cfg.ended===doc.date)?'<p class="note">Dieses Ergebnis zählt noch zum heutigen Spieltag.</p>':''}
+  ${full?'<p class="note">Mit diesem Match beginnt die neue Saison.</p>':!E.edit&&info&&doc.date===today()&&(info.pos>doc.n||S.cfg.ended===doc.date)?'<p class="note">Dieses Ergebnis zählt noch zum heutigen Spieltag.</p>':''}
   <div class="entry-head"><b>Games je Team</b><button class="linkbtn" id="pickPair" aria-expanded="${!!E.pick}" aria-controls="pairs">${E.pick?'Auswahl schließen':'Paarung ändern'}</button></div>
   <div class="pairs" id="pairs" ${E.pick?'':'hidden'}>${PAIRS.map((_,i)=>{const [a,b]=SP(i,doc.season);return `<button data-p="${i}" aria-pressed="${E.pair===i}"><span>${esc(tn(a))} <span class="vs">gegen</span> ${esc(tn(b))}</span></button>`}).join('')}</div>
   ${E.sets.map((s,i)=>`<div class="set">${E.sets.length>1?`<div class="set-h"><span>Satz ${i+1}</span>${i>0?`<button class="del" data-rm="${i}">Entfernen</button>`:''}</div>`:''}
@@ -2656,7 +2729,7 @@ async function save(){
   }
   try{
     const dayN=matches.filter(m=>m.season===doc.season&&m.date===doc.date&&!m.fun&&!m.pre).length;
-    const ok=await persist({cfg,matches},msg,side,{id:doc.id,cfg:S.cfg,next:!doc.fun&&!full&&doc.date===today()&&doc.date!==cfg.ended&&dayN<S.dur},!doc.fun&&dayN>=S.dur?{s:doc.season,d:doc.date}:null);
+    const ok=await persist({cfg,matches},msg,side,{id:doc.id,cfg:S.cfg,next:!doc.fun&&!full&&doc.date===today()&&doc.date!==cfg.ended&&dayN<doc.n},!doc.fun&&dayN>=doc.n?{s:doc.season,d:doc.date}:null);
     if(!ok)throw 0;
     pendSet(pendGet().filter(x=>x.id!==doc.id));
   }catch(e){
