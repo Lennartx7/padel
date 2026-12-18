@@ -9,6 +9,7 @@ const source = read('index.html').split('<script type="text/plain" id="app">')[1
 const script = new vm.Script(source.replace('/* ---------- Start ---------- */', `
   render = () => {};
   globalThis.app = { S, P, seasonMatches, viewMs, stats, unweighted, shRank, dayInfo, seasonPlan,
+    playerRun, playerRecord, formWindows, seasonRecord, profileAverage,
     seasonLen, seasonDone, eloRun, eloView, titleChance, preChance, serial };
 `), { filename: 'docs/index.html#app' });
 const names = ['Lennart', 'Steven', 'Elia', 'JB'];
@@ -102,6 +103,79 @@ test('Ohne ×2 – bei gleicher Bilanz entscheiden Siege, gemeinsame Plätze ble
   assert.ok(rows.every(p => p.gd === 0 && p.gw === 13));
   assert.deepEqual(Array.from(rows, p => p.name), ['Lennart', 'Steven', 'Elia', 'JB']);
   assert.deepEqual(plain(app.shRank(rows)), [1, 1, 3, 3]);
+});
+
+const profile = (app, i = 0) => app.playerRun(i, app.eloView().hist[i]);
+
+test('Spielerprofil – zwei getrennte Fünferblöcke, zehn Matches und ganze Saison ohne Gewichtung', () => {
+  const app = start(data([...sample].reverse())), rows = profile(app);
+  assert.deepEqual(plain(app.formWindows(rows, 5)), {
+    current: { n: 5, wins: 4, gf: 28, ga: 21, net: 7 },
+    previous: { n: 5, wins: 0, gf: 7, ga: 30, net: -23 }
+  });
+  assert.deepEqual(plain(app.formWindows(rows, 10)), {
+    current: { n: 10, wins: 4, gf: 35, ga: 51, net: -16 }, previous: null
+  });
+  const total = app.formWindows(rows, 0).current;
+  assert.deepEqual(plain(total), { n: 12, wins: 5, gf: 46, ga: 61, net: -15 });
+  assert.equal(app.formWindows(rows.slice(0, 9), 5).previous, null);
+  const two = app.formWindows([...rows, ...rows], 10);
+  assert.equal(two.previous.n, 10);
+  assert.equal(two.current.net, -16);
+  assert.equal(two.previous.net, sum(rows.slice(4).concat(rows.slice(0, 2)).map(r => r.net)));
+  assert.equal(lennart(app).gd, -19);
+});
+
+test('Spielerprofil – Positionen, Spieltage, knappe Spiele und Serien', () => {
+  const app = start(data(sample)), r = app.playerRecord(profile(app));
+  assert.deepEqual(Array.from(r.positions, p => [p.pos,p.n,p.wins,p.gf,p.ga,p.net]),
+    [[1,4,0,13,24,-11],[2,4,3,19,16,3],[3,4,2,14,21,-7]]);
+  assert.deepEqual(Array.from(r.days, d => d.d), [-4,-14,0,3]);
+  assert.deepEqual([r.best,r.worst,r.run,r.after.wins,r.after.n,r.close.wins,r.close.n], [2,5,2,3,5,1,2]);
+  near(r.winAvg, 11/5);
+  near(r.lossAvg, -26/7);
+  const season = app.seasonRecord(0,2);
+  assert.deepEqual([season.rank,season.official,season.perMatch,season.perDay], [3,-19,-1.25,-3.75]);
+  assert.equal(app.profileAverage(season.perDay), '−3,8');
+});
+
+test('Spielerprofil – Zeitreihe für alle vier Spieler passt zu jedem Zwischenstand', () => {
+  const app = start(data([...sample, match(21,[4,6],{pre:true}), match(22,[0,6],{fun:true})]));
+  for (const view of [2,'all']) {
+    app.S.view = view;
+    const ms = app.viewMs(), elo = app.eloView();
+    for (let i=0; i<4; i++) {
+      const rows = profile(app,i);
+      assert.equal(rows.length,view === 2 ? 12 : 13);
+      rows.forEach((row,k) => {
+        const p = app.stats(ms.slice(0,k+1)).players.find(x=>x.i===i);
+        assert.equal(row.balance,p.rgw-p.rgl);
+        near(row.share,100*p.rgw/(p.rgw+p.rgl));
+        near(row.elo,elo.hist[i][k].before+elo.hist[i][k].d);
+      });
+      const record = app.playerRecord(rows);
+      assert.equal(record.days.length,4);
+      assert.equal(sum(record.positions.map(r=>r.n)),12);
+    }
+  }
+});
+
+test('Spielerprofil – leere Saison, Gleichstand, Satzsieg und Tagesgrenze', () => {
+  const app = start(data([]));
+  assert.equal(app.seasonRecord(0,2),null);
+  assert.equal(app.playerRecord(profile(app)).winAvg,null);
+  app.update(data([match(1,[0,6],{date:'2026-12-16'}),match(2,[1,0],{sets:[[7,6],[0,6],[7,6]]})]));
+  const rows = profile(app),r=app.playerRecord(rows);
+  assert.equal(r.after.n,0);
+  assert.equal(r.winAvg,-4);
+  assert.equal(rows[1].score,'7:6 0:6 7:6');
+  assert.equal(profile(app,2)[1].score,'6:7 6:0 6:7');
+  assert.equal(app.seasonRecord(0,2).rank,3);
+  assert.equal(app.seasonRecord(1,2).rank,3);
+  app.update(data([match(1,[6,2])]));
+  assert.equal(app.playerRecord(profile(app)).lossAvg,null);
+  assert.equal(app.seasonRecord(0,2).rank,1);
+  assert.equal(app.seasonRecord(1,2).rank,1);
 });
 
 test('Originaldaten – die drei Übergangsspiele bleiben in der Historie und außerhalb der Saison', () => {

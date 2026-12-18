@@ -169,6 +169,23 @@ async function check(browser, width, owner, count = 0) {
     await layout();
     await page.locator('#ladder .lrow').first().press('Enter');
     assert.deepEqual((await page.locator('.pstats b').allTextContents()).slice(0, 2), ['+8','+4']);
+    assert.equal(await page.locator('#formRange').count(), 0);
+    assert.deepEqual(await page.locator('#formStats td').allTextContents(), ['2 von 2','100 %','12 : 8','+4','60 %']);
+    const curve = page.locator('#curveTrack');
+    await curve.press('Home');
+    assert.equal(await page.locator('#curveValue').innerText(), 'Bilanz +2');
+    await page.locator('[data-curve=share]').click();
+    assert.equal(await page.locator('#curveValue').innerText(), 'Games-Anteil 60 %');
+    await page.locator('#curveNext').click();
+    assert.equal(await curve.getAttribute('aria-valuenow'), '2');
+    await page.locator('[data-curve=elo]').click();
+    assert.equal(await page.locator('#curveValue').innerText(), 'Elo ' + await page.locator('.pstats b').last().innerText());
+    await page.locator('#sheetD summary').filter({ hasText: 'Bilanz nach Spieltag' }).click();
+    assert.ok(await page.locator('#sheetD .hbar i:visible').first().evaluate(bar => {
+      const track = bar.parentElement.getBoundingClientRect();
+      return Math.abs(bar.getBoundingClientRect().left - track.left - track.width/2) < 1;
+    }), 'Positive Bilanz startet an der Nulllinie');
+    await layout();
     await page.keyboard.press('Escape');
     await page.locator('#rankSw [data-r=saison]').click();
     assert.deepEqual(await page.locator('#ladder .lstat b').allTextContents(), ['+8','+8','−8','−8']);
