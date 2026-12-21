@@ -10,6 +10,7 @@ const script = new vm.Script(source.replace('/* ---------- Start ---------- */',
   render = () => {};
   globalThis.app = { S, P, seasonMatches, viewMs, stats, unweighted, shRank, dayInfo, seasonPlan,
     playerRun, playerRecord, formWindows, seasonRecord, profileAverage,
+    seasonInsights, insightSection, balanceNote, duelHtml,
     leaders, recapCards, cineData, remainingSlots, suggest, duelsLeft,
     seasonLen, seasonDone, eloRun, eloView, titleChance, preChance, serial };
 `), { filename: 'docs/index.html#app' });
@@ -418,4 +419,72 @@ test('Spieltage nur für die unveränderte Matchliste, Konfiguration und den akt
   assert.deepEqual(weights(app), [1, 2]);
   app.setDay('2026-12-18');
   assert.deepEqual(weights(app), [2, 2]);
+});
+
+// Paket 24 – fünf abgeschlossene Spieltage, unabhängig von der laufenden Saison.
+const fiveDays = [...sample, ...[[6,3],[6,0],[6,2]].map((score,i) =>
+  match(20+i, score, { date:'2026-12-21', a:['Elia','Steven'], b:['JB','Lennart'] }))];
+const profileRows = (app, i) => app.playerRun(i, app.eloView().hist[i]);
+const insights = (app, i) => plain(app.seasonInsights(profileRows(app,i), app.dayInfo().days[2] || []));
+
+test('Hinweise zu Spielbeginn, Konstanz und Form beruhen auf gespielten Games', () => {
+  const app = start(data(fiveDays));
+  app.setDay('2026-12-21');
+  assert.match(insights(app,0)[0].text, /5 Spieltagen.*keinen Sieg zum Auftakt und 3 Siege/);
+  assert.match(insights(app,1)[0].text, /4 von 5 abgeschlossenen/);
+  assert.match(insights(app,2)[0].text, /5 von 5.*2 von 5.*53,3 % auf 71,4 %/);
+  assert.match(insights(app,3)[0].text, /2 von 5.*46,7 % auf 28,6 %/);
+  assert.match(insights(app,3)[1].text, /3 Siege zum Auftakt und keinen Sieg/);
+  for (let i=0;i<4;i++) assert.ok(insights(app,i).length<=2);
+});
+test('Nach Korrektur neu berechnen, pre, fun und andere Saisons ausschließen', () => {
+  const app=start(data(fiveDays)), initial=insights(app,0);
+  app.update(data([...fiveDays,match(31,[6,1],{pre:true}),match(32,[6,2],{fun:true}),match(33,[6,0],{season:1})]));
+  assert.deepEqual(insights(app,0),initial);
+  app.S.view='all';
+  assert.equal(app.insightSection(profileRows(app,0)),'');
+  assert.doesNotMatch(app.duelHtml(app.viewMs()),/Tabellenabstand/);
+  app.S.view=null;
+  app.update(data(fiveDays.slice(0,12)));
+  assert.ok(!insights(app,0).some(x=>x.title==='Spielbeginn'));
+  app.update(data([]));
+  assert.equal(app.insightSection([]),'');
+});
+test('Kein Spieltagsvergleich bei offenem fünften Abend, Abschluss über Tageswechsel', () => {
+  const app=start(data(fiveDays.slice(0,-1)));
+  app.setDay('2026-12-21');
+  assert.ok(!insights(app,0).some(x=>x.title==='Spielbeginn'));
+  app.setDay('2026-12-22');
+  assert.ok(insights(app,0).some(x=>x.title==='Spielbeginn'));
+});
+test('Keine Formmeldung bei neun Matches oder widersprüchlicher Games-Entwicklung', () => {
+  const app=start(data([]));
+  const rows=[...Array(5).fill([5,6]),...Array(3).fill([6,5]),[0,6],[0,6]]
+    .map(([gf,ga])=>({gf,ga,win:gf>ga,m:{date:today}}));
+  assert.equal(app.seasonInsights(rows,[]).length,0);
+  rows[8]=rows[9]=rows[5];
+  assert.equal(app.seasonInsights(rows,[]).length,0); // Nur 9,1 Prozentpunkte Unterschied.
+  rows[9]={...rows[5],ga:1};
+  assert.equal(app.seasonInsights(rows.slice(1),[]).length,0);
+  assert.equal(app.seasonInsights(rows,[]).length,1);
+});
+test('Folgematches zählen nur am selben Tag und erst ab fünf Gelegenheiten', () => {
+  const app=start(data([]));
+  // Sowohl S-N-S als auch N-S-N haben genau ein Folgematch nach einer Niederlage.
+  const groups=['SNS','SNS','NSN','NSN','NSN'].map((seq,date)=>
+    [...seq].map(s=>({m:{date},win:s==='S',gf:s==='S'?6:1,ga:s==='S'?1:6})));
+  const days=groups.map((_,date)=>({date,fin:true}));
+  const check=n=>plain(app.seasonInsights(groups.slice(0,n).flat(),days));
+  assert.ok(!check(4).some(x=>x.title==='Nach einer Niederlage'));
+  const notes=check(5);
+  assert.match(notes.find(x=>x.title==='Nach einer Niederlage').text,/5 von 5/);
+});
+test('Abstand der Games-Bilanzen ist unabhängig von der Reihenfolge im Duell', () => {
+  const app=start(data(fiveDays)), players=table(app);
+  const a=players.find(p=>p.name==='Lennart'), b=players.find(p=>p.name==='JB');
+  assert.match(app.balanceNote(a,b,9),/Ohne ×2 liegt JB mit 2 Games vorn. Mit ×2 liegt Lennart mit 10 Games vorn/);
+  assert.equal(app.balanceNote(a,b,9),app.balanceNote(b,a,9));
+  assert.equal(app.balanceNote(a,b,0),'');
+  assert.equal(app.balanceNote(a,{...b,gd:a.gd+2},9),'');
+  assert.match(app.balanceNote(a,{...b,gd:a.gd},9),/Mit ×2 ist die Games-Bilanz gleich/);
 });

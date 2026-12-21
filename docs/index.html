@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="e5fd2b16720a73ef">
+<meta id="appVersion" content="bbd71a57dfee80d9">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0F5BD1">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1010,6 +1010,12 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
 .profile .seg-ctl button{flex:1 0 auto;padding-inline:8px}
 .profile .d-sec{margin:22px 0}
 .profile .d-sec h3{margin-bottom:10px}
+.insights{padding:12px 14px;background:var(--k50);border-radius:12px}
+.insights h3{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.insights small{font:500 13px/1.4 var(--body);color:var(--muted)}
+.insights p{margin:0;font-size:15px;line-height:1.45}
+.insights p+p{border-top:1px solid var(--k100);padding-top:10px;margin-top:10px}
+.insights strong{display:block;color:var(--k700);margin-bottom:2px}
 .profile .fair>summary{padding-block:10px;font-size:15px}
 .profile .fair[open]>div{padding-block:6px 12px}
 .profile .fair .d-sec{margin:0}
@@ -1597,7 +1603,7 @@ function recapCards(s){
   const bd=Object.values(day).sort((a,b)=>b.d-a.d||a.date.localeCompare(b.date))[0];
   if(bd&&bd.d>0)out.push({k:'Bester Tag',v:sgn(bd.d),h:`Der beste Tag gehörte ${P[bd.i]}`,p:`Am ${dshort(bd.date)} kam ${P[bd.i]} in ${bd.c===1?'einem Match':bd.c+' Matches'} auf eine Games-Bilanz von ${sgn(bd.d)}.`});
   const close=ms.filter(m=>gap(m)===1);
-  if(close.length){const l=close[close.length-1];out.push({k:'Knapp',v:String(close.length),h:close.length===1?'Ein Match ging mit einem Game Unterschied aus':`${close.length} Matches gingen mit einem Game Unterschied aus`,p:`${close.length===1?'Das war':'Das letzte davon war'} das ${sc(l)} von ${tn(W(l))} am ${dshort(l.date)}.`})}
+  if(close.length){const l=close[close.length-1];out.push({k:'Ein Game Abstand',v:String(close.length),h:close.length===1?'Ein Match ging mit einem Game Unterschied aus':`${close.length} Matches gingen mit einem Game Unterschied aus`,p:`${close.length===1?'Das war':'Das letzte davon war'} das ${sc(l)} von ${tn(W(l))} am ${dshort(l.date)}.`})}
   if(done){const ts=titlesFor(s);if(ts.length)out.push({k:'Saisontitel',v:String(ts.length),h:ts.length===1?'Ein Saisontitel wurde vergeben':ts.length+' Saisontitel wurden vergeben',p:'',list:ts.map(x=>x.t+': '+x.who.map(i=>P[i]).join(' und '))})}
   return out;
 }
@@ -2410,6 +2416,16 @@ function rivalHtml(ms){
     return {a,b,n:l.length,wa,wb:l.length-wa,ga,gb}});
   if(!rows.some(r=>r.n))return '';
   return `<div class="rival"><h3>Die drei Paarungen</h3><p class="sub" style="margin:0">Siege gegeneinander, der Balken zeigt die ${hasW(ms)?'gewerteten Games':'Games'}</p>${rows.map(r=>`<div class="rrow"><div class="rteams"><span>${esc(tn(r.a))}</span><b class="num">${r.n?r.wa+' : '+r.wb:'–'}</b><span>${esc(tn(r.b))}</span></div>${r.n?`<div class="split dsplit"><div class="bar"><i style="width:${(gsplit(r.ga,r.gb)*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${r.ga} Games</span><span>${r.gb} Games</span></div></div>`:'<p class="note" style="margin:0">Noch nicht gegeneinander gespielt.</p>'}</div>`).join('')}</div>`}
+// Als Partner erhalten beide dieselbe Differenz. Nur direkte Duelle ändern den Abstand.
+function balanceNote(a,b,n){
+  if(!n)return '';
+  const raw=(a.rgw-a.rgl)-(b.rgw-b.rgl),weighted=a.gd-b.gd;
+  // Führungswechsel und Gleichstand immer zeigen, sonst ab 4 Games und 50 % Änderung.
+  const change=Math.abs(weighted-raw);
+  if(Math.sign(raw)===Math.sign(weighted)&&(change<4||2*change<Math.abs(raw)))return '';
+  const lead=d=>d?`liegt ${d>0?a.name:b.name} mit ${Math.abs(d)} Games vorn`:'ist die Games-Bilanz gleich';
+  return `Ohne ×2 ${lead(raw)}. Mit ×2 ${lead(weighted)}.`;
+}
 function duelHtml(ms){
   const st=stats(ms).players,E=eloView(),all=isAll();
   if(!S.duel)S.duel=st.length>1?[st[0].i,st[1].i]:[0,1];
@@ -2426,6 +2442,7 @@ function duelHtml(ms){
   if(!vsM.length)say=`${N} und ${M} haben ${all?'bisher':'in dieser Saison'} noch nicht gegeneinander gespielt.`;
   else if(wi===wj)say=`Im direkten Duell steht es ${wi} zu ${wj}. Bei den Games liegt ${gi===gj?'auch niemand vorn':(gi>gj?N:M)+' mit '+Math.max(gi,gj)+' zu '+Math.min(gi,gj)+' vorn'}.`;
   else{const [a,b,wa,wb]=wi>wj?[N,M,wi,wj]:[M,N,wj,wi];say=`Im direkten Duell liegt ${a} vorn und hat ${wa} von ${vsM.length} Matches gegen ${b} gewonnen.`}
+  const impact=all?'':balanceNote(pi,pj,vsM.length);
   const q=gi+gj?gi/(gi+gj):.5;
   const row=(lab,a,b,fa,fb)=>{const ca=a>b?' class="better"':'',cb=b>a?' class="better"':'';return `<div class="drow"><b${ca}>${fa}</b><span>${lab}</span><b${cb}>${fb}</b></div>`};
   const last=vsM.slice(-5).reverse().map(m=>{const r=res(m),iA=on(m.a,i),won=iA===r.winA,sc=(iA?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ');
@@ -2434,10 +2451,10 @@ function duelHtml(ms){
   <h3>Zwei Spieler im Vergleich</h3>
   ${pick()}<p class="note dnote">Tippe zwei Spieler an. Ein Tipp auf einen gewählten Spieler tauscht die Seiten.</p>
   <div class="dhero"><div class="dside">${bdg(i)}<strong>${esc(N)}</strong></div><div class="dscore num"><b>${wi}</b><span>:</span><b>${wj}</b><small>Siege gegeneinander</small></div><div class="dside r">${bdg(j)}<strong>${esc(M)}</strong></div></div>
-  ${vsM.length?`<div class="split dsplit"><div class="bar"><i style="width:${(q*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${gi} Games ${esc(N)}</span><span>${gj} Games ${esc(M)}</span></div>${vsM.some(m=>wOf(m)>1)?'<p class="note">Hier zählen die echten Games. In der Games-Bilanz unten zählen Matches mit x2 doppelt.</p>':''}</div>`:''}
-  <p class="dsay">${say}</p>
-  <div class="dbox"><h4>Zusammen im Team</h4><p>${tog.length?`${tog.length===1?'1 Match':tog.length+' Matches'}, davon ${tw} gewonnen. Als Duo kommen die beiden auf eine Games-Bilanz von ${sgn(tf-ta)}.`:'Zusammen haben die beiden hier noch nicht gespielt.'}</p></div>
-  <div class="dcmp">${row('Games-Bilanz',pi.gd,pj.gd,sgn(pi.gd),sgn(pj.gd))}${row('Siege',pi.w,pj.w,pi.w+' von '+pi.m,pj.w+' von '+pj.m)}${row(all?'Gesamt-Elo':'Saison-Elo',E.R[i],E.R[j],Math.round(E.R[i]),Math.round(E.R[j]))}</div>
+  ${vsM.length?`<div class="split dsplit"><div class="bar"><i style="width:${(q*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${gi} Games ${esc(N)}</span><span>${gj} Games ${esc(M)}</span></div>${!impact&&vsM.some(m=>wOf(m)>1)?'<p class="note">Hier zählen die echten Games. In der Games-Bilanz unten zählen Matches mit x2 doppelt.</p>':''}</div>`:''}
+  ${impact?`<div class="dbox"><h4>Tabellenabstand · ${vsM.length===1?'1 direktes Duell':vsM.length+' direkte Duelle'}</h4><p>${esc(impact)}</p><p class="note">Ein Game Vorsprung ergibt für einen Spieler +1 und für den anderen −1. Bei ×2 sind es +2 und −2.</p></div>`:`<p class="dsay">${say}</p>`}
+  <div class="dbox"><h4>Zusammen im Team</h4><p>${tog.length?`${tog.length===1?'1 Match':tog.length+' Matches'}, davon ${tw} gewonnen. Die gemeinsame Bilanz${hasW(tog)?' mit ×2':''} liegt bei ${sgn(tf-ta)}.`:'Zusammen haben die beiden hier noch nicht gespielt.'}</p></div>
+  <div class="dcmp">${row(hasW(ms)?'Bilanz mit ×2':'Games-Bilanz',pi.gd,pj.gd,sgn(pi.gd),sgn(pj.gd))}${row('Siege',pi.w,pj.w,pi.w+' von '+pi.m,pj.w+' von '+pj.m)}${row(all?'Gesamt-Elo':'Saison-Elo',E.R[i],E.R[j],Math.round(E.R[i]),Math.round(E.R[j]))}</div>
   ${last?`<h4 class="dh">Letzte Duelle, aus Sicht von ${esc(N)}</h4><ol class="dlast">${last}</ol>`:''}
   </div>`;
 }
@@ -2695,6 +2712,55 @@ function bindDevelopment(rows){
   draw();
 }
 
+// Feste Anzeigeschwellen für Beobachtungen, keine Schätzung der Spielstärke.
+function seasonInsights(rows,days){
+  const finished=new Set(days.filter(d=>d.fin).map(d=>d.date));
+  const byDay=new Map();
+  for(const row of rows){
+    if(!finished.has(row.m.date))continue;
+    if(!byDay.has(row.m.date))byDay.set(row.m.date,[]);
+    byDay.get(row.m.date).push(row);
+  }
+  const groups=[...byDay.values()],notes=[];
+  const add=(title,text)=>notes.push({title,text});
+  // Zwei vollständige, disjunkte Fünferblöcke. Siege und Games müssen dasselbe zeigen.
+  const {current:c,previous:p}=formWindows(rows,5);
+  if(p){
+    const now=c.gf+c.ga,before=p.gf+p.ga,wins=c.wins-p.wins;
+    const change=c.gf*before-p.gf*now;
+    if(Math.abs(wins)>=2&&10*Math.abs(change)>=now*before&&wins*change>0){
+      add('Letzte zehn Matches',`Zuletzt ${winLabel(c)} gewonnen, davor ${winLabel(p)}. Der Games-Anteil ${change>0?'stieg':'sank'} von ${gameRate(p)} auf ${gameRate(c)}.`);
+    }
+  }
+  // Nur dieselben Abende vergleichen, auch bei vorzeitigem Spieltagsende.
+  const pairs=groups.filter(g=>g.length>=2),n=pairs.length;
+  const first=pairs.filter(g=>g[0].win).length,second=pairs.filter(g=>g[1].win).length;
+  const contrast=n>=5&&Math.abs(first-second)/n>=.6;
+  if(contrast){
+    const victories=k=>k===0?'keinen Sieg':k===1?'einen Sieg':k+' Siege';
+    add('Spielbeginn',`An ${n} Spieltagen mit mindestens zwei Matches gab es ${victories(first)} zum Auftakt und ${victories(second)} im zweiten Match.`);
+  }
+  const majorities=groups.filter(g=>g.filter(r=>r.win).length>g.length/2).length;
+  if(groups.length>=5&&majorities/groups.length>=.8){
+    add('Konstanz',`An ${majorities} von ${groups.length} abgeschlossenen Spieltagen mehr als die Hälfte der Matches gewonnen.`);
+  }
+  // Der erste Wechsel wäre sonst oft dieselbe Aussage wie der Auftaktvergleich.
+  if(!contrast&&notes.length<2){
+    const follow=groups.map(g=>g.filter((r,k)=>k>0&&!g[k-1].win)).filter(g=>g.length);
+    const after=formTotals(follow.flat());
+    if(follow.length>=3&&after.n>=5&&Math.max(after.wins,after.n-after.wins)/after.n>=.8){
+      add('Nach einer Niederlage',`Direkt nach einer Niederlage wurden ${winLabel(after)} Matches gewonnen. Gezählt wird nur das nächste Match am selben Tag (${follow.length} Spieltage).`);
+    }
+  }
+  return notes.slice(0,2);
+}
+function insightSection(rows){
+  if(isAll())return '';
+  const notes=seasonInsights(rows,dayInfo().days[cur()]||[]);
+  if(!notes.length)return '';
+  return `<section class="d-sec insights"><h3>Auffälligkeiten <small>Saison ${cur()} · Ohne ×2</small></h3>
+    ${notes.map(x=>`<p><strong>${esc(x.title)}</strong>${esc(x.text)}</p>`).join('')}</section>`;
+}
 function profileBody(i,rows,st,ms,elo){
   if(!rows.length)return `<p class="note">Die Entwicklung erscheint nach dem ersten gewerteten Match.</p>${seasonComparison(i)}`;
   const record=playerRecord(rows);
@@ -2710,7 +2776,7 @@ function profileBody(i,rows,st,ms,elo){
   const history=diverge(rows.map(r=>({d:r.net*r.wt,date:r.m.date,score:r.score+(r.wt===2?' ×2':'')})));
   const me=st.players.find(p=>p.i===i);
   return `${isAll()&&rows.some(r=>r.m.pre)?'<p class="note">Gesamt enthält die Übergangsmatches. Sie zählen bei den Spieltagen und Matchpositionen nicht mit.</p>':''}
-    ${development(rows)}${positionTable(record)}${consistency(record)}${seasonComparison(i)}
+    ${insightSection(rows)}${development(rows)}${positionTable(record)}${consistency(record)}${seasonComparison(i)}
     ${titleTags(i)}
     ${foldProfile('Tabellenwertung',`<p>${me.gw} ${gwL(ms)} gewonnen, ${me.gl} verloren. Bei gleicher Bilanz entscheiden erst die gewonnenen Games und dann die Siege.</p>`+chanceSec(i,st,ms))}
     ${foldProfile('Elo im Detail',eloSec(i,elo))}
@@ -2719,17 +2785,11 @@ function profileBody(i,rows,st,ms,elo){
 }
 
 
-function briefTeam(t,opp,me,solo,list){
-  const T=tn(t),O=tn(opp),out=[],dq=me.gd/(me.wt||me.m);
-  out.push(`${T} haben als Duo ${me.gw} Games gewonnen und ${me.gl} verloren, das ist eine Games-Bilanz von ${sgn(me.gd)} in ${me.m} ${me.m===1?'Match':'Matches'}. Da ihr zu viert spielt, war der Gegner immer ${O}.`);
-  const sp=solo.map(x=>sgn1(x.q));
-  const sq=sp[0]===sp[1]?`${solo[0].name} und ${solo[1].name} jeweils auf ${sp[0]}`:dlist(solo.map((x,k)=>`${x.name} auf ${sp[k]}`));
-  const better=solo.every(x=>dq>x.q+.5),worse=solo.every(x=>dq<x.q-.5),up=solo.filter(x=>x.q>dq+.5).map(x=>x.name);
-  out.push(`Als Duo holen die beiden ${sgn1(dq)} pro Match. Über alle Partner gerechnet kommen ${sq}. `+(better?'Zusammen holen die beiden also mehr heraus als sonst, das Duo passt gut.':worse?'Zusammen läuft es also schlechter als mit anderen Partnern.':up.length?`${dlist(up)} ${up.length>1?'holen':'holt'} mit anderen Partnern also mehr heraus als in diesem Duo.`:'Zusammen spielen die beiden also etwa so stark wie sonst auch.'));
+function briefTeam(t,opp,me,list){
+  const out=[],days=new Set(list.map(o=>o.m.season+'|'+o.m.date)).size;
+  out.push(`${tn(t)} spielten ${me.m===1?'ein Match':me.m+' Matches'} an ${days===1?'einem Spieltag':days+' Spieltagen'}, jeweils gegen ${tn(opp)}. Die Games${me.wt>me.m?' ohne ×2':''} stehen bei ${me.rgw} zu ${me.rgl}.`);
   const wins=list.filter(o=>o.win);
   if(wins.length){const big=wins.slice().sort((x,y)=>(y.gf-y.ga)-(x.gf-x.ga))[0];out.push(`${wins.length===1?'Der einzige':'Der deutlichste'} Sieg war ${big.score} am ${fmtDay(big.m.date).replace(/^[^,]+, /,'')}.`)}
-  const losses=list.filter(o=>!o.win);
-  if(losses.length){const cl=losses.filter(o=>o.ga-o.gf<=2).length;if(cl)out.push(cl===1&&losses.length===1?'Die einzige Niederlage war knapp, mit höchstens zwei Games Unterschied.':`${cl} der ${losses.length} Niederlagen ${cl===1?'war':'waren'} knapp, also mit höchstens zwei Games Unterschied.`)}
   return out;
 }
 function titleTags(i){
@@ -2886,14 +2946,14 @@ function drawDetail(){
     const key=D.id,t=TEAMS.find(x=>tk(x)===key),opp=[0,1,2,3].filter(x=>!t.includes(x)),me=st.teams.find(x=>tk(x.t)===key);
     const played=st.teams.filter(x=>x.m),rank=played.indexOf(me)+1;
     const list=ms.filter(m=>tk(m.a)===key||tk(m.b)===key).map(m=>{const r=res(m),A=tk(m.a)===key;return{m,win:A===r.winA,gf:A?r.ga:r.gb,ga:A?r.gb:r.ga,score:(A?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ')}});
-    const solo=t.map(x=>{const p=st.players.find(y=>y.i===x);return{name:P[x],q:p.m?p.gd/(p.wt||p.m):0,m:p.m,wt:p.wt,gd:p.gd,w:p.w}});
-    const q=me.m?me.w/me.m:0,dq=me.m?me.gd/(me.wt||me.m):0;
+    const solo=t.map(x=>st.players.find(y=>y.i===x));
+    const q=me.m?me.w/me.m:0;
     h=`<div class="d-head"><div><h2>${esc(tn(t))}</h2><p class="d-sub">${me.m?`Rang ${rank} von ${played.length} Duos${isAll()?' über alle Saisons':' in Saison '+cur()}`:'Noch keine Matches in diesem Zeitraum'}</p></div><button class="x" id="dClose" aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
     ${scopeCtl()}
-    <div class="vs-box"><div><b class="num">${me.gw}</b><small>Games für ${esc(tn(t))}</small></div><span class="vs">gegen</span><div><b class="num" style="color:var(--ink)">${me.gl}</b><small>Games für ${esc(tn(opp))}</small></div></div>
-    ${me.m?briefBox(briefTeam(t,opp,me,solo,list)):''}
-    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz</strong><span>Gewonnene minus verlorene Games gegen ${esc(tn(opp))}.</span></div></div><div class="kpi"><b class="num">${Math.round(q*100)} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}:${list.filter(o=>res(o.m).close).length-me.close}</b><div><strong>Knappe Matches</strong><span>Gewonnen zu verloren bei nur einem Game Unterschied (etwa 6:5 oder 7:6), bei 7:5 oder im dritten Satz.</span></div></div></div>
-    ${me.m?`<div class="d-sec"><h3>${dq>Math.max(...solo.map(x=>x.q))?'Zusammen holen die beiden mehr heraus als jeder für sich':'Zusammen im Vergleich zu jedem einzeln'}</h3><p class="sub">Die erste Zeile ist die Games-Bilanz pro Match als Duo, darunter die von jedem über alle Partner. Liegt das Duo vorn, ergänzen sich die beiden gut.</p>${hrows([{name:'Als Duo',m:me.m,wt:me.wt,w:me.w,gd:me.gd},...solo.map(x=>({name:x.name,m:x.m,wt:x.wt,w:x.w,gd:x.gd}))])}</div>
+    <div class="vs-box"><div><b class="num">${me.gw}</b><small>${me.wt>me.m?'Gewertete Games':'Games'} für ${esc(tn(t))}</small></div><span class="vs">gegen</span><div><b class="num" style="color:var(--ink)">${me.gl}</b><small>${me.wt>me.m?'Gewertete Games':'Games'} für ${esc(tn(opp))}</small></div></div>
+    ${me.m?briefBox(briefTeam(t,opp,me,list)):''}
+    <div class="kpis"><div class="kpi ak"><b class="num">${sgn(me.gd)}</b><div><strong>Games-Bilanz${me.wt>me.m?' mit ×2':''}</strong><span>Gewonnene minus verlorene Games gegen ${esc(tn(opp))}.</span></div></div><div class="kpi"><b class="num">${Math.round(q*100)} %</b><div><strong>Siegquote</strong><span>${me.w} von ${me.m} ${me.m===1?"Match":"Matches"} gewonnen.</span></div></div><div class="kpi"><b class="num">${me.close}:${list.filter(o=>res(o.m).close).length-me.close}</b><div><strong>Knappe Matches</strong><span>Siege und Niederlagen bei einem Satz mit einem Game Abstand, ab sieben Games auch mit zwei. Ein dritter Satz zählt ebenfalls als knapp.</span></div></div></div>
+    ${me.m?`<div class="d-sec"><h3>Vergleich mit allen Partnern</h3><p class="sub">Ø Games-Bilanz pro Match mit den Gewichten der Tabelle. Bei jedem Partnerwechsel wechselt auch das Gegenteam.</p>${hrows([{name:'Als Duo',m:me.m,wt:me.wt,w:me.w,gd:me.gd},...solo],true)}</div>
     <div class="d-sec"><h3>Was jedes Match zur Bilanz beigetragen hat</h3><p class="sub">Jeder Balken ist ein Match, das älteste steht oben. Nach rechts ein Plus, nach links ein Minus, und je länger der Balken, desto deutlicher das Ergebnis.</p>${diverge(list.map(o=>({d:(o.gf-o.ga)*wOf(o.m),date:o.m.date,score:o.score+(wOf(o.m)===2?' x2':'')})))}</div>`:''}
     <div class="d-sec"><h3>Saisons im Vergleich</h3>${seasonTable(x=>{const ts=stats(seasonMatches(x)),pl=ts.teams.filter(y=>y.m),tt=ts.teams.find(y=>tk(y.t)===key);return{m:tt.m,w:tt.w,gd:tt.gd,rank:tt.m?pl.indexOf(tt)+1+'.':'–'}})}</div>`;
   }
