@@ -39,17 +39,14 @@ async function checkEntries(page, count, writes) {
     assert.deepEqual(await page.locator('#live .result-line').allTextContents(), [teams[0] + '4', teams[1] + '6']);
     await at('#save').tap();
     await at('.toast .ud').waitFor();
-    // WebKit fasst Zeilen in innerText teils zusammen. Text und sichtbaren Umbruch getrennt prüfen.
+    // Inhalt und tatsächliche Position der beiden Zeilen im Browser prüfen.
     const notice = at('.toast span');
-    assert.equal(await notice.textContent(), label + ' (×' + w + ') gespeichert.\n' + teams.join('  4:6  '));
+    assert.equal(await notice.innerText(), label + ' (×' + w + ') gespeichert.\n' + teams.join(' 4:6 '));
     assert.ok(await notice.evaluate(el => {
-      const text = el.firstChild, split = text.data.indexOf('\n');
       const line = document.createRange();
-      line.setStart(text, split - 1);
-      line.setEnd(text, split);
+      line.selectNodeContents(el.firstChild);
       const before = line.getBoundingClientRect().top;
-      line.setStart(text, split + 1);
-      line.setEnd(text, split + 2);
+      line.selectNodeContents(el.lastChild);
       return line.getBoundingClientRect().top > before;
     }), 'Das Ergebnis steht unter der Bestätigung');
     assert.equal(writes.length, i + 1);

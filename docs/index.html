@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Padel-Saison · © 2026 Lennartx7 · Alle Rechte vorbehalten. Kopieren, Weitergeben oder Veröffentlichen nur mit Erlaubnis. -->
-<html lang="de" data-version="9b7ab1180d5e7d07">
+<html lang="de" data-version="ec0c2ede0554d3fe">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -3055,7 +3055,11 @@ function undoSave(u){return async()=>{
 let tt;
 function toast(msg,undo,next){
   clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(undo||next?' action':'');d.setAttribute('role','status');
-  d.innerHTML='<span></span>'+(next?'<button class="nx">Nächstes Match eintragen</button>':'')+(undo?'<button class="ud">Rückgängig</button>':'');d.firstChild.textContent=msg;
+  d.innerHTML='<span></span>'+(next?'<button class="nx">Nächstes Match eintragen</button>':'')+(undo?'<button class="ud">Rückgängig</button>':'');
+  // Die Bestätigung und das Ergebnis auch in WebKit in getrennten Zeilen anzeigen.
+  const [first,...lines]=String(msg??'').split('\n');
+  d.firstChild.textContent=first;
+  for(const line of lines)d.firstChild.append(document.createElement('br'),line);
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
   if(undo)d.querySelector('.ud').onclick=()=>{undo();d.remove()};
   if(next)d.querySelector('.nx').onclick=()=>{d.remove();openAdd()};
