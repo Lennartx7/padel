@@ -39,7 +39,19 @@ async function checkEntries(page, count, writes) {
     assert.deepEqual(await page.locator('#live .result-line').allTextContents(), [teams[0] + '4', teams[1] + '6']);
     await at('#save').tap();
     await at('.toast .ud').waitFor();
-    assert.equal(await at('.toast span').innerText(), label + ' (×' + w + ') gespeichert.\n' + teams.join(' 4:6 '));
+    // WebKit fasst Zeilen in innerText teils zusammen. Text und sichtbaren Umbruch getrennt prüfen.
+    const notice = at('.toast span');
+    assert.equal(await notice.textContent(), label + ' (×' + w + ') gespeichert.\n' + teams.join('  4:6  '));
+    assert.ok(await notice.evaluate(el => {
+      const text = el.firstChild, split = text.data.indexOf('\n');
+      const line = document.createRange();
+      line.setStart(text, split - 1);
+      line.setEnd(text, split);
+      const before = line.getBoundingClientRect().top;
+      line.setStart(text, split + 1);
+      line.setEnd(text, split + 2);
+      return line.getBoundingClientRect().top > before;
+    }), 'Das Ergebnis steht unter der Bestätigung');
     assert.equal(writes.length, i + 1);
     const saved = JSON.parse(Buffer.from(writes.at(-1).content, 'base64')).matches;
     assert.deepEqual(saved.slice(0, 2), current.matches);
@@ -395,15 +407,25 @@ async function check(browser, width, owner, count = 0) {
   try {
     // Start, Bildschirmwechsel und sichtbaren Platz vor den Eingabeabläufen prüfen.
     if (engine !== 'webkit') await require('./performance-browser.cjs')(browser);
+    // Ein Fehler in einem eigenen Browserkontext soll die anderen Breiten nicht verdecken.
+    const failures = [];
+    async function scenario(width, owner, count) {
+      try { await check(browser, width, owner, count) }
+      catch (error) {
+        console.error(width, owner ? 'Eigentümer' : 'Gast', count || 'Abgleich', error);
+        failures.push(error);
+      }
+    }
     for (const count of [2, 3]) {
       console.log('Ergebniseingabe', count * 30 + ' Minuten');
-      await check(browser, 375, true, count);
+      await scenario(375, true, count);
     }
     for (const width of [360, 375, 390, 430, 1280]) {
       for (const owner of [false, true]) {
         console.log('Abgleich und Wiederherstellung', width + 'px', owner ? 'Eigentümer' : 'Gast');
-        await check(browser, width, owner);
+        await scenario(width, owner);
       }
     }
+    assert.equal(failures.length, 0, 'Fehlgeschlagene Browserfälle: ' + failures.length);
   } finally { await browser.close(); }
 })().catch(err => { console.error(err); process.exitCode = 1; });
