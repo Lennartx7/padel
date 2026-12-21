@@ -267,6 +267,25 @@ async function check(browser, width, owner, count = 0) {
     assert.equal(score, '4:6');
     assert.equal(await page.locator('#court > svg text.num').textContent(), score);
     await tab('Start').press('ArrowRight');
+    // Die vier Bilanzen bleiben beim Antippen und Blättern unter den Kurven.
+    const chart = page.locator('#verlauf'), readout = page.locator('.chart-readout');
+    assert.equal(await chart.getAttribute('aria-valuenow'), '2');
+    assert.deepEqual(await readout.locator('#chartValues b').allTextContents(), ['+8','−8','−8','+8']);
+    await chart.scrollIntoViewIfNeeded();
+    const area = await chart.boundingBox();
+    const point = { position: { x: 36, y: area.height / 2 } };
+    if (mobile) await chart.tap(point);
+    else await chart.click(point);
+    assert.equal(await chart.getAttribute('aria-valuenow'), '0');
+    await page.locator('#chartNext').click();
+    assert.equal(await chart.getAttribute('aria-valuenow'), '1');
+    assert.deepEqual(await readout.locator('#chartValues b').allTextContents(), ['+4','−4','−4','+4']);
+    assert.ok(await readout.evaluate(el => el.getBoundingClientRect().top >=
+      document.querySelector('#verlauf').getBoundingClientRect().bottom && el.scrollWidth <= el.clientWidth + 1));
+    await chart.press('End');
+    assert.equal(await page.locator('#chartNext').getAttribute('aria-disabled'), 'true');
+    await page.locator('#chartPrev').click();
+    assert.equal(await chart.getAttribute('aria-valuenow'), '1');
     await page.locator('.profile-links button').first().click();
     await page.locator('#dClose').press('Enter');
     assert.ok(await page.locator('.profile-links button').first().evaluate(el => el === document.activeElement));

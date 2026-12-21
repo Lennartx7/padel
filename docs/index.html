@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="bbd71a57dfee80d9">
+<meta id="appVersion" content="a27b732e1f5abceb">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0F5BD1">
 <meta name="mobile-web-app-capable" content="yes">
@@ -319,17 +319,9 @@ input[type=date],select{font:inherit;font-size:16px;height:var(--touch);padding:
 .cine-end{position:absolute;left:0;right:0;bottom:0;padding:32px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(rgba(10,63,150,0),rgba(10,63,150,.9) 40%)}
 .cine-end[hidden],.cine-bar [hidden]{display:none}
 .cine-note{width:100%;text-align:center;color:#fff;margin:0;font-size:13px}
-.ctip{position:absolute;top:4px;min-width:132px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 10px;box-shadow:0 8px 24px rgba(0,0,0,.08);font-size:13px;pointer-events:none;display:grid;gap:2px;z-index:2}
-.ctip[hidden]{display:none}
-.ctip p{margin:0;font-size:13px;line-height:1.35;max-width:220px}
-.ctip p b{font-weight:500}
 .scrubinfo{margin:0 0 4px;min-height:40px;font-size:13px;line-height:1.45;color:var(--muted);display:flex;align-items:center}
 .scrubinfo.on{color:var(--ink)}
 .spark{cursor:crosshair}
-.ctip small{color:var(--muted);font-size:12px;margin-bottom:2px}
-.ctip div{display:grid;grid-template-columns:8px 1fr auto;gap:8px;align-items:center}
-.ctip i{width:8px;height:8px;border-radius:4px}
-.ctip b{font-weight:500}
 .lrow,.mrow.tap,.md-tabs button,.seg-ctl button,.tabs button,.cell.tap,.prow,.dchips button{transition:transform .12s var(--ease),background-color .15s,color .15s}
 .lrow:active,.mrow.tap:active,.cell.tap:active{transform:scale(.985)}
 .md-tabs button:active,.seg-ctl button:active,.tabs button:active,.dchips button:active,.prow:active{transform:scale(.97)}
@@ -1053,6 +1045,15 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
 .curve-readout span:last-child{color:var(--muted)}
 .curve-readout button{height:var(--touch);font-size:26px;line-height:1;color:var(--k700)}
 .curve-readout button[aria-disabled=true]{opacity:.35;cursor:default}
+.chart:focus-visible{outline:2px solid var(--k600);outline-offset:3px;border-radius:6px}
+.chart-readout{margin-top:12px;background:var(--k50);border-radius:var(--radius);text-align:center}
+.chart-readout .curve-readout{gap:0;min-height:62px}
+.chart-readout .curve-readout span{font-size:14px;color:var(--ink);text-wrap:balance}
+#chartScore b{padding-inline:3px;white-space:nowrap}
+@media(max-width:374px){.chart-readout strong{font-size:17px}.chart-readout .curve-readout span{font-size:13px}}
+.chart-values{display:grid;grid-template-columns:repeat(4,1fr);padding:9px 0;border-top:1px solid var(--k100);font-size:14px;font-weight:600}
+.chart-values div+div{border-left:1px solid var(--k100)}
+.chart-values b{display:block;font:700 22px/1.1 var(--display)}
 @media(prefers-reduced-motion:no-preference){.profile .fair[open]>div{animation:tabIn var(--pace) var(--ease)}}
 
 .profile h4{margin:8px 0 0}
@@ -2226,18 +2227,21 @@ function drawChart(){
   const box=$('verlauf');if(!box)return;
   const svg=box.querySelector('svg'),W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;
   chartWidth=W;chartHeight=H;
-  const ms=viewMs(),L=isAll()?ms.length:Math.min(Math.max(lenOf(cur()),ms.length),Math.max(6,ms.length+2)),st=stats(ms);
+  const ms=viewMs(),L=ms.length,st=stats(ms);
   const cum=P.map(()=>[0]);ms.forEach(m=>{const r=res(m),w=wOf(m);P.forEach((_,i)=>{const d=(m.a.includes(i)?r.ga-r.gb:r.gb-r.ga)*w;cum[i].push(cum[i][cum[i].length-1]+d)})});
   const all=cum.flat(),lo0=Math.min(0,...all),hi0=Math.max(0,...all),rg=Math.max(4,hi0-lo0),step=[1,2,5,10,20,50].find(x=>rg/x<=5)||100;
   const loY=Math.floor(lo0/step)*step,hiY=Math.ceil(hi0/step)*step||step;
-  const ml=36,mr=84,mt=12,mb=28,iw=W-ml-mr,ih=H-mt-mb;
+  const ml=36,mr=63,mt=12,mb=34,iw=W-ml-mr,ih=H-mt-mb;
   const X=i=>ml+i/L*iw,Y=v=>mt+ih-(v-loY)/(hiY-loY||1)*ih;
   let g='';
   for(let v=loY;v<=hiY;v+=step){g+=`<line x1="${ml}" x2="${ml+iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===0?'var(--grau)':'var(--line)'}"/><text x="${ml-8}" y="${Y(v)+4}" text-anchor="end" fill="var(--muted)">${sgn(v)}</text>`}
-  for(let i=1;i<=L;i++){if(W<520&&i%2&&i!==L)continue;g+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle" fill="var(--muted)">${i}</text>`}
+  const tick=Math.max(1,Math.ceil(30*L/iw));
+  for(let i=0;i<=L;i+=tick){g+=`<text data-tick="${i}" x="${X(i)}" y="${H-6}" text-anchor="middle" fill="var(--muted)">${i}</text>`}
   const leader=st.players[0].i,order=st.players.map(p=>p.i).reverse();
   const ends=order.map(i=>({i,y:Y(cum[i][cum[i].length-1])})).sort((a,b)=>a.y-b.y);
-  for(let k=1;k<ends.length;k++)if(ends[k].y-ends[k-1].y<16)ends[k].y=ends[k-1].y+16;
+  for(let k=1;k<ends.length;k++)ends[k].y=Math.max(ends[k].y,ends[k-1].y+16);
+  ends.at(-1).y=Math.min(ends.at(-1).y,mt+ih);
+  for(let k=ends.length-2;k>=0;k--)ends[k].y=Math.min(ends[k].y,ends[k+1].y-16);
   order.forEach(i=>{
     const a=cum[i],d='M'+a.map((v,k)=>X(k).toFixed(2)+','+Y(v).toFixed(2)).join('L');
     const lead=i===leader,len=Math.ceil(iw+ih*2);
@@ -2245,18 +2249,47 @@ function drawChart(){
     const e=ends.find(o=>o.i===i);
     g+=`<circle cx="${X(a.length-1)}" cy="${Y(a[a.length-1])}" r="${lead?4.5:3.5}" fill="${PCOL[i]}"/><text x="${X(a.length-1)+10}" y="${e.y+4}" fill="${PCOL[i]}" style="paint-order:stroke;stroke:#fff;stroke-width:4px;font-weight:${lead?700:500}">${esc(P[i])}</text>`;
   });
-  g+=`<g id="ctipG" style="display:none"><line id="ctipL" y1="${mt}" y2="${mt+ih}" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="3 3"/>${P.map((_,i)=>`<circle data-ci="${i}" r="5" fill="${PCOL[i]}" stroke="#fff" stroke-width="2"/>`).join('')}</g><rect x="${ml}" y="0" width="${iw}" height="${H}" fill="transparent" id="ctipHit" style="cursor:crosshair"/>`;
+  // Die Auswahl wandert mit dem Finger. Match und Werte bleiben unter dem Diagramm.
+  g+=`<g id="chartMark"><line y1="${mt}" y2="${mt+ih}" stroke="var(--k600)" stroke-dasharray="3 3"/>
+    ${P.map((_,i)=>`<circle r="5" fill="${PCOL[i]}" stroke="#fff" stroke-width="2"/>`).join('')}
+    <rect x="-16" y="${H-22}" width="32" height="22" rx="7" fill="var(--k600)"/>
+    <text y="${H-7}" text-anchor="middle" fill="white"></text></g>`;
   svg.innerHTML=g;
-  let tip=box.querySelector('.ctip');if(!tip){tip=document.createElement('div');tip.className='ctip';tip.hidden=true;box.appendChild(tip)}tip.hidden=true;
-  const show=k=>{
-    const G=svg.querySelector('#ctipG');G.style.display='';svg.querySelector('#ctipL').setAttribute('x1',X(k));svg.querySelector('#ctipL').setAttribute('x2',X(k));
-    G.querySelectorAll('circle').forEach(c=>{const i=+c.dataset.ci;c.setAttribute('cx',X(k));c.setAttribute('cy',Y(cum[i][k]))});
-    const rows=P.map((_,i)=>i).sort((a,b)=>cum[b][k]-cum[a][k]).map(i=>`<div><i style="background:${PCOL[i]}"></i><span>${esc(P[i])}</span><b class="num">${sgn(cum[i][k])}</b></div>`).join('');
-    tip.innerHTML=`<small>${k?'Nach Match '+k+', '+esc(dshort(ms[k-1].date)):'Vor dem ersten Match'}</small>${k?`<p>${esc(mLine(ms[k-1]))}</p>`:''}${rows}`;tip.hidden=false;
-    tip.style.left='0px';const tw=tip.offsetWidth,left=Math.max(0,Math.min(W-tw,X(k)+12+tw>W?X(k)-12-tw:X(k)+12));tip.style.left=left+'px'};
-  if(!box.dataset.sc){box.dataset.sc=1;scrubOn(box,x=>{const r=box.getBoundingClientRect();return Math.max(0,Math.min(box._n,Math.round((x-r.left-ml)/iw*box._L)))},k=>box._show(k));
-    box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){const t=box.querySelector('.ctip');if(t)t.hidden=true;const G=box.querySelector('#ctipG');if(G)G.style.display='none'}})}
-  box._n=ms.length;box._L=L;box._show=show;
+  const mark=$('chartMark'),ticks=svg.querySelectorAll('[data-tick]');
+  const team=t=>ts(t).map(i=>P[i]).join(' & ');
+  const prev=$('chartPrev'),next=$('chartNext'),values=$('chartValues');
+  let index;
+  function show(k){
+    k=Math.max(0,Math.min(L,k));
+    if(index===k)return;
+    index=k;
+    mark.setAttribute('transform',`translate(${X(k)} 0)`);
+    mark.querySelectorAll('circle').forEach((c,i)=>c.setAttribute('cy',Y(cum[i][k])));
+    mark.querySelector('text').textContent=k;
+    ticks.forEach(t=>t.style.display=Math.abs(X(+t.dataset.tick)-X(k))<30?'none':'');
+    const m=ms[k-1],v=m&&mv(m);
+    const title=m?`Match ${k}${W<300?'':'/'+L} · ${dtab(m.date)}${isAll()?' · S'+m.season:''}${wOf(m)>1?' · ×2':''}`:'Vor dem ersten Match';
+    const score=$('chartScore');
+    $('chartTitle').textContent=title;
+    score.innerHTML=m?`${esc(team(v.f))} <b>${v.sets.map(x=>x.join(':')).join(' ')}</b> ${esc(team(v.b))}`:'Alle starten bei 0';
+    const scores=cum.map(line=>sgn(line[k]));
+    values.querySelectorAll('b').forEach((el,i)=>el.textContent=scores[i]);
+    box.setAttribute('aria-valuenow',k);
+    box.setAttribute('aria-valuetext',`${title}. ${score.textContent}. ${P.map((name,i)=>name+' '+scores[i]).join(', ')}`);
+    prev.setAttribute('aria-disabled',k===0);
+    next.setAttribute('aria-disabled',k===L);
+  }
+  prev.onclick=()=>show(index-1);
+  next.onclick=()=>show(index+1);
+  box.onkeydown=e=>{
+    const k={ArrowRight:index+1,ArrowUp:index+1,ArrowLeft:index-1,ArrowDown:index-1,Home:0,End:L}[e.key];
+    if(Number.isInteger(k)){e.preventDefault();show(k)}
+  };
+  // Die Listener bleiben beim Drehen des Geräts erhalten, die Breite ändert sich.
+  if(!box._show)scrubOn(box,x=>box._toMatch(x),k=>box._show(k));
+  box._toMatch=x=>Math.round((x-box.getBoundingClientRect().left-ml)/iw*L);
+  box._show=show;
+  show(Number(box.getAttribute('aria-valuenow')??L));
   box.classList.toggle('draw',chartFirst&&motion);chartFirst=false;
 }
 
@@ -2476,7 +2509,14 @@ function renderPanelInner(){
   const s=cur(),ms=viewMs(),st=stats(ms),el=$('panel');
   if(S.tab==='spieler'){
     const profiles=P.map((name,i)=>`<button data-player="${i}">${bdg(i)}${esc(name)}<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>`).join('');
-    el.innerHTML=`<div class="profile-links">${profiles}</div>`+(ms.length?`<div class="chartbox"><h3>${isAll()?'So hat sich die Games-Bilanz über alle Saisons entwickelt':'So hat sich die Saison entwickelt'}</h3><p class="sub" style="margin:0">Games-Bilanz nach jedem Match</p><div class="chart" id="verlauf" role="img" aria-label="Games-Bilanz pro Spieler im Saisonverlauf"><svg></svg></div></div>`:'<p class="empty">Noch keine Matches in dieser Saison.</p>');
+    el.innerHTML=`<div class="profile-links">${profiles}</div>`+(ms.length?`<div class="chartbox"><h3>${isAll()?'So hat sich die Games-Bilanz über alle Saisons entwickelt':'So hat sich die Saison entwickelt'}</h3><p class="sub" style="margin:0">${hasW(ms)?'Gewichtete Games-Bilanz':'Games-Bilanz'} · Tippen oder wischen</p>
+      <div class="chart" id="verlauf" role="slider" tabindex="0" aria-label="Match im Verlauf der Games-Bilanz" aria-valuemin="0" aria-valuemax="${ms.length}"><svg aria-hidden="true"></svg></div>
+      <div class="chart-readout num">
+        <div class="curve-readout"><button id="chartPrev" aria-label="Vorheriges Match">‹</button>
+          <div aria-live="polite" aria-atomic="true"><strong id="chartTitle"></strong><span id="chartScore"></span></div>
+          <button id="chartNext" aria-label="Nächstes Match">›</button></div>
+        <div class="chart-values" id="chartValues">${P.map((name,i)=>`<div style="color:${PCOL[i]}">${esc(name)}<b></b></div>`).join('')}</div>
+      </div></div>`:'<p class="empty">Noch keine Matches in dieser Saison.</p>');
   }else if(S.tab==='teams'){
     const tmap={};st.teams.forEach(t=>tmap[tk(t.t)]=t);
     const best=st.teams[0]&&st.teams[0].m?tk(st.teams[0].t):'';
