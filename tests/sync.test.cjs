@@ -7,6 +7,10 @@ const vm = require('node:vm');
 const read = file => readFileSync(join(__dirname, '../docs', file), 'utf8');
 const loader = read('gh-loader.js');
 const html = read('index.html');
+const currentId = read('version.txt').trim();
+const next = require('../scripts/version.cjs')(file => file === 'index.html'
+  ? html.replace('function loadSeason(text)', 'function loadSeason( text )') : readFileSync(join(__dirname, '../docs', file)));
+const nextId = next['version.txt'].trim(), nextHtml = next['index.html'];
 const source = html.split('<script type="text/plain" id="app">')[1].split('</script>')[0];
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const entry = { id: 'm1', date: '2026-12-06', season: 2, at: 1, fun: false,
@@ -17,10 +21,11 @@ const encoded = data => JSON.stringify(data);
 const A = 'a'.repeat(40), B = 'b'.repeat(40);
 
 async function phone(options = {}) {
-  const state = { data: start, sha: A, reads: 0, pages: 0, reloads: 0, writes: 0, ...options };
+  const state = { data: start, sha: A, reads: 0, pages: 0, probes: 0, reloads: 0, writes: 0, ...options };
   const handlers = {}, timers = new Map(), nodes = {}, values = state.session ?? new Map();
   const element = id => nodes[id] ??= { style: {}, innerHTML: '', setAttribute() {}, before() {}, remove() {},
     appendChild(child) { if (child.tag === 'button') state.login = child; }, querySelectorAll: () => [], addEventListener() {} };
+  element('appVersion').content = currentId;
   element('data').textContent = encoded(start);
   element('app').textContent = source;
   element('style').textContent = html.split('<style>')[1].split('</style>')[0];
@@ -28,7 +33,7 @@ async function phone(options = {}) {
   const local = { getItem: k => values.get(k), setItem: (k,v) => values.set(k,v), removeItem: k => values.delete(k) };
   if (state.owner) local.setItem('padel-gh-token', 'test');
   const doc = { hidden: false, addEventListener: listen, getElementById: element, createElement: tag => ({...element(tag),tag}),
-    querySelector: element, querySelectorAll: () => [], head: { querySelector: element },
+    querySelector: element, querySelectorAll: sel => sel === '.toast.action' && state.toast ? [{}] : [], head: { querySelector: element },
     body: { innerHTML: '', appendChild(node) {
       if (node.tag !== 'script') return;
       const script = node.textContent.replace('/* ---------- Start ---------- */', `
@@ -42,12 +47,21 @@ async function phone(options = {}) {
     prompt: () => 'test', alert: msg => { state.message = msg; },
     Date: state.clock || Date, document: doc, window: {}, addEventListener: listen, localStorage: local, sessionStorage: local,
     ResizeObserver: class { observe() {} }, innerWidth: state.width || 390, matchMedia: () => ({ matches: false }),
-    location: { reload() { state.reloads++; } }, TextEncoder, TextDecoder, btoa, atob, AbortController,
+    URL, location: { href: state.href || 'https://padel.test/padel/?a=1#tab',
+      replace(url) { state.target = url; state.reloads++; }, reload() { state.reloads++; } }, TextEncoder, TextDecoder, btoa, atob, AbortController,
     setInterval(f, ms) { state.poll = f; state.period = ms; },
     setTimeout(f, ms) { timers.set(f, ms); return f; }, clearTimeout(f) { timers.delete(f); },
     async fetch(url, opts = {}) {
       if (opts.method === 'PUT') { state.writes++; throw Error('kein Schreibzugriff'); }
-      if (url === './') {
+      if (url.startsWith('version.txt?')) {
+        state.probes++;
+        assert.equal(opts.cache, 'no-store');
+        if (state.probeDelay) await state.probeDelay;
+        if (state.offline) throw Error('offline');
+        return { ok: !state.httpError, text: async () => state.version ?? currentId };
+      }
+      if (url.includes('padel-v=')) {
+        assert.equal(opts.cache, 'reload');
         state.pages++;
         if (state.htmlDelay) await state.htmlDelay;
         return { ok: true, text: async () => state.html ?? html };
@@ -174,7 +188,7 @@ test('Parallele Auslöser bündeln, Seite und Daten unabhängig laden', async ()
   const s = await phone();
   const before = s.reads;
   let done;
-  s.htmlDelay = new Promise(resolve => { done = resolve; });
+  s.probeDelay = new Promise(resolve => { done = resolve; });
   s.data = updated;
   const batch = [s.poll(), s.poll(), s.poll()];
   await tick();
@@ -242,13 +256,107 @@ test('Rückkehr während eines verlorenen Netzabrufs löst genau einen Folgeabru
 });
 
 test('Versionsprüfung erkennt ein Update, aber ignoriert unvollständige HTML-Antworten', async () => {
-  const invalid = await phone({ html: '<html>offline</html>' });
-  await invalid.poll(); await tick();
-  assert.equal(invalid.reloads, 0);
-  const s = await phone({ html: html.replace('function loadSeason(text)', 'function loadSeason( text )') });
+  for (const body of ['<html>offline</html>', html, nextHtml.slice(0, -20)]) {
+    const invalid = await phone({ version: nextId, html: body });
+    await invalid.poll(); await tick();
+    assert.equal(invalid.reloads, 0);
+  }
+  const s = await phone({ version: nextId, html: nextHtml });
   await s.poll(); await tick();
   assert.equal(s.reloads, 1);
+  assert.equal(s.target, 'https://padel.test/padel/?a=1&padel-v=' + nextId + '#tab');
   assert.equal(s.writes, 0);
+});
+
+test('Nur Ergebnisse geändert: kein HTML-Abruf, kurze Wechsel gebündelt, Prüfung nach fünf Minuten', async () => {
+  let now = Date.now();
+  const s = await phone({ clock: class extends Date { static now() { return now; } } });
+  s.data = updated;
+  await s.poll(); await tick();
+  assert.equal(s.ui().S.matches.length, 2);
+  await s.fire('visibilitychange'); await s.fire('pageshow', { persisted: true });
+  assert.equal(s.probes, 1);
+  assert.equal(s.pages, 0);
+  assert.equal(s.reloads, 0);
+  now += 60000;
+  await s.fire('visibilitychange');
+  assert.equal(s.probes, 2);
+  now += 299999;
+  await s.poll(); await tick();
+  assert.equal(s.probes, 2);
+  now++;
+  s.version = nextId; s.html = nextHtml;
+  await s.poll(); await tick();
+  assert.equal(s.probes, 3);
+  assert.equal(s.pages, 1);
+  assert.equal(s.reloads, 1);
+});
+
+test('Netz zurück nach Fehler oder während des Versionsabrufs', async () => {
+  for (const failure of ['offline','http','invalid','pending']) {
+    const s = await phone({ version: nextId, html: nextHtml });
+    let fail;
+    if (failure === 'pending') s.probeDelay = new Promise((_, reject) => { fail = reject; });
+    if (failure === 'invalid') s.version = 'offline';
+    if (failure === 'offline') s.offline = true;
+    if (failure === 'http') s.httpError = true;
+    await s.poll(); await tick();
+    assert.equal(s.reloads, 0);
+    s.offline = s.httpError = false; s.version = nextId; s.probeDelay = null;
+    await s.fire('online');
+    if (fail) { await s.fire('visibilitychange'); fail(Error('Abbruch')); await tick(); }
+    assert.equal(s.probes, 2);
+    assert.equal(s.reloads, 1);
+  }
+});
+
+test('Verspätete Version wartet auf Eingabe, Wiederherstellung, Rückgängig oder sichtbaren Tab', async () => {
+  for (const block of ['Eingabe','Wiederherstellung','Rückgängig','Hintergrund']) {
+    const s = await phone({ owner: true, version: nextId, html: nextHtml });
+    let finish;
+    s.htmlDelay = new Promise(resolve => { finish = resolve; });
+    await s.poll(); await tick();
+    assert.equal(s.pages, 1);
+    if (block === 'Hintergrund') s.doc.hidden = true;
+    else if (block === 'Rückgängig') s.toast = true;
+    else s.element('layer').innerHTML = block;
+    finish(); await tick();
+    assert.equal(s.reloads, 0);
+    s.doc.hidden = s.toast = false;
+    if (block === 'Hintergrund') await s.fire('visibilitychange');
+    else s.ui().closeSheet();
+    await tick();
+    assert.equal(s.reloads, 1);
+    assert.equal(s.writes, 0);
+  }
+});
+
+test('Versionswechsel unterbricht einen laufenden Schreibversuch nicht', async () => {
+  const s = await phone({ owner: true, version: nextId, html: nextHtml });
+  let finish, release;
+  s.htmlDelay = new Promise(resolve => { finish = resolve; });
+  await s.poll(); await tick();
+  s.delay = new Promise(resolve => { release = resolve; });
+  const art = await s.handle();
+  const saving = art.publish('<script type="application/json" id="data">' + encoded(updated) + '</script>');
+  finish(); await tick();
+  assert.equal(s.reloads, 0);
+  s.sha = B; release();
+  await assert.rejects(saving, { code: 'conflict' });
+  assert.equal(s.writes, 0);
+});
+
+test('Veraltete Cache-Antwort und wechselnde Serverstände lösen keine Neuladeschleife aus', async () => {
+  const session = new Map();
+  for (const expected of [1, 0]) {
+    const s = await phone({ session, version: nextId, html: nextHtml });
+    await s.poll(); await tick();
+    assert.equal(s.reloads, expected);
+  }
+  const stale = await phone({ version: nextId, html: nextHtml, href: 'https://padel.test/padel/?padel-v=' + nextId });
+  await stale.poll(); await tick();
+  assert.equal(stale.reloads, 0);
+  assert.equal(stale.pages, 0);
 });
 
 test('Kein ständiges Neuladen bei wechselnder Erreichbarkeit derselben Version', async () => {

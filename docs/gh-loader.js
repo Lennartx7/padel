@@ -154,7 +154,7 @@
           const saved = await r.json();
           if (saved.content?.sha) sessionStorage.setItem('padel-saved-sha', saved.content.sha);
         } catch (e) { /* Das Schreiben war erfolgreich, auch ohne Rückgängig. */ }
-        location.reload();
+        reload();
       } finally { saving = false }
     }
   };
@@ -171,9 +171,9 @@
     }
   };
 
-  let applyResults, initialRead;
+  let applyResults, initialRead, busy;
   window.claude = {
-    onResults(fn) { applyResults = fn },
+    onResults(fn, isBusy) { applyResults = fn; busy = isBusy },
     resumeSync() { if (deferred) check() },
     use: async n => {
       if (n === 'artifact') {
@@ -217,8 +217,8 @@
   }
 
   let dataTxt = null, checking = false, deferred = false, reloading = false;
-  let nextVersionCheck = 0, wakePending = false;
-  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML;
+  let wakePending = false;
+  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML || busy?.();
 
   // Zeit und Lesekopie gehören zusammen. Nie eine Schreibbasis aus dem Speicher erzeugen.
   const cacheKey = token ? 'padel-sync-owner' : 'padel-sync-guest';
@@ -275,29 +275,57 @@
     reload();
   }
 
-  // Den großen HTML-Abruf von der Ergebnisabfrage trennen.
+  // Nur bei einer neuen Kennung die ganze Seite holen. Ein Versionsabruf
+  // darf weder die Ergebnisabfrage aufhalten noch parallel mehrfach laufen.
+  const currentVersion = $('appVersion')?.content;
+  const versionInterval = 5 * 60000;
+  let lastVersionCheck = -Infinity, versionRunning = false, retryOnWake = false;
   async function checkVersion() {
-    if (Date.now() < nextVersionCheck) return;
-    nextVersionCheck = Date.now() + 300000;
+    if (!currentVersion || versionRunning || Date.now() - lastVersionCheck < versionInterval) return;
+    versionRunning = true;
+    retryOnWake = false;
     try {
-      const html = await timedRead(async signal => {
-        const r = await fetch('./', { signal, cache: 'no-cache' });
-        return r.ok ? r.text() : null;
+      const version = await timedRead(async signal => {
+        const r = await fetch('version.txt?t=' + Date.now(), { signal, cache: 'no-store', redirect: 'error' });
+        return r.ok ? (await r.text()).trim() : '';
       });
-      if (!html) return;
-      const script = html.match(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/)?.[1];
-      const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-      if (!script || !style || (script === $('app').textContent && style === document.querySelector('style').textContent)) return;
-      if (blocked()) { nextVersionCheck = 0; deferred = true; return }
-      const last = Number(sessionStorage.getItem('padel-rl')) || 0;
-      if (Date.now() - last > 300000) {
-        sessionStorage.setItem('padel-rl', Date.now());
-        reload();
+      if (!/^[a-f0-9]{16}$/.test(version)) return;
+      if (version === currentVersion) {
+        lastVersionCheck = Date.now();
+        return;
       }
-    } catch (e) { /* Eine fehlende Versionsprüfung hindert die Ergebnisanzeige nicht. */ }
+      if (blocked()) { deferred = true; return }
+      const target = new URL(location.href);
+      if (target.searchParams.get('padel-v') === version) return;
+      try {
+        const elapsed = Date.now() - Number(sessionStorage.getItem('padel-rl'));
+        if (elapsed >= 0 && elapsed < versionInterval) return;
+      } catch (e) { /* Ohne Speicher bleibt der Schutz über die Zieladresse. */ }
+      target.searchParams.set('padel-v', version);
+      // Pages kann beim Verteilen kurz zwei verschiedene Stände ausliefern.
+      // Dieselbe Adresse prüfen und öffnen, ohne einen Verlaufseintrag anzulegen.
+      const html = await timedRead(async signal => {
+        const r = await fetch(target.href, { signal, cache: 'reload', redirect: 'error' });
+        return r.ok ? r.text() : '';
+      });
+      if (!html.includes('<meta id="appVersion" content="' + version + '">') ||
+          !html.includes('<script defer src="gh-loader.js?v=') ||
+          !/<script type="text\/plain" id="app">[\s\S]+<\/script>\s*(?:<\/body>\s*)?(?:<\/html>\s*)?$/.test(html)) return;
+      if (blocked()) { deferred = true; return }
+      try { sessionStorage.setItem('padel-rl', Date.now()) } catch (e) {}
+      location.replace(target.href);
+      reloading = true;
+    } catch (e) { /* Bei Netzfehlern ist die nächste Prüfung sofort wieder möglich. */ }
+    finally {
+      versionRunning = false;
+      if (retryOnWake && !blocked()) checkVersion();
+    }
   }
 
   function wake() {
+    // Nach längerer Pause zeitnah prüfen, kurze App-Wechsel zusammenfassen.
+    if (versionRunning) retryOnWake = true;
+    if (Date.now() - lastVersionCheck >= 60000) lastVersionCheck = -Infinity;
     if (checking) wakePending = true;
     else check();
   }
