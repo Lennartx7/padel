@@ -16,3 +16,5 @@ Verboten: Token im Code, Skripte von fremden Servern (der Token liegt im localSt
 `docs/index.html` direkt bearbeiten, `docs/data.json` dabei nie anfassen (dort trägt Lennart über die App ein). `gh-loader.js` im Hauptordner ist die Quelle, nach Änderungen nach `docs/` kopieren.
 
 Test: `docs/` mit `python3 -m http.server` ausliefern, mit Playwright bei 375 und 390 px alle Ansichten und Reiter durchklicken, `api.github.com` per `page.route` mocken und für den Besitzermodus `padel-gh-token` in localStorage setzen.
+
+Vor jeder App-Veröffentlichung nach dem Abgleich beider Loader `node scripts/version.cjs` und danach `node --test tests/*.test.cjs` ausführen. Die geänderten Dateien einschließlich `docs/version.txt` zusammen veröffentlichen. Reine Ergebnisänderungen brauchen keine neue App-Version.

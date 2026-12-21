@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- Padel-Saison · © 2026 Lennartx7 · Alle Rechte vorbehalten. Kopieren, Weitergeben oder Veröffentlichen nur mit Erlaubnis. -->
-<html lang="de">
+<html lang="de" data-version="9b7ab1180d5e7d07">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -9,11 +9,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Padel">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=76c06e2328bdb771">
+<link rel="icon" href="icons/icon.svg?v=4986b931dcfbdbea" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=775d7e99bc9f4b09">
 <title>Padel-Saison</title>
-<script defer src="gh-loader.js?v=perf-08"></script>
+<script defer src="gh-loader.js?v=22964fd132f4cb76"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="color-scheme" content="light">
 <style>
@@ -1077,7 +1077,8 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
   .draw path.ln{stroke-dashoffset:0}
 }
 </style>
-
+</head>
+<body>
 <div class="wrap">
   <header>
     <svg class="court-lines" aria-hidden="true" viewBox="0 0 640 220" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="#fff" stroke-width="2">
@@ -2048,7 +2049,7 @@ function load3D(){
   let ok=false;try{const t=document.createElement('canvas');ok=!!(t.getContext('webgl2')||t.getContext('webgl'))}catch(e){}
   if(!ok){C3.st='fail';return}
   C3.st='loading';
-  const sc=document.createElement('script');sc.src='vendor/three.min.js';sc.async=true;sc.crossOrigin='anonymous';
+  const sc=document.createElement('script');sc.src='vendor/three.min.js?v=9274bbcec8d96168';sc.async=true;sc.crossOrigin='anonymous';
   sc.onload=()=>{C3.st='lib';load3D()};sc.onerror=()=>{C3.st='fail'};document.head.appendChild(sc);
 }
 function tryInit3D(){
@@ -3058,7 +3059,7 @@ function toast(msg,undo,next){
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
   if(undo)d.querySelector('.ud').onclick=()=>{undo();d.remove()};
   if(next)d.querySelector('.nx').onclick=()=>{d.remove();openAdd()};
-  tt=setTimeout(()=>d.remove(),next?20000:undo?9000:6000);
+  tt=setTimeout(()=>{d.remove();window.claude?.resumeSync?.()},next?20000:undo?9000:6000);
 }
 
 /* ---------- Saison-Einstellungen ---------- */
@@ -3093,7 +3094,7 @@ function loadRestore(){
   if(window.PadelRestore)return Promise.resolve();
   if(!restoreLoad)restoreLoad=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='restore.js?v=4';
+    script.src='restore.js?v=d0eacfd04b1852a8';
     script.onload=()=>window.PadelRestore?resolve():reject();
     script.onerror=reject;
     document.head.appendChild(script);
@@ -3250,9 +3251,26 @@ render();
     if(S.status==='ok'&&await user?.canEdit())art=candidate;
   }catch(e){art=null}
   S.canWrite=!!art;
-  try{const f=JSON.parse(sessionStorage.getItem('padel-flash')||'null');sessionStorage.removeItem('padel-flash');if(f&&S.canWrite){if(motion&&f.side!==null)ballFrom=f.side;firstCourt=false;setTimeout(()=>toast(f.msg,f.undo&&f.undo.id?undoSave(f.undo):null,!!f.next),300);if(motion&&f.recap)setTimeout(()=>{if(motion&&!$('layer').innerHTML)openCine(f.recap.s,f.recap.d)},f.side!==null?3600:900)}}catch(e){}
+  let flash;
+  try{
+    flash=JSON.parse(sessionStorage.getItem('padel-flash')||'null');
+    sessionStorage.removeItem('padel-flash');
+  }catch(e){}
+  if(flash&&S.canWrite){
+    if(motion&&flash.side!==null)ballFrom=flash.side;
+    firstCourt=false;
+    setTimeout(()=>{
+      toast(flash.msg,flash.undo?.id?undoSave(flash.undo):null,!!flash.next);
+      window.claude?.saveNoticeReady?.();
+    },300);
+    if(motion&&flash.recap)setTimeout(()=>{
+      if(motion&&!$('layer').innerHTML)openCine(flash.recap.s,flash.recap.d);
+    },flash.side!==null?3600:900);
+  }else window.claude?.saveNoticeReady?.();
   if(S.canWrite)render();
   try{dlNs=await window.claude.use('downloads')}catch(e){dlNs=null}
 })();
 }
 </script>
+</body>
+</html>

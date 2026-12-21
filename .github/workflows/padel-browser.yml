@@ -3,9 +3,10 @@ name: Padel-Browsertest
 on:
   push:
     paths:
-      - 'docs/index.html'
-      - 'docs/*.js'
-      - 'tests/restore-browser.cjs'
+      - 'docs/**'
+      - '!docs/data.json'
+      - 'tests/*-browser.cjs'
+      - 'scripts/version.cjs'
       - '.github/workflows/padel-browser.yml'
   pull_request:
     branches: [main]
@@ -16,8 +17,16 @@ permissions:
 
 jobs:
   tests:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    name: Browser (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    env:
+      TZ: Europe/Berlin
+      PADEL_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,9 +35,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Wiederherstellung im Browser prüfen
-        env:
-          TZ: Europe/Berlin
+      - name: Passenden Playwright-Browser installieren
         run: |
           npm install --prefix "$RUNNER_TEMP/padel-test" --ignore-scripts --no-audit --no-fund playwright-core@1.55.1
+          node "$RUNNER_TEMP/padel-test/node_modules/playwright-core/cli.js" install --with-deps "$PADEL_BROWSER"
+      - name: Version, Abgleich, Eingabe und Wiederherstellung prüfen
+        run: |
           NODE_PATH="$RUNNER_TEMP/padel-test/node_modules" node tests/restore-browser.cjs

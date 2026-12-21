@@ -1,5 +1,5 @@
-// Playwright mit installiertem Chrome. Alle HTTP-Ziele werden lokal simuliert.
-const { chromium } = require('playwright-core');
+// Playwright mit PADEL_BROWSER=chromium oder webkit, lokal standardmäßig Chrome. Alle HTTP-Ziele werden lokal simuliert.
+const { chromium, webkit } = require('playwright-core');
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
@@ -101,12 +101,24 @@ async function check(browser, width, owner, count = 0) {
   page.setDefaultTimeout(8000);
   const errors = [], writes = [];
   let latest = 'a'.repeat(40), saved = current;
+  const release = read('version.txt').toString().trim();
+  let oldPage = !count, offerUpdate = false, transitions = 0;
   page.on('pageerror', e => errors.push(e.message));
   if (owner) await page.addInitScript(() => localStorage.setItem('padel-gh-token', 'test'));
   await page.route('**/*', route => {
     const req = route.request(), u = new URL(req.url());
     if (u.origin + '/' === url) {
       const file = u.pathname.slice(1) || 'index.html';
+      if (file === 'version.txt' && oldPage && !offerUpdate) return route.fulfill({ body: '0000000000000000' });
+      if (file === 'version.txt') return route.fulfill({ contentType: 'text/plain', body: release });
+      if (file === 'index.html' && oldPage && !u.searchParams.has('padel-v')) {
+        const old = read(file).toString().replace('data-version="' + release + '"', 'data-version="0000000000000000"');
+        return route.fulfill({ contentType: 'text/html', body: old });
+      }
+      if (file === 'index.html' && req.isNavigationRequest() && u.searchParams.has('padel-v')) {
+        oldPage = false;
+        transitions++;
+      }
       if (['index.html','gh-loader.js','restore.js'].includes(file))
         return route.fulfill({ contentType: file.endsWith('.html') ? 'text/html' : 'text/javascript', body: read(file) });
       if (file === 'data.json') return route.fulfill({ json: current });
@@ -142,6 +154,20 @@ async function check(browser, width, owner, count = 0) {
     await page.goto(url);
     await page.locator('#ghFoot').waitFor();
     if (count) return await checkEntries(page, count, writes);
+    // Ein Update während eines offenen Profils oder einer Eingabe erst nach dem Schließen übernehmen.
+    const open = owner ? (width < 860 ? '#openAdd2' : '#openAdd') : '#ladder .lrow';
+    await page.locator(open).first().click();
+    const chip = page.locator('.chips [data-side="0"][data-v="5"]').first();
+    if (owner) await chip.click();
+    offerUpdate = true;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    if (owner) assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+    assert.equal(transitions, 0);
+    await page.locator(owner ? '#cancel' : '#dClose').click();
+    await page.locator('html[data-version="' + release + '"] #ghFoot').waitFor();
+    assert.equal(page.url(), url);
+    assert.equal(transitions, 1);
+    assert.equal(writes.length, 0);
     await require('./sync-browser.cjs')(page, owner, width, current, version);
     // Prüfen, ob die feste Eingabe oder die Navigation auf dem Handy etwas verdeckt.
     const mobile = width < 860;
@@ -361,10 +387,14 @@ async function check(browser, width, owner, count = 0) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ channel: 'chrome' });
+  const engine = process.env.PADEL_BROWSER || 'chrome';
+  assert.ok(['chrome', 'chromium', 'webkit'].includes(engine), 'Unbekannter Browser');
+  const browser = engine === 'webkit' ? await webkit.launch() :
+    await chromium.launch(engine === 'chrome' ? { channel: 'chrome' } : {});
+  console.log('Browser', engine, browser.version());
   try {
     // Start, Bildschirmwechsel und sichtbaren Platz vor den Eingabeabläufen prüfen.
-    await require('./performance-browser.cjs')(browser);
+    if (engine !== 'webkit') await require('./performance-browser.cjs')(browser);
     for (const count of [2, 3]) {
       console.log('Ergebniseingabe', count * 30 + ' Minuten');
       await check(browser, 375, true, count);

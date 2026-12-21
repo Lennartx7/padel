@@ -154,7 +154,7 @@
           const saved = await r.json();
           if (saved.content?.sha) sessionStorage.setItem('padel-saved-sha', saved.content.sha);
         } catch (e) { /* Das Schreiben war erfolgreich, auch ohne Rückgängig. */ }
-        location.reload();
+        reload();
       } finally { saving = false }
     }
   };
@@ -174,6 +174,7 @@
   let applyResults, initialRead;
   window.claude = {
     onResults(fn) { applyResults = fn },
+    saveNoticeReady() { afterSave = false; if (deferred && !blocked()) check() },
     resumeSync() { if (deferred) check() },
     use: async n => {
       if (n === 'artifact') {
@@ -217,8 +218,19 @@
   }
 
   let dataTxt = null, checking = false, deferred = false, reloading = false;
-  let nextVersionCheck = 0, wakePending = false;
-  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML;
+  const version = document.documentElement?.dataset?.version;
+  // Nach erfolgreichem Wechsel bleibt der normale Link teilbar.
+  if (version) {
+    const current = new URL(location.href);
+    if (current.searchParams.get('padel-v') === version) {
+      current.searchParams.delete('padel-v');
+      try { history.replaceState(history.state, '', current.href) } catch (e) { /* Link mit Kennung behalten. */ }
+    }
+  }
+  let nextVersionCheck = 0, versionBusy = false, retryVersion = false, wakePending = false;
+  let afterSave = false;
+  const actionOpen = () => afterSave || document.querySelectorAll?.('.toast.action').length > 0;
+  const blocked = () => document.hidden || saving || reloading || !!$('layer')?.innerHTML || actionOpen();
 
   // Zeit und Lesekopie gehören zusammen. Nie eine Schreibbasis aus dem Speicher erzeugen.
   const cacheKey = token ? 'padel-sync-owner' : 'padel-sync-guest';
@@ -275,26 +287,55 @@
     reload();
   }
 
-  // Den großen HTML-Abruf von der Ergebnisabfrage trennen.
+  // Nur bei einer anderen Kennung die vollständige Seite mit frischem Cache-Schlüssel prüfen.
   async function checkVersion() {
-    if (Date.now() < nextVersionCheck) return;
-    nextVersionCheck = Date.now() + 300000;
+    if (!version || versionBusy || Date.now() < nextVersionCheck) return;
+    versionBusy = true;
+    const now = Date.now();
+    nextVersionCheck = now + 60000;
     try {
-      const html = await timedRead(async signal => {
-        const r = await fetch('./', { signal, cache: 'no-cache' });
-        return r.ok ? r.text() : null;
+      const target = await timedRead(async signal => {
+        const r = await fetch('version.txt', { signal, cache: 'no-store', redirect: 'error' });
+        if (!r.ok) return;
+        const id = (await r.text()).trim();
+        if (!/^[a-f0-9]{16}$/.test(id)) return;
+        if (id === version) {
+          nextVersionCheck = now + 300000;
+          return;
+        }
+        // Nach einer veralteten Navigation frühestens fünf Minuten später erneut versuchen.
+        const url = new URL(location.href);
+        const stale = url.searchParams.get('padel-v') === id;
+        let last = 0;
+        try { last = Number(sessionStorage.getItem('padel-rl')) } catch (e) {}
+        if (last > 0 && last <= now && now - last < 300000) { nextVersionCheck = last + 300000; return }
+        if (stale && !last) return;
+        if (stale) url.searchParams.delete('padel-v');
+        else url.searchParams.set('padel-v', id);
+        // Während eines Pages-Rollouts können Kennung und HTML kurz auseinanderliegen.
+        const page = await fetch(url.href, { signal, cache: 'reload', redirect: 'error' });
+        if (!page.ok) return;
+        const html = await page.text();
+        if (html.includes('<html lang="de" data-version="' + id + '">') &&
+            html.includes('<script type="text/plain" id="app">') && html.trimEnd().endsWith('</html>')) return url;
       });
-      if (!html) return;
-      const script = html.match(/<script type="text\/plain" id="app">([\s\S]*?)<\/script>/)?.[1];
-      const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-      if (!script || !style || (script === $('app').textContent && style === document.querySelector('style').textContent)) return;
+      if (!target) return;
       if (blocked()) { nextVersionCheck = 0; deferred = true; return }
-      const last = Number(sessionStorage.getItem('padel-rl')) || 0;
-      if (Date.now() - last > 300000) {
-        sessionStorage.setItem('padel-rl', Date.now());
-        reload();
+      try { sessionStorage.setItem('padel-rl', Date.now()) } catch (e) { /* Der URL-Parameter bleibt als Schutz. */ }
+      location.replace(target.href);
+      reloading = true;
+    } catch (e) { /* Beim nächsten Abgleich erneut versuchen. */ }
+    finally {
+      versionBusy = false;
+      if (retryVersion) {
+        retryVersion = false;
+        if (!reloading && nextVersionCheck <= now + 60000) {
+          nextVersionCheck = 0;
+          if (blocked()) deferred = true;
+          else checkVersion();
+        }
       }
-    } catch (e) { /* Eine fehlende Versionsprüfung hindert die Ergebnisanzeige nicht. */ }
+    }
   }
 
   function wake() {
@@ -365,7 +406,11 @@
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake() });
     addEventListener('pageshow', event => { if (event.persisted) { reloading = false; wake() } });
-    addEventListener('online', wake);
+    addEventListener('online', () => {
+      if (versionBusy) retryVersion = true;
+      else nextVersionCheck = 0;
+      wake();
+    });
     setInterval(check, 60000);
     setTimeout(check, 5000);
   }
@@ -393,9 +438,10 @@
     } catch (e) { failed = true }
     if (dataTxt) $('data').textContent = dataTxt.replace(/</g, '\\u003c');
     try {
-      const version = sessionStorage.getItem('padel-saved-sha');
+      const savedSha = sessionStorage.getItem('padel-saved-sha');
       sessionStorage.removeItem('padel-saved-sha');
-      if (!base || version !== base.sha) sessionStorage.removeItem('padel-flash');
+      if (!base || savedSha !== base.sha) sessionStorage.removeItem('padel-flash');
+      else afterSave = !!sessionStorage.getItem('padel-flash');
     } catch (e) {}
     if (owner && !base && !deferred) {
       const warning = document.createElement('div');
