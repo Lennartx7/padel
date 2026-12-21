@@ -10,6 +10,7 @@ const script = new vm.Script(source.replace('/* ---------- Start ---------- */',
   render = () => {};
   globalThis.app = { S, P, seasonMatches, viewMs, stats, unweighted, shRank, dayInfo, seasonPlan,
     playerRun, playerRecord, formWindows, seasonRecord, profileAverage,
+    leaders, recapCards, cineData, remainingSlots, suggest, duelsLeft,
     seasonLen, seasonDone, eloRun, eloView, titleChance, preChance, serial };
 `), { filename: 'docs/index.html#app' });
 const names = ['Lennart', 'Steven', 'Elia', 'JB'];
@@ -272,6 +273,31 @@ test('Bei gleicher Bilanz und gleichen Games entscheiden Siege, danach gibt es g
   assert.deepEqual(plain(app.shRank(rows)), [1, 1, 3, 3]);
   app.update(data([match(1, [6, 4], { n: 2 }), match(2, [4, 6], { n: 2 })]));
   assert.deepEqual(plain(app.shRank(table(app))), [1, 1, 1, 1]);
+});
+
+test('Rückblick und Matchday zeigen die Tabellenplätze auch bei gleicher Bilanz', () => {
+  const app = start(data([match(1, [4, 6]), match(2, [5, 6]), match(3, [6, 4])]));
+  assert.deepEqual(Array.from(app.leaders(table(app)), p => p.name), ['Elia','JB']);
+  assert.equal(app.recapCards(2)[0].h, 'Elia und JB teilen sich Platz 1');
+  const film = app.cineData(2, today);
+  assert.deepEqual(Array.from(film.after, p => p.rank), [3,3,1,1]);
+  assert.equal(new Set(film.after.map(p => p.row)).size, 4);
+  app.update(data([match(1, [6, 4], { n: 2 }), match(2, [4, 6], { n: 2 })]));
+  assert.equal(app.recapCards(2)[0].h, 'Lennart, Steven, Elia und JB teilen sich Platz 1');
+  assert.deepEqual(Array.from(app.cineData(2, today).after, p => p.rank), [1,1,1,1]);
+});
+
+test('Vorschau, direkte Duelle und Prognose folgen dem Spielplan ab der Vorsaison', () => {
+  const app = start(data([games[0]], { season: 3, days: 1, start: 2 }));
+  assert.deepEqual(plain(app.suggest([], 3)), [1,1,1]);
+  assert.deepEqual(plain(app.remainingSlots(3)), [[1,1],[1,2],[1,2]]);
+  assert.deepEqual(plain(app.duelsLeft(0, 2, [])), { n: 0, w: 0 });
+  assert.deepEqual(plain(app.duelsLeft(0, 3, [])), { n: 3, w: 5 });
+  app.update(data([games[0]], { days: 2 }));
+  assert.deepEqual(plain(app.remainingSlots(2)), [[0,2],[0,2],[1,1],[1,2],[1,2]]);
+  app.update(data(games.slice(0,2), { days: 2, ended: today }));
+  assert.deepEqual(plain(app.remainingSlots(2)), [[1,1],[1,2],[1,2]]);
+  assert.equal(app.remainingSlots(2).length, app.seasonLen(2)-2);
 });
 
 test('Satzsieg trotz negativer Games-Bilanz, Elo nach Game-Anteil', () => {

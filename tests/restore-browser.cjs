@@ -75,6 +75,27 @@ async function checkEntries(page, count, writes) {
   assert.ok(await at('#save').isDisabled());
 }
 
+async function checkPodium(page) {
+  // Beide haben +6, aber Lennart gewinnt drei Matches und Steven zwei.
+  const first = { ...game(1), season: 1, a: ['Lennart','Steven'], b: ['Elia','JB'], sets: [[6,0]] };
+  const rest = [[6,4],[6,4],[2,6]].map((score,i) => ({ ...game(i+2), season: 1, sets: [score] }));
+  for (const [matches, names, ranks] of [
+    [[first,...rest], 'Lennart', ['2','1','3']],
+    [[first], 'Lennart und Steven', ['1','1','3','3']],
+    [[first,{ ...first, id: 'm2', at: first.at+1, sets: [[0,6]] }], 'Lennart, Steven, Elia und JB', ['1','1','1','1']]
+  ]) {
+    await page.route('**/data.json?*', r => r.fulfill({ json: { cfg, matches } }), { times: 1 });
+    await page.goto(url);
+    await page.locator('#kicker [data-v="1"]').click();
+    assert.ok((await page.locator('#title').textContent()).startsWith(names + ' '));
+    assert.deepEqual(await page.locator('.pod .blk').allTextContents(), ranks);
+    assert.ok(await page.locator('.podium').evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await page.locator('#tab-saisons').click();
+    assert.equal(await page.locator('.sc-champ b').textContent(), names);
+    assert.equal(await page.locator('.sc-champ small').textContent(), names === 'Lennart' ? 'Sieger' : 'Geteilter Sieg');
+  }
+}
+
 async function check(browser, width, owner, count = 0) {
   const page = await browser.newPage({ viewport: { width, height: 780 }, hasTouch: width < 800, reducedMotion: 'reduce', serviceWorkers: 'block' });
   page.setDefaultTimeout(8000);
@@ -264,6 +285,7 @@ async function check(browser, width, owner, count = 0) {
     await page.locator('.mrow').first().waitFor();
     await layout();
     if (!owner) {
+      if (width === 360 || width === 1280) await checkPodium(page);
       assert.equal(await page.locator('[data-edit], [data-pair]').count(), 0);
       assert.equal(await page.locator('#openCfg').isVisible(), false);
       assert.equal(await page.locator('#restore').count(), 0);
