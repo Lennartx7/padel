@@ -37,7 +37,7 @@ module.exports = async function measure(browser) {
     const stats = window.bootStats = { rows: 0, courts: 0 };
     const watch = new MutationObserver(list => {
       for (const change of list) {
-        if (change.target.id === 'ladder' && change.target.querySelector('.lrow')) {
+        if (change.target.id === 'ladder' && change.target.querySelector('.lrow[data-k]')) {
           stats.rows++;
           if (stats.rows === 1) requestAnimationFrame(() => { stats.table = Math.round(performance.now()); });
         }
