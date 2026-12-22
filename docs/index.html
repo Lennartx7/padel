@@ -3,9 +3,9 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="4db6fe85525d85c8">
+<meta id="appVersion" content="19d357499cdf4b4e">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0F5BD1">
+<meta name="theme-color" content="#082d75">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -33,7 +33,7 @@
   --display:"Court Display","Barlow Condensed",system-ui,sans-serif;
   --radius:11px;--card-radius:18px;--pad:20px;--touch:44px;
   --elevation:0 2px 3px #142c4c04,0 6px 20px #142c4c06;
-  --quick:140ms;--pace:240ms;--ease:cubic-bezier(.2,.75,.2,1)
+  --quick:140ms;--pace:240ms;--ease:cubic-bezier(.2,.75,.2,1);--drawer:cubic-bezier(.32,.72,0,1)
 }
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--ink)}
@@ -242,11 +242,10 @@ tr.pick{cursor:pointer}
 .champ strong{font:600 28px/1.2 var(--display)}
 .fab{position:fixed;left:0;right:0;bottom:0;padding:12px max(5vw,16px) calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(to top,#fff 70%,rgba(255,255,255,0));display:none;justify-content:center;z-index:5}
 .fab .btn{width:100%;max-width:420px;justify-content:center}
-.sheet-bg{position:fixed;inset:0;background:rgba(16,39,94,.28);z-index:10;display:flex;align-items:flex-end;justify-content:center;animation:fade .2s var(--ease)}
-.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92svh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 24px rgba(0,0,0,.08);animation:up .3s var(--ease)}
+.sheet-bg{position:fixed;inset:0;background:rgba(16,39,94,.28);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:92svh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));box-shadow:0 8px 24px rgba(0,0,0,.08)}
 @media(min-width:700px){.sheet-bg{align-items:center}.sheet{border-radius:18px;padding:24px}.d-head.pc{margin-left:-24px;margin-right:-24px;padding:20px 24px}}
 @keyframes fade{from{opacity:0}}
-@keyframes up{from{transform:translateY(24px);opacity:0}}
 .sheet h2{margin-bottom:4px}
 .restore-stack{display:grid;gap:8px;margin-top:12px}
 .restore-stack .btn{width:100%;height:auto;min-height:46px;justify-content:center;text-align:center;padding:10px 12px;line-height:1.35}
@@ -283,7 +282,7 @@ input[type=date],select{font:inherit;font-size:16px;height:var(--touch);padding:
 .sticky{margin-top:16px;position:sticky;bottom:0;background:var(--surface);margin:0 -16px;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
 @media(min-width:700px){.sticky{margin:0 -24px;padding:12px 24px 24px}}
 @media(max-width:600px){.sticky .btn{flex:1;justify-content:center}}
-.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.12);animation:up .3s var(--ease);font-size:14px;width:max-content;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:12px 16px;display:flex;gap:12px;align-items:center;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:14px;width:max-content;max-width:calc(100% - 32px)}
 .toast.action{flex-wrap:wrap;width:min(calc(100vw - 32px),420px);gap:6px 12px}
 .toast.action span{flex:1 1 100%;white-space:pre-line}
 .toast button{color:var(--k300);font-weight:500;padding:4px 8px}
@@ -452,7 +451,7 @@ button.pslot:active{transform:scale(.97);background:var(--k100)}
 .md-tabs button:focus-visible{outline:2px solid var(--k600);outline-offset:2px}
 @media(max-width:600px){.md-tabs{margin:-4px -16px 12px;padding:4px 16px;scroll-padding:0 16px}}
 .share{justify-content:center;flex:1 1 220px}
-.sharetxt{width:100%;font:inherit;font-size:15px;line-height:1.5;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;resize:none;background:var(--g50)}
+.sharetxt{width:100%;font:inherit;line-height:1.5;color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;resize:none;background:var(--g50)}
 .shot-wrap{margin:16px 0}
 #shareNote:empty{display:none}
 .shot{display:block;width:100%;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
@@ -475,7 +474,7 @@ header .sub,header #lead,header .ring-t span,header .season-top{color:rgba(255,2
 #refreshResults{min-height:var(--touch);display:inline-flex;gap:6px;align-items:center;justify-content:center;padding:0 10px;min-width:118px;font-weight:600;border-radius:var(--radius);background:rgba(255,255,255,.12)}
 #refreshResults:disabled{cursor:progress}
 #refreshResults:active{background:rgba(0,0,0,.15)}
-@media(hover:hover){#refreshResults:hover{background:rgba(255,255,255,.18)}}
+@media(hover:hover) and (pointer:fine){#refreshResults:hover{background:rgba(255,255,255,.18)}}
 #refreshResults:disabled svg{animation:syncTurn 1s linear infinite}
 @keyframes syncTurn{to{transform:rotate(360deg)}}
 header .ring-t b{color:#fff}
@@ -513,7 +512,7 @@ td .bdg{margin-right:8px}
 .split .lrow.first .bar{background:rgba(15,31,51,.2)}
 .split .lrow.first .bar::after{background:var(--ink)}
 .lrow.first .gcap span{color:var(--ink)}
-.lrow.first.tap:hover{background:#D3E832}
+@media(hover:hover) and (pointer:fine){.lrow.first.tap:hover{background:#D3E832}}
 /* Spielerkarte im Profil */
 .d-head.pc{top:0;background:var(--pc);color:#fff;margin:0 -16px 6px;padding:16px;border-radius:18px 18px 0 0;box-shadow:0 6px 0 var(--ball)}
 .d-head.pc h2{font-size:40px;line-height:1}
@@ -606,6 +605,10 @@ header .summary{grid-column:1/-1}
 .rank-caption,.quick-games{display:none}
 .day-links{display:flex;gap:8px;margin-top:12px}
 .day-links:empty{display:none}
+/* Platzhalter bis zum ersten Abruf, gleich hoch wie die echten Zeilen */
+.wait{display:block;height:12px;border-radius:6px;background:var(--g50)}
+.first .wait{background:#0c1e391f}
+.lrow:has(.wait) .rank{opacity:.4}
 .day-links button{flex:1;display:grid;grid-template-columns:1fr auto;text-align:left;align-items:center;border-radius:var(--radius);background:var(--k50);color:var(--k700);padding:10px 12px;min-height:52px;font-size:14px;font-weight:600;line-height:1.35}
 .day-links small{grid-column:1;font-size:13px;font-weight:400;color:var(--muted)}
 .day-links .icon{grid-area:1/2/3/3;width:16px}
@@ -624,7 +627,7 @@ header .summary{grid-column:1/-1}
 @media(max-width:859px){
   header{grid-template-columns:1fr;gap:4px;padding-block:calc(10px + env(safe-area-inset-top,0px)) 8px}
   header .tools,header .sync,.summary summary{justify-content:space-between}
-  header .tools{gap:6px;flex-wrap:wrap}
+  header .tools{gap:6px;flex-wrap:wrap;min-height:50px}
   .summary h1{font-size:clamp(22px,6.6vw,28px)}
   header .seg-ctl.view button{padding-inline:9px}
   #openCfg{padding:0 10px}
@@ -680,7 +683,7 @@ header .summary{grid-column:1/-1}
 html{scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 body:has(#layer:not(:empty)){overflow:hidden}
 :where(button,summary,.tap){touch-action:manipulation}
-button,.tap,summary{-webkit-tap-highlight-color:transparent}
+button,.tap,summary{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 :where(.num,td,time,.note,.live,.trow,.quick-games,.day-links){font-variant-numeric:tabular-nums}
 .btn,.btn.sec,.day-links button,.profile-links button,.pslot,.x,.pen,.chips button,
 .seg-ctl button,.md-tabs button,.pairs button,.dchips button,.restore-choice,#refreshResults{
@@ -1058,15 +1061,31 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
 /* Bewegung nur als Reaktion auf eine Änderung. Die Werte selbst bleiben lesbar. */
 @keyframes tabIn{from{opacity:.68;transform:translateY(5px)}}
 @keyframes pressIn{0%{transform:scale(.94)}60%{transform:scale(1.025)}100%{transform:none}}
-@keyframes noticeIn{from{transform:translate(-50%,10px);opacity:0}}
 @keyframes revealLine{from{stroke-dashoffset:1}}
 @keyframes fadeIn{from{opacity:.55}}
 .court-lines path{stroke-dasharray:1;animation:revealLine 650ms var(--ease) both}
 #tabs button[aria-selected=true] .icon{animation:pressIn var(--pace) var(--ease)}
 details[open]>.season,details[open]>.goals,#rankDetails[open]>p,#rankDetails[open]>#howRank{animation:tabIn var(--pace) var(--ease)}
-.sheet-bg{animation:fade 160ms ease-out}
-.sheet{animation:up 240ms var(--ease)}
-.toast{animation:noticeIn 200ms var(--ease)}
+/* Fenster und Meldungen als Übergang statt Keyframes: Schließen und Wischen setzen an der aktuellen Position an. */
+.sheet-bg{transition:background-color var(--pace) ease-out}
+.sheet{position:relative;transition:transform 420ms var(--drawer)}
+.toast{transition:transform var(--pace) var(--ease),opacity var(--pace) var(--ease)}
+@starting-style{
+  .sheet-bg{background-color:transparent}
+  .sheet{transform:translateY(100%)}
+  .toast{transform:translate(-50%,16px);opacity:0}
+}
+@media(min-width:700px){
+  .sheet{transition:transform var(--pace) var(--ease),opacity var(--pace) var(--ease)}
+  @starting-style{.sheet{transform:scale(.97);opacity:0}}
+}
+.swap,.swap>.sheet{transition:none}
+.leaving{z-index:9;pointer-events:none}
+.leaving,.leaving *{transition:none!important;animation:none!important}
+@media(max-width:699px) and (pointer:coarse){
+  .sheet:not(.detail)::before,.sheet .d-head::before{content:"";position:absolute;top:7px;left:50%;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:var(--edge)}
+  .sheet .d-head.pc::before{background:#ffffff80}
+}
 .cell,.tcard{animation-duration:240ms}
 .draw path.ln{animation-duration:650ms}
 .hbar i,.dv b,.pod .blk{animation-duration:420ms}
@@ -1119,11 +1138,16 @@ details[open]>.season,details[open]>.goals,#rankDetails[open]>p,#rankDetails[ope
     <div class="top">
       <div id="standings" class="card">
         <div class="court-head"><h2><span>Einzel</span>wertung</h2><div class="seg-ctl" role="group" aria-label="Wertung" id="rankSw"><button data-r="saison" aria-pressed="true">Tabelle</button><button id="rawRank" data-r="raw" aria-pressed="false" hidden>Ohne ×2</button><button data-r="form" aria-pressed="false">Formkurve</button></div></div>
-        <div id="seasonProgress" class="num"></div>
+        <div id="seasonProgress" class="num"><span>Spieltage</span><span class="track" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
         <div class="rank-caption" id="rankCaption"><span>Spieler</span><span id="gamesLabel">Games</span><span id="weightedLabel" hidden>Mit ×2</span><span id="balanceLabel">Bilanz</span></div>
-        <div class="ladder" id="ladder"></div>
+        <div class="ladder split" id="ladder">
+          <div class="lrow first" aria-hidden="true"><span class="rank num">1</span><span class="lname"><i class="wait" style="width:96px"></i></span><span class="num quick-games"></span><span class="lstat num"><b>&nbsp;</b></span><span class="bar"></span><span class="gcap num">&nbsp;</span></div>
+          <div class="lrow" aria-hidden="true"><span class="rank num">2</span><span class="lname"><i class="wait" style="width:62px"></i></span><span class="num quick-games"></span><span class="lstat num"><b>&nbsp;</b></span><span class="bar"></span><span class="gcap num">&nbsp;</span></div>
+          <div class="lrow" aria-hidden="true"><span class="rank num">3</span><span class="lname"><i class="wait" style="width:84px"></i></span><span class="num quick-games"></span><span class="lstat num"><b>&nbsp;</b></span><span class="bar"></span><span class="gcap num">&nbsp;</span></div>
+          <div class="lrow" aria-hidden="true"><span class="rank num">4</span><span class="lname"><i class="wait" style="width:48px"></i></span><span class="num quick-games"></span><span class="lstat num"><b>&nbsp;</b></span><span class="bar"></span><span class="gcap num">&nbsp;</span></div>
+        </div>
         <p id="rawNote" hidden>Jedes Game zählt einmal. Offiziell gilt die Tabelle.</p>
-        <div class="day-links" id="dayLinks"></div>
+        <div class="day-links" id="dayLinks"><button disabled>Letzter Spieltag<small>&nbsp;</small></button><button disabled>Nächster Spieltag<small>&nbsp;</small></button></div>
         <details id="rankDetails">
           <summary id="rankLabel">Wertung und Titelchance</summary>
           <p class="note" id="ladderNote"></p>
@@ -1204,6 +1228,67 @@ function animateUI(el,frames,duration=210){
 }
 function reveal(el){
   animateUI(el,[{opacity:.72,transform:'translateY(6px)'},{opacity:1,transform:'none'}]);
+}
+// Das Fenster ist sofort zu und die Seite bedienbar, nur sein Bild fährt noch hinaus.
+let flick=0;
+const opened=id=>{const el=$(id);return el?.closest?.('.leaving')?null:el};
+function slideOut(el,done){
+  if(!el)return;
+  const finish=()=>{el.remove();done?.()};
+  if(!motion||!el.animate||!el.getClientRects().length)return finish();
+  const sheet=el.querySelector('.sheet'),part=sheet||el,toast=el.matches('.toast'),drawer=toast||sheet&&innerWidth<700;
+  const {transform,opacity}=getComputedStyle(part),{backgroundColor}=getComputedStyle(el),at=new DOMMatrix(transform),top=part.scrollTop;
+  const way=drawer?innerHeight-part.getBoundingClientRect().top:0;
+  if(!toast)document.querySelector('body>.leaving:not(.toast)')?.remove();
+  el.inert=true;el.classList.add('leaving');
+  // Ein neues Fenster darf sofort dieselben Knopf-IDs benutzen.
+  el.querySelectorAll('button[id]').forEach(b=>b.removeAttribute('id'));
+  if(el.parentNode!==document.body)document.body.append(el);
+  part.scrollTop=top;
+  // Die Kurve startet 2,25-mal so schnell wie der Durchschnitt. So geht das Tempo des Fingers ohne Ruck über.
+  const duration=flick?Math.min(320,Math.max(140,2.25*way/flick)):drawer&&!toast?260:160;
+  const to=toast&&!flick?{transform:`translate(${at.m41}px,16px)`,opacity:0}:drawer?{transform:`translate(${at.m41}px,${at.m42+way}px)`,opacity}:{transform:sheet?'scale(.98)':transform,opacity:0};
+  const opts={duration,easing:'cubic-bezier(.32,.72,0,1)',fill:'forwards'};
+  if(sheet)el.animate([{backgroundColor},{backgroundColor:'transparent'}],{...opts,easing:'ease-out'});
+  part.animate([{transform,opacity},to],opts).onfinish=finish;
+}
+// Nach unten wischen schließt. locked() lässt nur nachgeben, close(px/ms) entscheidet über das Schließen.
+function swipeDown(host,find,close,locked=()=>false){
+  let d=null;
+  const settle=()=>{for(const el of [d.el,d.bg])if(el){el.style.transition='';el.style.transform='';el.style.backgroundColor=''}};
+  const stop=()=>{if(d?.on)settle();d=null};
+  host.addEventListener('touchstart',e=>{
+    stop();
+    const el=e.touches.length===1&&innerWidth<700&&!e.target.closest('input,select,textarea,#curveTrack')&&find(e.target);
+    if(el)d={el,bg:el.parentNode.matches('.sheet-bg')?el.parentNode:null,x:e.touches[0].clientX,y:e.touches[0].clientY};
+  },{passive:true});
+  host.addEventListener('touchmove',e=>{
+    if(!d)return;
+    const {clientX:x,clientY:y}=e.touches[0];
+    if(!d.on){
+      if(Math.hypot(x-d.x,y-d.y)<4)return;
+      if(d.el.scrollTop>0||y-d.y<=Math.abs(x-d.x)||!e.cancelable){d=null;return}
+      const m=new DOMMatrix(getComputedStyle(d.el).transform);
+      Object.assign(d,{on:true,y,left:m.m41,base:m.m42,h:innerHeight-d.el.getBoundingClientRect().top+m.m42,locked:locked(),track:[]});
+      d.el.style.transition='none';if(d.bg)d.bg.style.transition='none';
+    }
+    e.preventDefault();
+    const pull=Math.max(0,d.base+y-d.y);
+    d.off=d.locked?48*(1-Math.exp(-pull/160)):pull;
+    d.track=d.track.filter(p=>e.timeStamp-p.t<120).concat({t:e.timeStamp,y});
+    d.el.style.transform=`translate(${d.left}px,${d.off}px)`;
+    if(d.bg)d.bg.style.backgroundColor=`rgb(8 25 52 / ${.45*Math.max(0,1-d.off/d.h)})`;
+  },{passive:false});
+  host.addEventListener('touchend',e=>{
+    if(!d?.on)return d=null;
+    const a=d.track[0],b=d.track.at(-1),v=e.timeStamp-b.t<100?(b.y-a.y)/Math.max(1,b.t-a.t):0,el=d.el;
+    if(!d.locked&&v>-.1&&(v>.4||d.off>Math.min(180,d.h*.25))){
+      flick=Math.max(v,.8);close(el);flick=0;
+      if(el.classList.contains('leaving')){d=null;return}
+    }
+    stop();
+  });
+  host.addEventListener('touchcancel',stop);
 }
 const S={matches:[],cfg:{season:1,length:18},canWrite:false,status:'loading',dur:3,tab:'start',viewSeason:null};
 let art=null,firstCourt=true,ballFrom=null;
@@ -2977,7 +3062,7 @@ function drawDetail(){
     <div class="d-sec"><h3>Was jedes Match zur Bilanz beigetragen hat</h3><p class="sub">Jeder Balken ist ein Match, das älteste steht oben. Nach rechts ein Plus, nach links ein Minus, und je länger der Balken, desto deutlicher das Ergebnis.</p>${diverge(list.map(o=>({d:(o.gf-o.ga)*wOf(o.m),date:o.m.date,score:o.score+(wOf(o.m)===2?' x2':'')})))}</div>`:''}
     <div class="d-sec"><h3>Saisons im Vergleich</h3>${seasonTable(x=>{const ts=stats(seasonMatches(x)),pl=ts.teams.filter(y=>y.m),tt=ts.teams.find(y=>tk(y.t)===key);return{m:tt.m,w:tt.w,gd:tt.gd,rank:tt.m?pl.indexOf(tt)+1+'.':'–'}})}</div>`;
   }
-  let sh=$('sheetD'),top=0;
+  let sh=opened('sheetD'),top=0;
   if(!sh){$('layer').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet detail" id="sheetD" role="dialog" aria-modal="true" aria-label="Details"></div></div>';sh=$('sheetD');$('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()}}else top=sh.scrollTop;
   sh.classList.toggle('profile',D.kind==='p');
   sh.innerHTML=h+'<div style="height:16px"></div>';sh.scrollTop=top;
@@ -3032,7 +3117,7 @@ function drawSheet(){
   const old=document.activeElement;
   const focusKey=old?.closest?.('#sheetAdd')?old:null;
   const chips=(si,side)=>'<div class="chips">'+Array.from({length:8},(_,v)=>`<button data-s="${si}" data-side="${side}" data-v="${v}" aria-pressed="${E.sets[si][side]===v}">${v}</button>`).join('')+'</div>';
-  let sh=$('sheetAdd'),top=0;
+  let sh=opened('sheetAdd'),top=0;
   if(!sh){$('layer').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet" id="sheetAdd" role="dialog" aria-modal="true" aria-labelledby="sh"></div></div>';sh=$('sheetAdd')}else top=sh.scrollTop;
   sh.innerHTML=`<h2 id="sh">${E.edit?'Ergebnis ändern':'Ergebnis eintragen'}</h2>
   <div id="entryMeta"><strong>Saison ${doc.season} · ${label}</strong><span class="tag${info?.w===2?' x2':''}">${info?weightText(info.w):'ohne Saisonwertung'}</span></div>
@@ -3097,7 +3182,7 @@ function check(){
   if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
   return{ok:true};
 }
-function closeSheet(){if(E&&saving)return;if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
+function closeSheet(){if(E&&saving)return;if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);slideOut($('layer').firstElementChild);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
 async function save(){
   if(!S.canWrite||!E||saving||!check().ok)return;
   const {old,doc,cfg,matches,info,label,full}=entryDraft(),btn=$('save');
@@ -3137,9 +3222,11 @@ function toast(msg,undo,next){
   clearTimeout(tt);const d=document.createElement('div');d.className='toast'+(undo||next?' action':'');d.setAttribute('role','status');
   d.innerHTML='<span></span>'+(next?'<button class="nx">Nächstes Match eintragen</button>':'')+(undo?'<button class="ud">Rückgängig</button>':'');d.firstChild.textContent=msg;
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
-  if(undo)d.querySelector('.ud').onclick=()=>{undo();d.remove()};
-  if(next)d.querySelector('.nx').onclick=()=>{d.remove();openAdd()};
-  tt=setTimeout(()=>{d.remove();window.claude?.resumeSync?.()},next?20000:undo?9000:6000);
+  const leave=()=>{clearTimeout(tt);slideOut(d,()=>window.claude?.resumeSync?.())};
+  if(undo)d.querySelector('.ud').onclick=()=>{undo();slideOut(d)};
+  if(next)d.querySelector('.nx').onclick=()=>{slideOut(d);openAdd()};
+  swipeDown(d,()=>d,leave);
+  tt=setTimeout(leave,next?20000:undo?9000:6000);
 }
 
 /* ---------- Saison-Einstellungen ---------- */
@@ -3241,6 +3328,8 @@ document.querySelectorAll('#rankSw button').forEach(b=>b.onclick=()=>{S.rank=b.d
 function setupDialogFocus(){
   if(typeof MutationObserver==='undefined')return;
   const layer=$('layer');
+  // Der Hintergrund kennt schon alle Sperren, etwa während einer Wiederherstellung. Angefangene Eingaben schließt nur ein Knopf.
+  swipeDown(layer,t=>t.closest('.sheet'),el=>el.parentNode.click(),()=>!!E&&E.sets.some(s=>s.some(x=>x!==null)));
   let origin=null,activeDialog=null;
   const focusable='button:enabled,input:enabled:not([type=hidden]),select:enabled,textarea:enabled,a[href],[tabindex="0"],summary';
   const targets=()=>[...layer.querySelectorAll(focusable)].filter(el=>el.getClientRects().length);
@@ -3253,6 +3342,12 @@ function setupDialogFocus(){
   new MutationObserver(()=>{
     const dialog=layer.querySelector('[role=dialog]');
     if(dialog===activeDialog)return;
+    // Von Fenster zu Fenster bleibt der Hintergrund stehen.
+    if(dialog&&activeDialog&&dialog.matches('.sheet')){
+      const bg=dialog.parentNode;
+      bg.classList.add('swap');requestAnimationFrame(()=>requestAnimationFrame(()=>bg.classList.remove('swap')));
+      reveal(dialog);
+    }
     activeDialog=dialog;
     for(const el of document.querySelectorAll('body>.wrap,#fab,#ghFoot'))el.inert=!!dialog;
     if(dialog){

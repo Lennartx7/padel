@@ -248,6 +248,30 @@ async function check(browser, width, owner, count = 0) {
       assert.ok(await add.evaluate(el => el === document.activeElement));
       assert.equal(writes.length, 0);
     }
+    if (width === 390) {
+      // Wischen schließt Fenster, aber keine begonnene Eingabe. Danach ist die Seite sofort bedienbar.
+      const cdp = await page.context().newCDPSession(page);
+      const swipe = async () => {
+        await settled();
+        for (let y = 0; y <= 300; y += 50)
+          await cdp.send('Input.dispatchTouchEvent', { type: y ? 'touchMove' : 'touchStart', touchPoints: [{ x: 60, y: 420 + y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      };
+      await page.locator('#ladder .lrow').first().click();
+      await swipe();
+      assert.equal(await page.locator('#layer').innerHTML(), '');
+      await settled();
+      assert.equal(await page.locator('.sheet').count(), 0);
+      if (owner) {
+        await page.locator('#openAdd2').click();
+        await settled();
+        await page.locator('.chips [data-side="0"][data-v="5"]').first().click();
+        await swipe();
+        assert.equal(await page.locator('.chips [aria-pressed=true]').count(), 1);
+        await page.locator('#cancel').click();
+        await settled();
+      }
+    }
     await page.locator('#dayLinks [data-jump="2026-12-15"]').click();
     assert.equal(await page.locator('#mdTabs [aria-selected=true]').getAttribute('data-md'), '2026-12-15');
     assert.equal(await page.locator('#plan [data-show]').count(), 2);
