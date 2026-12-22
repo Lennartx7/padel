@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="a27b732e1f5abceb">
+<meta id="appVersion" content="4db6fe85525d85c8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0F5BD1">
 <meta name="mobile-web-app-capable" content="yes">
@@ -476,7 +476,7 @@ header .sub,header #lead,header .ring-t span,header .season-top{color:rgba(255,2
 #refreshResults:disabled{cursor:progress}
 #refreshResults:active{background:rgba(0,0,0,.15)}
 @media(hover:hover){#refreshResults:hover{background:rgba(255,255,255,.18)}}
-@media(prefers-reduced-motion:no-preference){#refreshResults:disabled svg{animation:syncTurn 1s linear infinite}}
+#refreshResults:disabled svg{animation:syncTurn 1s linear infinite}
 @keyframes syncTurn{to{transform:rotate(360deg)}}
 header .ring-t b{color:#fff}
 header .ring .arc{stroke:var(--ball)} header .ring circle:first-child{stroke:rgba(255,255,255,.22)}
@@ -736,9 +736,6 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
 .fab{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right));background:linear-gradient(transparent,var(--bg) 26%);pointer-events:none}
 .fab .btn{pointer-events:auto;font-size:16px;min-height:48px;box-shadow:0 4px 12px #06357729}
 .fab .btn .icon{stroke-width:2.4}
-@media(prefers-reduced-motion:reduce) and (hover:hover){
-  .profile-links button:hover,.day-links button:hover,.pslot[data-pair]:hover{transform:none}
-}
 
 @media(min-width:860px) and (max-width:980px){
   header{column-gap:12px}
@@ -1054,7 +1051,7 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
 .chart-values{display:grid;grid-template-columns:repeat(4,1fr);padding:9px 0;border-top:1px solid var(--k100);font-size:14px;font-weight:600}
 .chart-values div+div{border-left:1px solid var(--k100)}
 .chart-values b{display:block;font:700 22px/1.1 var(--display)}
-@media(prefers-reduced-motion:no-preference){.profile .fair[open]>div{animation:tabIn var(--pace) var(--ease)}}
+.profile .fair[open]>div{animation:tabIn var(--pace) var(--ease)}
 
 .profile h4{margin:8px 0 0}
 
@@ -1064,26 +1061,19 @@ header #openAdd:focus-visible{outline-color:var(--ink)}
 @keyframes noticeIn{from{transform:translate(-50%,10px);opacity:0}}
 @keyframes revealLine{from{stroke-dashoffset:1}}
 @keyframes fadeIn{from{opacity:.55}}
-@media(prefers-reduced-motion:no-preference){
-  .court-lines path{stroke-dasharray:1;animation:revealLine 650ms var(--ease) both}
-  #tabs button[aria-selected=true] .icon{animation:pressIn var(--pace) var(--ease)}
-  details[open]>.season,details[open]>.goals,#rankDetails[open]>p,#rankDetails[open]>#howRank{animation:tabIn var(--pace) var(--ease)}
-  .sheet-bg{animation:fade 160ms ease-out}
-  .sheet{animation:up 240ms var(--ease)}
-  .toast{animation:noticeIn 200ms var(--ease)}
-  .cell,.tcard{animation-duration:240ms}
-  .draw path.ln{animation-duration:650ms}
-  .hbar i,.dv b,.pod .blk{animation-duration:420ms}
-  .bar i,.ring .arc{transition-duration:360ms}
-  .fig .c3,.fig.is3d>svg{transition-duration:260ms}
-  .dchips button[aria-pressed=true]::after{animation:fadeIn 140ms ease-out}
-  .md-tabs button[aria-selected=true]{animation:fadeIn 180ms ease-out}
-}
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  :is(button,.tap):active{transform:none!important}
-  .draw path.ln{stroke-dashoffset:0}
-}
+.court-lines path{stroke-dasharray:1;animation:revealLine 650ms var(--ease) both}
+#tabs button[aria-selected=true] .icon{animation:pressIn var(--pace) var(--ease)}
+details[open]>.season,details[open]>.goals,#rankDetails[open]>p,#rankDetails[open]>#howRank{animation:tabIn var(--pace) var(--ease)}
+.sheet-bg{animation:fade 160ms ease-out}
+.sheet{animation:up 240ms var(--ease)}
+.toast{animation:noticeIn 200ms var(--ease)}
+.cell,.tcard{animation-duration:240ms}
+.draw path.ln{animation-duration:650ms}
+.hbar i,.dv b,.pod .blk{animation-duration:420ms}
+.bar i,.ring .arc{transition-duration:360ms}
+.fig .c3,.fig.is3d>svg{transition-duration:260ms}
+.dchips button[aria-pressed=true]::after{animation:fadeIn 140ms ease-out}
+.md-tabs button[aria-selected=true]{animation:fadeIn 180ms ease-out}
 </style>
 
 <div class="wrap">
@@ -1202,8 +1192,8 @@ function bilanzBsp(ms){
   const W=x=>{const r=res(x.m);return r.winA?x.m.a:x.m.b},Lo=x=>{const r=res(x.m);return r.winA?x.m.b:x.m.a};
   return `Das ${big.sc} von ${tn(W(big))}${zd(big)} brachte den beiden also ${sgn(big.d)}, das ${cl.sc.split(':').reverse().join(':')} von ${tn(Lo(cl))} gegen ${tn(W(cl))}${zd(cl)} kostete die beiden nur ${sgn(-cl.d)}.`;
 }
-const motionSetting=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-let motion=!motionSetting?.matches;
+// Animationen laufen auf Lennarts Wunsch immer, auch bei „Bewegung reduzieren“.
+const motion=true;
 const uiAnimations=new Set();
 function animateUI(el,frames,duration=210){
   if(!motion||!el?.animate||!el.getClientRects().length)return;
@@ -1215,17 +1205,6 @@ function animateUI(el,frames,duration=210){
 function reveal(el){
   animateUI(el,[{opacity:.72,transform:'translateY(6px)'},{opacity:1,transform:'none'}]);
 }
-motionSetting?.addEventListener?.('change',e=>{
-  motion=!e.matches;
-  if(motion)return;
-  uiAnimations.forEach(anim=>anim.cancel());
-  ballFrom=C3.ballSide=null;
-  if(C3.st==='ready'){
-    C3.anims.forEach(a=>a.fn(1));C3.anims=[];kick3();
-  }
-});
-
-
 const S={matches:[],cfg:{season:1,length:18},canWrite:false,status:'loading',dur:3,tab:'start',viewSeason:null};
 let art=null,firstCourt=true,ballFrom=null;
 
@@ -2002,7 +1981,8 @@ function drawCourt(){
   // Platzkoordinaten: u entlang der Länge (0 bis 1), v quer (0 bis 1)
   const m=4,len=vert?Math.min(H-2*m-28,(W-2*m)*2):Math.min(W-2*m,(H-2*m)*2),wid=len/2;
   const x0=vert?(W-wid)/2:(W-len)/2,y0=vert?(H-len)/2+(cm&&cm.score?10:0):(H-wid)/2;
-  const pt=(u,v)=>vert?[x0+v*wid,y0+u*len]:[x0+u*len,y0+v*wid];
+  // Hochkant steht das erste Duo unten wie in 3D. Nur gespiegelt stünde Lennart sonst links.
+  const pt=(u,v)=>vert?[x0+v*wid,y0+(1-u)*len]:[x0+u*len,y0+v*wid];
   const line=(u1,v1,u2,v2,a)=>{const [x1,y1]=pt(u1,v1),[x2,y2]=pt(u2,v2);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${a}/>`};
   const ln='stroke="#fff" stroke-opacity=".85" stroke-width="2" fill="none"',sv=.5*.695;
   const rw=vert?wid:len,rh=vert?len:wid;
