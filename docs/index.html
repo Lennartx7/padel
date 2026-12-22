@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="19d357499cdf4b4e">
+<meta id="appVersion" content="fb7aa641b9a16afb">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#082d75">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1093,6 +1093,67 @@ details[open]>.season,details[open]>.goals,#rankDetails[open]>p,#rankDetails[ope
 .fig .c3,.fig.is3d>svg{transition-duration:260ms}
 .dchips button[aria-pressed=true]::after{animation:fadeIn 140ms ease-out}
 .md-tabs button[aria-selected=true]{animation:fadeIn 180ms ease-out}
+/* Was wäre, wenn …? */
+#plan .sim-go{order:-2;margin:-2px 0 20px}
+#plan .sim-go .btn{width:100%;justify-content:center}
+.sim-h{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sim-h h2{margin:0}
+.sim-h .tag{font-size:13px;padding:4px 9px}
+.sim-v{margin:6px 0 4px;font-size:16px;line-height:1.35;font-weight:600;color:var(--k900);min-height:2.7em;display:grid;align-content:center}
+.sim-note{margin:0 0 10px}
+.sim-top{position:sticky;top:-20px;z-index:2;background:var(--surface);margin:0 -16px;padding:8px 12px 6px}
+@media(min-width:700px){.sim-top{top:-24px}}
+.sim-t{border:1.5px dashed var(--k300);border-radius:var(--radius);padding:4px}
+.sim-c,.sim-row{display:grid;grid-template-columns:24px minmax(0,1fr) 62px 46px;column-gap:6px;align-items:center;padding:0 8px}
+.sim-c{font-size:13px;color:var(--muted);font-weight:500;padding-block:3px 4px}
+.sim-c span:first-child{grid-column:1/3}
+.sim-c span+span,.sim-row .dg,.sim-row .gd{text-align:right}
+.sim-row{height:38px;background:var(--surface);border-radius:8px}
+.sim-row+.sim-row:not(.first){box-shadow:0 -1px 0 var(--line)}
+.sim-row.first{background:var(--ball)}
+.sim-row .rank{font:600 22px/1 var(--display);text-align:center}
+.sim-row .nm{font-weight:600;white-space:nowrap}
+.sim-row .dg{color:var(--muted);font-size:15px}
+.sim-row.first .dg{color:var(--ink)}
+.sim-row .gd{font:600 23px/1 var(--display)}
+.sim-tie{margin:4px 0 0}
+.sim-days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:8px 0 10px}
+.sim-days button{flex:1 0 72px;min-height:48px;border-radius:var(--radius);background:var(--g50);color:var(--muted);display:grid;align-content:center;justify-items:center;line-height:1.25;transition:transform .12s var(--ease),background-color .15s}
+.sim-days button:active{transform:scale(.97)}
+.sim-days b{font-weight:600;font-size:15px;color:var(--ink)}
+.sim-days small{font-size:12px}
+.sim-days button[aria-pressed=true]{background:var(--k600);color:#fff}
+.sim-days button[aria-pressed=true] b{color:#fff}
+#sheetSim .plan-head{margin:12px 0 0;font-size:15px}
+#simNext{width:100%;justify-content:center;margin-top:12px}
+.sim-day{margin:10px 0 8px;font-size:15px;font-weight:600;color:var(--k900)}
+.sim-ms{display:grid;gap:6px}
+.sim-m{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 10px;min-height:var(--touch);padding:6px 10px;border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line);text-align:left;font-size:14px;transition:transform .12s var(--ease)}
+button.sim-m:active{transform:scale(.985)}
+.sim-m.fix{background:var(--g50);box-shadow:none}
+.mn{font-weight:600;font-size:14px;white-space:nowrap}
+.sim-ms .tag{padding:1px 5px;margin-left:2px}
+.tt{display:flex;justify-content:flex-end;align-items:baseline;gap:7px;color:var(--muted);white-space:nowrap}
+.tt b{font-size:16px;color:var(--ink)}
+.tt .win{color:var(--ink);font-weight:600}
+.sim-m.empty .tt b{color:var(--muted);font-weight:400}
+.sim-open{margin:0}
+.sim-open .trow .duo{display:flex;align-items:center;gap:4px;color:var(--ink);font-weight:500}
+.sim-open .bdg.sm{margin:0 2px 0 0}.sim-open .bdg.sm+.bdg.sm{margin-left:-9px}
+.sim-tip{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sim-tip h3{margin:0;font-size:15px;font-weight:600;color:var(--k900)}
+.sim-tip p{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.tl{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 8px;margin:0 -8px;border-radius:8px}
+.tl.on{background:var(--k100)}
+.tl b{font-size:15px;font-weight:600;white-space:nowrap}
+.ord{display:flex;gap:9px}
+.o{display:inline-flex;align-items:center;gap:3px}
+.o .bdg{margin:0}
+.o small{font-size:13px;color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheetSim .sticky{margin-top:14px;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));z-index:3}
+#sheetSim{padding-bottom:0}
+@media(max-width:374px){.tt{gap:5px;font-size:13px}.sim-m{column-gap:6px;padding-inline:8px}}
 </style>
 
 <div class="wrap">
@@ -1394,11 +1455,11 @@ function shRank(sorted){
 function unweighted(players){
   return players.map(p=>({...p,weighted:p.gd,gw:p.rgw,gl:p.rgl,gd:p.rgw-p.rgl})).sort(byBalance);
 }
-function stats(ms){
+function stats(ms,wf=wOf){
   const blank=()=>({m:0,wt:0,w:0,l:0,sw:0,sl:0,gw:0,gl:0,rgw:0,rgl:0,close:0,form:[]});
   const pl=P.map(blank),tm={};TEAMS.forEach(t=>tm[tk(t)]=Object.assign(blank(),{t}));
   for(const m of ms){
-    const r=res(m),wt=wOf(m);
+    const r=res(m),wt=wf(m);
     const add=(o,win,sw,sl,gw,gl)=>{o.m++;o.wt+=wt;win?o.w++:o.l++;o.sw+=sw;o.sl+=sl;o.gw+=gw*wt;o.gl+=gl*wt;o.rgw+=gw;o.rgl+=gl;if(win&&r.close)o.close++;o.form.push(win?'w':'l')};
     m.a.forEach(i=>add(pl[i],r.winA,r.sa,r.sb,r.ga,r.gb));
     m.b.forEach(i=>add(pl[i],!r.winA,r.sb,r.sa,r.gb,r.ga));
@@ -1969,6 +2030,7 @@ function renderPlan(ms,done){
     const status=playing?todayMs.length+' von '+S.planSize+' gespielt':current?'Nächster Spieltag':'Spielzeit';
     const duration=playing&&!S.canWrite?S.planSize*30+' Min.':`<div class="seg-ctl" role="group" aria-label="${playing?'Spielzeit heute':'Spielzeit für die Vorschau'}">${[2,3].map(d=>`<button data-d="${d}" aria-pressed="${S.planSize===d}">${d*30} Min</button>`).join('')}</div>`;
     html=`<div class="plan-head"><strong>${status}</strong>${duration}</div><ol>${planRows.join('')}${dayRows(todayMs).join('')}</ol>`+
+      (simDays().length?`<div class="sim-go"><button class="btn sec" id="simBtn">${simLabel()}</button></div>`:'')+
       (newFmt(s)&&sug.length?`<details class="fair"><summary>Bisherige Duelle und Siegchance</summary>${oddsHtml(sug[0])}<span class="h2h">${esc(pairHist(sug[0],ER))}</span></details>`:'')+
       (ms.length+sug.length>=lenOf(s)&&sug.length<Math.max(0,S.planSize-todayMs.length)?'<p class="note">Mehr Matches hat die Saison nicht mehr.</p>':'')+goalDetails(ms,sug,todayMs.length,playing?'Ziel für heute':'Ziel für Matchday '+n)+
       (playing&&S.canWrite?'<p class="note">Ihr hört früher auf? Für die Wertung zählen die heute gespielten Matches.</p><div class="share-row"><button class="btn sec" id="endDay">Spieltag beenden</button></div>':'')+fairHtml(ms,sug.length);
@@ -1980,6 +2042,7 @@ function renderPlan(ms,done){
   $('plan').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
   if(shareDay)$('shareDay').onclick=()=>openShare(dayShare(s,shareDay));
   if(planOk)$('sharePlan').onclick=()=>openShare(planShare());
+  if($('simBtn'))$('simBtn').onclick=openSim;
   if($('endDay'))$('endDay').onclick=()=>{
     if(confirm(newFmt(s)&&S.planSize===3?'Spieltag beenden? Das erste Match zählt dann doppelt.':'Spieltag für heute beenden?'))setEnded(t,'Spieltag beendet.');
   };
@@ -3182,7 +3245,7 @@ function check(){
   if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
   return{ok:true};
 }
-function closeSheet(){if(E&&saving)return;if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);slideOut($('layer').firstElementChild);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();load3D()}
+function closeSheet(){if(E&&saving)return;const sim=opened('sheetSim');if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);slideOut($('layer').firstElementChild);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();if(sim&&$('simBtn'))$('simBtn').innerHTML=simLabel();load3D()}
 async function save(){
   if(!S.canWrite||!E||saving||!check().ok)return;
   const {old,doc,cfg,matches,info,label,full}=entryDraft(),btn=$('save');
@@ -3227,6 +3290,141 @@ function toast(msg,undo,next){
   if(next)d.querySelector('.nx').onclick=()=>{slideOut(d);openAdd()};
   swipeDown(d,()=>d,leave);
   tt=setTimeout(leave,next?20000:undo?9000:6000);
+}
+
+/* ---------- Was wäre, wenn …? ----------
+   Rechnet nur im Arbeitsspeicher. Die erfundenen Ergebnisse kommen nie in S.matches und nie zu persist(). */
+let SIM=null;
+const simDays=()=>{
+  const s=S.cfg.season,days=dayInfo().days[s]||[];
+  return newFmt(s)&&seasonMatches(s).length?seasonPlan(s).map((d,k)=>({no:k+1,pair:d.pair,state:d.state,date:d.date,cnt:days[k]?.cnt||0,size:days[k]?.size||S.dur})).filter(d=>d.state!=='done'):[];
+};
+const simKey=()=>JSON.stringify([S.cfg,simDays().map(d=>[d.no,d.pair,d.cnt]),seasonMatches(S.cfg.season).map(m=>[m.id,m.date,m.a,m.sets])]);
+const simOk=s=>!!s&&!s.includes(null)&&!setErr(s);
+const simFresh=()=>{
+  const days=simDays().map(d=>({...d,sc:[null,null,null]}));
+  return {key:simKey(),day:0,days,open:days.length?simNext(days[0]):null,fix:false};
+};
+const simSlots=d=>Array.from({length:Math.max(0,d.size-d.cnt)},(_,k)=>d.cnt+k);
+const simNext=d=>simSlots(d).find(p=>!simOk(d.sc[p]))??null;
+const simCount=()=>SIM?SIM.days.reduce((n,d)=>n+simSlots(d).filter(p=>simOk(d.sc[p])).length,0):0;
+const simLabel=()=>'Was wäre, wenn …?'+(simCount()&&SIM.key===simKey()?` <span class="tag">${simCount()} ${simCount()===1?'Ergebnis':'Ergebnisse'}</span>`:'');
+// Tabelle aus echten und erfundenen Matches. Die Faktoren stehen in einer eigenen Zuordnung, wOf() kennt nur echte Matches.
+function simTable(days){
+  const s=S.cfg.season,real=seasonMatches(s),w=new Map(),fake=[];
+  for(const d of days){
+    if(d.state==='now')real.filter(m=>m.date===d.date).forEach((m,k)=>w.set(m,weight(s,k+1,d.size)));
+    const [a,b]=planSides(d.pair);
+    for(const p of simSlots(d))if(simOk(d.sc[p])){const m={a,b,sets:[d.sc[p]]};w.set(m,weight(s,p+1,d.size));fake.push(m)}
+  }
+  const players=stats(real.concat(fake),m=>w.get(m)??wOf(m)).players;
+  return {players,ranks:shRank(players)};
+}
+const simRanks=t=>{const r=[];t.players.forEach((p,k)=>r[p.i]=t.ranks[k]);return r};
+// Ein Satz sagt, wer an wem vorbeizieht.
+function simVerdict(now,then){
+  if(!simCount())return 'Tippe Ergebnisse an, die Tabelle rechnet sofort mit.';
+  const a=simRanks(now),b=simRanks(then),out=[];
+  then.players.forEach(({i})=>{
+    const past=then.players.filter(q=>a[q.i]<=a[i]&&b[q.i]>b[i]).map(q=>P[q.i]);
+    if(past.length)out.push(`${P[i]} zieht an ${dlist(past)} vorbei auf Platz ${b[i]}.`);
+  });
+  [...new Set(b)].sort().forEach(r=>{
+    const tie=then.players.map(p=>p.i).filter(i=>b[i]===r);
+    if(tie.length>1&&new Set(tie.map(i=>a[i])).size>1)out.push(`${dlist(tie.map(i=>P[i]))} teilen sich Platz ${r}.`);
+  });
+  return out.join(' ')||'Alle Plätze bleiben, wie sie sind.';
+}
+// Bei gleicher Bilanz steht dabei, was entscheidet.
+function simTie({players}){
+  return players.slice(1).map((q,k)=>{
+    const p=players[k];if(p.gd!==q.gd)return '';
+    const both=`${p.name} und ${q.name} haben beide ${sgn(p.gd)}.`;
+    if(p.gw!==q.gw)return `${both} Vorn liegt ${p.name} mit ${p.gw} zu ${q.gw} gewonnenen Games.`;
+    if(p.w!==q.w)return `${both} Auch die gewonnenen Games sind gleich, vorn liegt ${p.name} mit ${p.w} zu ${q.w} Siegen.`;
+    return `${both} Auch gewonnene Games und Siege sind gleich.`;
+  }).filter(Boolean).join(' ');
+}
+function simState(){
+  const touched=SIM.days.filter(d=>simSlots(d).some(p=>simOk(d.sc[p])));
+  if(!touched.length)return 'Aktueller Stand';
+  const full=d=>simSlots(d).every(p=>simOk(d.sc[p]));
+  if(SIM.days.every(full))return 'Endstand Saison '+S.cfg.season;
+  const n=touched.length;
+  if(touched.every(full)&&touched.every((d,k)=>d===SIM.days[k]))return 'Stand nach Matchday '+touched[n-1].no;
+  const all=touched.reduce((c,d)=>c+simSlots(d).length,0);
+  return `Zwischenstand, ${simCount()} von ${all}`;
+}
+// Alle Ausgänge eines Matches von 6:0 bis 0:6, zusammengefasst nach der Reihenfolge, die sie ergeben.
+function simOutcomes(d,p){
+  const scores=[0,1,2,3,4,5].map(x=>[6,x]).concat([5,4,3,2,1,0].map(x=>[x,6])),out=[];
+  for(const sc of scores){
+    const t=simTable(SIM.days.map(x=>x===d?{...d,sc:d.sc.map((o,k)=>k===p?sc:o)}:x)),key=t.players.map((q,k)=>q.i+'/'+t.ranks[k]).join();
+    const last=out.at(-1);
+    if(last?.key===key)last.to=sc;else out.push({key,t,from:sc,to:sc});
+  }
+  return out;
+}
+function openSim(){
+  let note='';
+  if(!simCount()||SIM.key!==simKey()){if(simCount())note='Es gibt neue Ergebnisse. Deine Simulation beginnt deshalb wieder beim aktuellen Stand.';SIM=simFresh()}
+  if(!SIM.days.length)return;
+  drawSim(note);
+}
+function drawSim(note=''){
+  const s=S.cfg.season,d=SIM.days[SIM.day],now=simTable([]),then=simTable(SIM.days),r0=simRanks(now),old={};
+  now.players.forEach(p=>old[p.i]=p.gd);
+  let sh=opened('sheetSim'),top=0;const before={},focus=document.activeElement?.closest?.('#sheetSim [data-f]')?.dataset.f;
+  if(!sh){$('layer').innerHTML='<div class="sheet-bg" id="bg"><div class="sheet" id="sheetSim" role="dialog" aria-modal="true" aria-labelledby="simH"></div></div>';sh=$('sheetSim')}
+  else{top=sh.scrollTop;const y=sh.querySelector('.sim-rows').getBoundingClientRect().top;sh.querySelectorAll('.sim-row').forEach(el=>before[el.dataset.k]=[el.getBoundingClientRect().top-y,el.dataset.gd])}
+  const [A,B]=planSides(d.pair),slots=simSlots(d),filled=slots.filter(p=>simOk(d.sc[p]));
+  const first=seasonMatches(s).length+1+SIM.days.slice(0,SIM.day).reduce((n,x)=>n+simSlots(x).length,0);
+  const x=p=>`<span class="tag${weight(s,p+1,d.size)===2?' x2':''}">×${weight(s,p+1,d.size)}</span>`;
+  const rows=then.players.map((p,k)=>{const r=then.ranks[k],up=r0[p.i]-r,dg=p.gd-old[p.i];
+    return `<div class="sim-row${r===1?' first':''}" data-k="${p.i}" data-gd="${p.gd}" role="row"><b class="rank num" role="cell">${r}</b><span class="nm" role="cell">${bdg(p.i,'sm')}${esc(p.name)}${up?`<i class="mv ${up>0?'up':'dn'}" aria-label="${Math.abs(up)} ${Math.abs(up)>1?'Plätze':'Platz'} ${up>0?'hoch':'runter'}">${up>0?'▲':'▼'}${Math.abs(up)}</i>`:''}</span><span class="dg num" role="cell">${dg?sgn(dg):'·'}</span><b class="gd num" role="cell">${sgn(p.gd)}</b></div>`}).join('');
+  const line=(p,no)=>{const sc=d.sc[p],ok=simOk(sc),open=SIM.open===p,who=ok?(sc[0]>sc[1]?0:1):-1;
+    const head=`<span class="mn num">Match ${no} ${x(p)}</span>`;
+    if(!open)return `<button class="sim-m${ok?'':' empty'}" data-open="${p}" data-f="m${p}" aria-label="Match ${no}, ${ok?`${esc(tn(A))} ${sc[0]} zu ${sc[1]} ${esc(tn(B))}, ändern`:'Ergebnis wählen'}">${head}<span class="tt"><span${who===0?' class="win"':''}>${esc(tn(A))}</span><b class="num">${ok?sc.join(':'):'– : –'}</b><span${who===1?' class="win"':''}>${esc(tn(B))}</span></span></button>`;
+    const chips=side=>'<div class="chips">'+Array.from({length:8},(_,v)=>`<button data-side="${side}" data-v="${v}" data-f="c${side}${v}" aria-pressed="${sc?.[side]===v}">${v}</button>`).join('')+'</div>',err=sc&&setErr(sc);
+    return `<div class="set sim-open">${head}${[A,B].map((t,i)=>`<div class="trow" role="group" aria-label="${esc(tn(t))}"><span class="duo">${t.map(i=>bdg(i,'sm')).join('')}${esc(tn(t))}</span>${chips(i)}</div>`).join('')}${err?`<p class="set-warn" role="alert">${esc(err)}</p>`:''}</div>`};
+  const played=d.state==='now'?seasonMatches(s).filter(m=>m.date===d.date).map((m,k)=>{const V=mv(m);return `<div class="sim-m fix"><span class="mn num">Match ${dayInfo().map.get(m.id).no} ${x(k)}</span><span class="tt"><span${V.fWin?' class="win"':''}>${esc(tn(V.f))}</span><b class="num">${V.sets.map(q=>q.join(':')).join(' ')}</b><span${V.fWin?'':' class="win"'}>${esc(tn(V.b))}</span></span></div>`}).join(''):'';
+  // Kippstellen des letzten offenen Matches, sobald der Rest des Abends feststeht.
+  const rest=slots.filter(p=>!simOk(d.sc[p])),tip=rest.length===1?rest[0]:rest.length===0&&slots.length?(SIM.open??slots.at(-1)):null;
+  let tips='';
+  if(tip!==null&&filled.length+rest.length>1){
+    const o=simOutcomes(d,tip),cur=simOk(d.sc[tip])?d.sc[tip][0]-d.sc[tip][1]:null,no=first+slots.indexOf(tip);
+    const has=g=>cur!==null&&cur<=g.from[0]-g.from[1]&&cur>=g.to[0]-g.to[1];
+    tips=`<div class="sim-tip"><h3>${o.length>1?`So entscheidet Match ${no}`:`Match ${no} ändert keinen Platz`}</h3>${o.length>1?`<p>Ergebnis aus Sicht von ${esc(tn(A))}</p>${o.map(g=>`<div class="tl${has(g)?' on':''}"><b class="num">${g.from.join(':')}${g.from===g.to?'':' bis '+g.to.join(':')}</b><span class="ord">${g.t.players.map((q,k)=>`<span class="o"><small class="num">${g.t.ranks[k]}</small>${bdg(q.i,'sm')}<span class="sr">${esc(q.name)}</span></span>`).join('')}</span></div>`).join('')}`:''}</div>`;
+  }
+  const nextDay=SIM.days[SIM.day+1],tie=simCount()?simTie(then):'';
+  sh.innerHTML=`<div class="sim-h"><h2 id="simH">Was wäre, wenn …?</h2><span class="tag">Simulation</span></div>
+  <p class="sim-v" role="status">${esc(simVerdict(now,then))}</p>${note?`<p class="set-warn sim-note">${esc(note)}</p>`:''}
+  <div class="sim-top"><div class="sim-t" role="table" aria-label="Simulierte Tabelle"><div class="sim-c" role="row"><span role="columnheader">${simState()}</span><span role="columnheader">Änderung</span><span role="columnheader">Bilanz</span></div><div class="sim-rows" role="rowgroup">${rows}</div></div></div>
+  ${tie?`<p class="note sim-tie">${esc(tie)}</p>`:''}
+  ${SIM.days.length>1?`<div class="sim-days" role="group" aria-label="Offene Matchdays">${SIM.days.map((q,k)=>{const l=simSlots(q),n=l.filter(p=>simOk(q.sc[p])).length;return `<button data-day="${k}" data-f="d${k}" aria-pressed="${k===SIM.day}"><b>Tag ${q.no}</b><small class="num">${n} von ${l.length}</small></button>`}).join('')}</div>`:`<h3 class="sim-day">Matchday ${d.no}</h3>`}
+  <div class="sim-ms">${played}${slots.map((p,k)=>line(p,first+k)).join('')}</div>${tips}
+  ${nextDay&&slots.length===filled.length?`<button class="btn sec" id="simNext">Weiter mit Matchday ${nextDay.no}</button>`:''}
+  <div class="plan-head"><span>Spielzeit</span><div class="seg-ctl" role="group" aria-label="Spielzeit in der Simulation">${[2,3].map(n=>`<button data-size="${n}" data-f="s${n}" aria-pressed="${d.size===n}">${n*30} Min</button>`).join('')}</div></div>
+  <div class="sticky"><div class="actions"><button class="btn sec" id="simReset" ${simCount()||SIM.days.some(q=>q.sc.some(Boolean))?'':'disabled'}>Zurücksetzen</button><button class="btn pri" id="simClose">Schließen</button></div></div>`;
+  sh.scrollTop=top;
+  sh.querySelectorAll('.sim-row').forEach(el=>{const b=before[el.dataset.k];if(!b)return;
+    const dy=b[0]-(el.getBoundingClientRect().top-sh.querySelector('.sim-rows').getBoundingClientRect().top);
+    if(Math.abs(dy)>1)animateUI(el,[{transform:`translateY(${dy}px)`},{transform:'none'}],340);
+    if(b[1]!==el.dataset.gd)animateUI(el.querySelector('.gd'),[{opacity:.4},{opacity:1}],280)});
+  const go=k=>{SIM.day=k;SIM.open=simNext(SIM.days[k]);SIM.fix=false;drawSim();sh.scrollTop=0;reveal(sh.querySelector('.sim-ms'))};
+  sh.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>go(+b.dataset.day));
+  sh.querySelectorAll('[data-size]').forEach(b=>b.onclick=()=>{d.size=+b.dataset.size;if(!simSlots(d).includes(SIM.open)){SIM.open=simNext(d);SIM.fix=false}drawSim()});
+  sh.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{SIM.open=+b.dataset.open;SIM.fix=simOk(d.sc[SIM.open]);drawSim();reveal(sh.querySelector('.sim-open'))});
+  sh.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    const p=SIM.open,sc=d.sc[p]=(d.sc[p]||[null,null]).slice();sc[+b.dataset.side]=+b.dataset.v;
+    // Nach einem neuen Ergebnis geht es von selbst zum nächsten Match. Beim Ändern bleibt das Match offen.
+    if(simOk(sc)&&!SIM.fix)SIM.open=simNext(d);
+    drawSim();
+  });
+  if($('simNext'))$('simNext').onclick=()=>go(SIM.day+1);
+  $('simReset').onclick=()=>{SIM=simFresh();drawSim();sh.scrollTop=0};
+  $('simClose').onclick=closeSheet;$('bg').onclick=e=>{if(e.target.id==='bg')closeSheet()};
+  if(focus)(sh.querySelector(`[data-f="${focus}"]`)||sh.querySelector('.sim-open button')||sh).focus({preventScroll:true});
 }
 
 /* ---------- Saison-Einstellungen ---------- */
