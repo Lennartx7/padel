@@ -173,6 +173,8 @@ async function check(browser, width, owner, count = 0) {
     }), 'Navigation und Spieltag im ersten Bildschirm');
     assert.ok(await page.locator('#rankSw button, #kicker button, #dayLinks button').evaluateAll(items =>
       items.every(el => el.getBoundingClientRect().height >= 44)));
+    // Playwright scrollt sonst, wenn es während einer Bewegung klickt.
+    const settled = () => page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running'));
     // Echte Werte ab dem ersten Bild, auch beim Wechsel der Bewegungseinstellung.
     const scoresReady = () => page.evaluate(() => {
       const values = [...document.querySelectorAll('#ladder [data-cv]')];
@@ -212,19 +214,17 @@ async function check(browser, width, owner, count = 0) {
     assert.deepEqual(await page.locator('#ladder .lstat b').allTextContents(), ['+8','+8','−8','−8']);
     assert.equal(writes.length, 0);
     if (width === 390 && !owner) {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.waitForFunction(() => matchMedia('(prefers-reduced-motion: no-preference)').matches);
       assert.ok(await page.evaluate(() => {
         document.querySelector('#tab-teams').click();
-        return document.querySelector('#panel').getAnimations({ subtree: true }).length > 0;
-      }));
-      await page.emulateMedia({ reducedMotion: 'reduce' });
-      await page.waitForFunction(() => !document.getAnimations().length);
+        return matchMedia('(prefers-reduced-motion: reduce)').matches &&
+          document.querySelector('#panel').getAnimations({ subtree: true }).length > 0;
+      }), 'Animationen laufen auch bei reduzierter Bewegung');
       await tab('Start').click();
+      await settled();
     }
     await page.locator('#rankSw [data-r=form]').click();
     assert.ok(await scoresReady());
-    assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await settled();
     await checkHome();
     const marker = page.locator('.spark .sk-d').first();
     assert.equal(await marker.evaluate(el => getComputedStyle(el).visibility), 'hidden');
@@ -266,6 +266,11 @@ async function check(browser, width, owner, count = 0) {
     const score = await page.locator('#plan [data-show][aria-pressed=true] .sc').innerText();
     assert.equal(score, '4:6');
     assert.equal(await page.locator('#court > svg text.num').textContent(), score);
+    if (mobile) assert.ok(await page.locator('#court > svg .pl').evaluateAll(items => {
+      const all = items.map(g => ({ name: g.lastElementChild.textContent, x: +g.firstElementChild.getAttribute('cx'), y: +g.firstElementChild.getAttribute('cy') }));
+      const me = all.find(p => p.name === 'Lennart'), mate = all.find(p => p !== me && p.y === me.y);
+      return all.length === 4 && (me.y > Math.min(...all.map(p => p.y)) ? me.x > mate.x : me.x < mate.x);
+    }), 'Lennart steht aus Sicht seines Duos rechts');
     await tab('Start').press('ArrowRight');
     // Die vier Bilanzen bleiben beim Antippen und Blättern unter den Kurven.
     const chart = page.locator('#verlauf'), readout = page.locator('.chart-readout');
