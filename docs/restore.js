@@ -8,7 +8,7 @@
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
   const positive = n => Number.isSafeInteger(n) && n > 0;
   const matchKeys = ['id', 'season', 'date', 'at', 'a', 'b', 'sets', 'fun', 'pre', 'n'];
-  const cfgKeys = ['season', 'length', 'fmt', 'days', 'start', 'ended'];
+  const cfgKeys = ['season', 'length', 'fmt', 'days', 'start', 'ended', 'duo'];
   const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
   const invalid = () => { throw new Error('Ungültige Sicherung'); };
 
@@ -19,7 +19,9 @@
     const c = doc.cfg;
     if (!positive(c.season) || !positive(c.length) || ('fmt' in c && !positive(c.fmt)) ||
         ('days' in c && ![3, 6, 9, 12].includes(c.days)) || ('start' in c && ![0, 1, 2].includes(c.start)) ||
-        ('ended' in c && !dateOK(c.ended))) invalid();
+        ('ended' in c && !dateOK(c.ended)) ||
+        ('duo' in c && (!only(c.duo, Object.keys(c.duo || {})) || Object.entries(c.duo).some(([s, p]) =>
+          !/^[1-9]\d*$/.test(s) || +s > c.season || ![0, 1, 2].includes(p))))) invalid();
     const ids = new Set();
     for (const m of doc.matches) {
       if (!only(m, matchKeys) || typeof m.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(m.id) ||
@@ -74,6 +76,7 @@
   function config(c) {
     return 'Saison ' + c.season + ' · ' + (c.days || 9) + ' Spieltage · Länge ' + c.length +
       ' · Format ab Saison ' + (c.fmt || 2) + ' · Startpaarung ' + ((c.start || 0) + 1) +
+      (c.duo ? Object.keys(c.duo).map(s => ' · Feste Teams in Saison ' + s).join('') : '') +
       (c.ended ? ' · Spieltag beendet am ' + c.ended.split('-').reverse().join('.') : '');
   }
 

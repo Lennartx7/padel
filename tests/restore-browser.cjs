@@ -414,6 +414,7 @@ async function check(browser, width, owner, count = 0) {
     // Start, Bildschirmwechsel und sichtbaren Platz vor den Eingabeabläufen prüfen.
     await require('./performance-browser.cjs')(browser);
     await require('./simulator-browser.cjs')(browser);
+    await require('./duo-browser.cjs')(browser);
     for (const count of [2, 3]) {
       console.log('Ergebniseingabe', count * 30 + ' Minuten');
       await check(browser, 375, true, count);
