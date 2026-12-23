@@ -30,7 +30,12 @@ async function check(browser, width, owner) {
   try {
     await page.addInitScript(({ owner, data }) => {
       const get = window.fetch;
-      if (owner) localStorage.setItem('padel-gh-token','test');
+      if (owner) {
+        localStorage.setItem('padel-gh-token','test');
+        // Der Abgleich fünf Sekunden nach dem Start käme auf langsamen Rechnern vor dem Öffnen der Eingabe.
+        const later = window.setTimeout;
+        window.setTimeout = (fn, ms, ...args) => later(fn, ms === 5000 ? 120000 : ms, ...args);
+      }
       window.fetch = async (path, opts) => {
         const url = new URL(path, location.href);
         if (opts?.method && opts.method !== 'GET') throw Error('Schreiben gesperrt');
