@@ -82,6 +82,10 @@ test('Ausgänge des letzten Matches decken 6:0 bis 0:6 ab', () => {
     ['4:6', '4:6', 'Elia,Steven,Lennart,JB'],
     ['3:6', '0:6', 'Steven,Elia,Lennart,JB']
   ]);
+  // Auch ein 5:5 kann die Reihenfolge entscheiden.
+  const close = app(), e = close.fill(0, [[6, 4], [6, 5]]);
+  assert.deepEqual(Array.from(close.simOutcomes(e.day, 2), g => [g.from.join(':'), g.to.join(':')]),
+    [['6:0', '6:5'], ['5:5', '5:5'], ['5:6', '0:6']]);
   assert.deepEqual(plain(day), before);
 });
 

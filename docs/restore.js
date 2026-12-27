@@ -35,7 +35,7 @@
       if (!Array.isArray(m.sets) || !m.sets.length || m.sets.length > 3 ||
           m.sets.some(s => !Array.isArray(s) || s.length !== 2 ||
             !s.every(g => Number.isInteger(g) && g >= 0) || setErr(s)) ||
-          !m.sets.reduce((n, [x, y]) => n + Math.sign(x - y), 0)) invalid();
+          (m.sets.length > 1 && !m.sets.reduce((n, [x, y]) => n + Math.sign(x - y), 0))) invalid();
     }
     return doc;
   }
