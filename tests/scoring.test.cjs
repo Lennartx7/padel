@@ -472,7 +472,7 @@ test('Folgematches zählen nur am selben Tag und erst ab fünf Gelegenheiten', (
   const app=start(data([]));
   // Sowohl S-N-S als auch N-S-N haben genau ein Folgematch nach einer Niederlage.
   const groups=['SNS','SNS','NSN','NSN','NSN'].map((seq,date)=>
-    [...seq].map(s=>({m:{date},win:s==='S',gf:s==='S'?6:1,ga:s==='S'?1:6})));
+    [...seq].map(s=>({m:{date},win:s==='S',lost:s==='N',gf:s==='S'?6:1,ga:s==='S'?1:6})));
   const days=groups.map((_,date)=>({date,fin:true}));
   const check=n=>plain(app.seasonInsights(groups.slice(0,n).flat(),days));
   assert.ok(!check(4).some(x=>x.title==='Nach einer Niederlage'));

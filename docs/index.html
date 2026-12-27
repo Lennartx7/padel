@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="0337dfa238a42624">
+<meta id="appVersion" content="f88bd16d897307aa">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#082d75">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1285,7 +1285,7 @@ const sgn=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
 const sgn1=x=>{const v=Math.round(x*10)/10;return v>0?'+'+v.toLocaleString('de-DE'):v<0?'−'+Math.abs(v).toLocaleString('de-DE'):'0'};
 const gsplit=(gw,gl)=>gw+gl?gw/(gw+gl):.5;
 function bilanzBsp(ms){
-  const l=ms.map(m=>{const r=res(m),w=wOf(m);return{m,w,d:Math.abs(r.ga-r.gb)*w,sc:(r.winA?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ')}}).filter(x=>x.m.sets.length===1);
+  const l=ms.map(m=>{const r=res(m),w=wOf(m);return{m,w,d:Math.abs(r.ga-r.gb)*w,sc:(r.winA?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ')}}).filter(x=>x.d&&x.m.sets.length===1);
   if(l.length<2)return 'Ein 6:2 bringt den Siegern also +4, ein 5:6 kostet die Verlierer nur −1.';
   const big=l.slice().sort((a,b)=>b.d-a.d||b.m.at-a.m.at)[0],cl=l.slice().sort((a,b)=>a.d-b.d||b.m.at-a.m.at)[0];
   const zd=x=>x.w>1?' zählte doppelt und':'';
@@ -1383,9 +1383,10 @@ function norm(id,d){
 function res(m){
   let sa=0,sb=0,ga=0,gb=0;
   for(const [x,y] of m.sets){ga+=x;gb+=y;if(x>y)sa++;else if(y>x)sb++}
-  const winA=sa!==sb?sa>sb:ga>gb;
+  // Bei Zeitende kann ein Match unentschieden ausgehen, z. B. 5:5.
+  const d=sa-sb||ga-gb,winA=d>0,winB=d<0,draw=d===0;
   const close=m.sets.length>=3||m.sets.some(([x,y])=>Math.abs(x-y)===1||Math.max(x,y)>=7&&Math.abs(x-y)<=2);
-  return {sa,sb,ga,gb,winA,close};
+  return {sa,sb,ga,gb,winA,winB,draw,close};
 }
 function pairOf(m){const k=tk(m.a);return PAIRS.findIndex(p=>tk(p[0])===k||tk(p[1])===k)}
 // Gesamt enthält auch Übergangsmatches. Spaßmatches zählen in keiner Wertung.
@@ -1412,23 +1413,23 @@ function matchDays(matches,cfg,t){
 }
 /* ---------- Saison mit festen Teams ----------
    cfg.duo ordnet einer Saison ihre feste Paarung aus PAIRS zu. Ein Matchday geht an das Team mit mehr gewerteten Games,
-   bei Gleichstand an den Sieger des letzten Matches. Zwei gewonnene Matchdays entscheiden die Saison. */
+   bei Gleichstand an den Sieger des letzten Matches, das nicht unentschieden ausging. Zwei gewonnene Matchdays entscheiden die Saison. */
 const duoOf=s=>S.cfg.duo?.[s],isDuo=s=>duoOf(s)!==undefined;
 const duoOK=d=>!!d&&typeof d==='object'&&!Array.isArray(d)&&Object.entries(d).every(([s,p])=>/^[1-9]\d*$/.test(s)&&[0,1,2].includes(p));
 // n begrenzt den Stand auf die ersten n Matchdays.
 function duoStand(s,n=Infinity){
   const teams=fixSides(...PAIRS[duoOf(s)]),key=tk(teams[0]),wins=[0,0],total=[0,0],ms=seasonMatches(s);
   const days=(dayInfo().days[s]||[]).slice(0,n).map(({date,fin},k)=>{
-    const games=[0,0];let last=0;
+    const games=[0,0];let last=null;
     for(const m of ms){
       if(m.date!==date)continue;
       const q=res(m),front=tk(m.a)===key,w=wOf(m);
-      games[0]+=(front?q.ga:q.gb)*w;games[1]+=(front?q.gb:q.ga)*w;last=q.winA===front?0:1;
+      games[0]+=(front?q.ga:q.gb)*w;games[1]+=(front?q.gb:q.ga)*w;if(!q.draw)last=q.winA===front?0:1;
     }
     total[0]+=games[0];total[1]+=games[1];
     const even=games[0]===games[1],win=!fin?null:even?last:games[0]>games[1]?0:1;
     if(win!==null)wins[win]++;
-    return {no:k+1,date,games,win,even};
+    return {no:k+1,date,fin,games,win,even};
   });
   return {teams,wins,total,days};
 }
@@ -1436,7 +1437,7 @@ function duoStand(s,n=Infinity){
 const duoLead=(s,st=duoStand(s))=>st.wins[0]===st.wins[1]?-1:st.wins[0]>st.wins[1]?0:1;
 const duoScore=(st,l)=>(l===1?st.wins.slice().reverse():st.wins).join(':');
 const daysOf=s=>{if(!isDuo(s))return DAYS();const st=duoStand(s);return Math.max(...st.wins)>=2?st.days.length:3};
-const DUO_RULE='Einen Matchday gewinnt das Team mit mehr gewerteten Games. Bei gleich vielen Games entscheidet das letzte Match. Die Saison gewinnt das Team, das zuerst zwei Matchdays gewonnen hat.';
+const DUO_RULE='Einen Matchday gewinnt das Team mit mehr gewerteten Games. Bei gleich vielen Games entscheidet das letzte Match, das nicht unentschieden ausging. Die Saison gewinnt das Team, das zuerst zwei Matchdays gewonnen hat.';
 const wOf=m=>{const d=dayInfo().map.get(m.id);return d?d.w:1};
 const hasW=ms=>ms.some(m=>wOf(m)>1),gwL=ms=>hasW(ms)?'gewertete Games':'Games';
 const weight=(season,pos,size)=>!newFmt(season)||pos===1&&size>=3?1:2;
@@ -1507,11 +1508,11 @@ function stats(ms,wf=wOf){
   const pl=P.map(blank),tm={};TEAMS.forEach(t=>tm[tk(t)]=Object.assign(blank(),{t}));
   for(const m of ms){
     const r=res(m),wt=wf(m);
-    const add=(o,win,sw,sl,gw,gl)=>{o.m++;o.wt+=wt;win?o.w++:o.l++;o.sw+=sw;o.sl+=sl;o.gw+=gw*wt;o.gl+=gl*wt;o.rgw+=gw;o.rgl+=gl;if(win&&r.close)o.close++;o.form.push(win?'w':'l')};
-    m.a.forEach(i=>add(pl[i],r.winA,r.sa,r.sb,r.ga,r.gb));
-    m.b.forEach(i=>add(pl[i],!r.winA,r.sb,r.sa,r.gb,r.ga));
-    add(tm[tk(m.a)],r.winA,r.sa,r.sb,r.ga,r.gb);
-    add(tm[tk(m.b)],!r.winA,r.sb,r.sa,r.gb,r.ga);
+    const add=(o,win,lost,sw,sl,gw,gl)=>{o.m++;o.wt+=wt;o.w+=+win;o.l+=+lost;o.sw+=sw;o.sl+=sl;o.gw+=gw*wt;o.gl+=gl*wt;o.rgw+=gw;o.rgl+=gl;if(win&&r.close)o.close++;o.form.push(win?'w':lost?'l':'d')};
+    m.a.forEach(i=>add(pl[i],r.winA,r.winB,r.sa,r.sb,r.ga,r.gb));
+    m.b.forEach(i=>add(pl[i],r.winB,r.winA,r.sb,r.sa,r.gb,r.ga));
+    add(tm[tk(m.a)],r.winA,r.winB,r.sa,r.sb,r.ga,r.gb);
+    add(tm[tk(m.b)],r.winB,r.winA,r.sb,r.sa,r.gb,r.ga);
   }
   const players=pl.map((o,i)=>Object.assign(o,{i,name:P[i],gd:o.gw-o.gl,sd:o.sw-o.sl}))
     .sort(byBalance);
@@ -1527,8 +1528,8 @@ function eloRun(stop=Infinity,s=null){
   const R=[ELO0,ELO0,ELO0,ELO0],hist=P.map(()=>[]);
   for(const m of S.matches){if(m.fun||m.at>stop||(s!==null&&(m.season!==s||m.pre)))continue;
     const r=res(m),ra=(R[m.a[0]]+R[m.a[1]])/2,rb=(R[m.b[0]]+R[m.b[1]])/2,ea=1/(1+Math.pow(10,(rb-ra)/400)),sa=r.ga+r.gb?r.ga/(r.ga+r.gb):.5,d=ELOK*wOf(m)*(sa-ea);
-    m.a.forEach(i=>{hist[i].push({m,before:R[i],d,exp:ea,act:sa,win:r.winA})});
-    m.b.forEach(i=>{hist[i].push({m,before:R[i],d:-d,exp:1-ea,act:1-sa,win:!r.winA})});
+    m.a.forEach(i=>{hist[i].push({m,before:R[i],d,exp:ea,act:sa,win:r.winA,lost:r.winB})});
+    m.b.forEach(i=>{hist[i].push({m,before:R[i],d:-d,exp:1-ea,act:1-sa,win:r.winB,lost:r.winA})});
     m.a.forEach(i=>R[i]+=d);m.b.forEach(i=>R[i]-=d);
   }
   const order=[0,1,2,3].sort((x,y)=>R[y]-R[x]||x-y);
@@ -1540,25 +1541,26 @@ const teamR=(R,t)=>(R[t[0]]+R[t[1]])/2;
 function chanceOf(a,b,R){return setWin(1/(1+Math.pow(10,(teamR(R,b)-teamR(R,a))/400)))}
 let _pre=null;
 function preChance(m){if(!_pre||_pre.n!==S.matches.length||_pre.k!==S.matches[S.matches.length-1]?.at){const E=eloRun(),map=new Map();S.matches.forEach(x=>{const h=E.hist[x.a[0]].find(q=>q.m===x);if(h)map.set(x,setWin(h.exp))});_pre={n:S.matches.length,k:S.matches[S.matches.length-1]?.at,map}}return _pre.map.get(m)}
-function upset(m){const c=preChance(m);if(c==null)return false;const r=res(m);return (r.winA?c:1-c)<.35}
+function upset(m){const c=preChance(m);if(c==null)return false;const r=res(m);return !r.draw&&(r.winA?c:1-c)<.35}
 const UPSET='<span class="tag up">Überraschung</span>';
 const favPair=(p,R)=>{const [a,b]=PAIRS[p];return chanceOf(a,b,R)>=.5?[a,b]:[b,a]};
 const fixSides=(a,b)=>{const A=ts(a),B=ts(b);return P[A[0]].localeCompare(P[B[0]],'de')<=0?[A,B]:[B,A]};
-/* Neues Format: feste Reihenfolge je Matchday (im Duo alphabetisch, Duo mit dem alphabetisch ersten Namen vorn). Altes Format: Sieger vorn. */
+/* Neues Format: feste Reihenfolge je Matchday (im Duo alphabetisch, Duo mit dem alphabetisch ersten Namen vorn). Altes Format: Sieger vorn.
+   Bei einem Unentschieden sind fWin und bWin beide false. */
 const planSides=(p,R)=>newFmt(S.cfg.season)?fixSides(...PAIRS[p]):favPair(p,R);
 const planFronts=(sug,R,used=[])=>newFmt(S.cfg.season)?sug.map(p=>planSides(p,R)[0]):orderFronts(sug.map(p=>favPair(p,R)[0]),used);
 function mv(m){const r=res(m);
-  if(newFmt(m.season)){const [f,b]=fixSides(m.a,m.b),fa=tk(f)===tk(m.a);return{f,b,sets:fa?m.sets:m.sets.map(x=>[x[1],x[0]]),fWin:fa?r.winA:!r.winA}}
-  return{f:frontOf(m),b:r.winA?m.b:m.a,sets:r.winA?m.sets:m.sets.map(x=>[x[1],x[0]]),fWin:true}}
+  if(newFmt(m.season)){const [f,b]=fixSides(m.a,m.b),fa=tk(f)===tk(m.a);return{f,b,sets:fa?m.sets:m.sets.map(x=>[x[1],x[0]]),fWin:fa?r.winA:r.winB,bWin:fa?r.winB:r.winA}}
+  return{f:frontOf(m),b:r.winA?m.b:m.a,sets:r.winA?m.sets:m.sets.map(x=>[x[1],x[0]]),fWin:!r.draw,bWin:false}}
 function oddsHtml(p){const [x,y]=planSides(p,eloRun().R),a=chanceOf(x,y,eloRun().R),pa=Math.round(a*100);return `<span class="odds"><span class="obar"><i style="width:${pa}%"></i></span><small class="num">Siegchance ${pa} zu ${100-pa}</small></span>`}
 const seasonDone=s=>s!==S.cfg.season||seasonMatches(s).length>=lenOf(s);
 function titlesFor(s){
   const ms=seasonMatches(s);if(!ms.length||isDuo(s))return[];
   const E=eloRun(Infinity,s),ids=new Set(ms.map(m=>m.id));
   const per=P.map((_,i)=>{
-    const l=ms.filter(m=>m.a.includes(i)||m.b.includes(i)).map(m=>{const r=res(m);return{win:m.a.includes(i)===r.winA,close:r.close}});
+    const l=ms.filter(m=>m.a.includes(i)||m.b.includes(i)).map(m=>{const r=res(m),a=m.a.includes(i);return{win:a?r.winA:r.winB,lost:a?r.winB:r.winA,close:r.close}});
     let best=0,run=0,bounce=0,close=0;
-    l.forEach((o,k)=>{run=o.win?run+1:0;best=Math.max(best,run);if(o.win&&k&&!l[k-1].win)bounce++;if(o.win&&o.close)close++});
+    l.forEach((o,k)=>{run=o.win?run+1:0;best=Math.max(best,run);if(o.win&&k&&l[k-1].lost)bounce++;if(o.win&&o.close)close++});
     return{best,bounce,close,gain:Math.round(E.hist[i].filter(h=>ids.has(h.m.id)).reduce((a,h)=>a+h.d,0))};
   });
   const pick=(key,min)=>{const mx=Math.max(...per.map(x=>x[key]));if(mx<min)return null;const w=[0,1,2,3].filter(i=>per[i][key]===mx);return w.length<=2?w:null};
@@ -1676,9 +1678,9 @@ function titleChance(s){
 function mdBarHtml(s){
   const pl=seasonPlan(s);if(!pl.length)return '';
   if(isDuo(s)){
-    const st=duoStand(s),done=st.wins[0]+st.wins[1];
+    const st=duoStand(s),done=st.days.filter(d=>d.fin).length;
     return `<div class="segs" style="--n:${pl.length}" role="img" aria-label="${done} von ${seasonDone(s)?'':'höchstens '}${pl.length} Matchdays gespielt">${pl.map((o,k)=>{const w=st.days[k]?.win??null;
-      return `<span class="mds${w===null?' mdo':''}${o.state==='now'||o.next?' now':''}" style="--pc:${PCOLS[w??2]}" title="Matchday ${k+1}"></span>`}).join('')}</div>
+      return `<span class="mds${st.days[k]?.fin?'':' mdo'}${o.state==='now'||o.next?' now':''}" style="--pc:${PCOLS[w??2]}" title="Matchday ${k+1}"></span>`}).join('')}</div>
       <ul class="leg">${st.teams.map((t,k)=>`<li><i style="--pc:${PCOLS[k]}"></i><span>${esc(tn(t))}</span><b class="num">${st.wins[k]} ${st.wins[k]===1?'Matchday':'Matchdays'}</b></li>`).join('')}</ul>`;
   }
   const segs=pl.map((o,k)=>`<span class="mds${o.state==='plan'?' mdo':''}${o.state==='now'||o.next?' now':''}" style="--pc:${PCOLS[o.pair]}" title="Matchday ${k+1}"></span>`).join('');
@@ -1690,7 +1692,7 @@ function duoTitle(s,n,done){
   const st=duoStand(s),l=duoLead(s,st),[A,B]=st.teams;
   if(!n)return ['Saison '+s+' beginnt mit dem ersten Match',`${tn(A)} spielen die ganze Saison gegen ${tn(B)}. Die Saison gewinnt das Team, das zuerst zwei Matchdays gewonnen hat.`];
   const title=done?(l<0?`Saison ${s} endet ohne Sieger`:`${tn(st.teams[l])} gewinnen Saison ${s}`):
-    l>=0?`${tn(st.teams[l])} führen ${duoScore(st,l)}`:st.wins[0]?`Es steht ${duoScore(st,l)}`:'Matchday 1 läuft';
+    l>=0?`${tn(st.teams[l])} führen ${duoScore(st,l)}`:st.days[0]?.fin?`Es steht ${duoScore(st,l)}`:'Matchday 1 läuft';
   return [title,`${tn(A)} haben bisher ${st.total[0]} gewertete Games gewonnen, ${tn(B)} ${st.total[1]}.`];
 }
 function podiumHtml(players){
@@ -1791,8 +1793,8 @@ function recapCards(s){
   }else out.push({k:done?'Sieger':'Spitze',v:sgn(p0.gd),h:top.length>1?`${dlist(top.map(p=>p.name))} teilen sich Platz 1`:done?`${p0.name} gewinnt Saison ${s}`:`${p0.name} führt nach ${n} von ${lenOf(s)} Matches`,p:`${p0.name} hat ${p0.gw} ${gwL(ms)} gewonnen und ${p0.gl} verloren und ${p0.w} von ${p0.m} Matches für sich entschieden.`});
   const bt=st.teams.find(t=>t.m);if(bt&&!isDuo(s))out.push({k:'Bestes Duo',v:sgn(bt.gd),h:`${bt.name} sind das beste Duo`,p:`In ${bt.m===1?'einem gemeinsamen Match':bt.m+' gemeinsamen Matches'} kamen die beiden auf ${bt.w===1?'einen Sieg':bt.w+' Siege'} und eine Games-Bilanz von ${sgn(bt.gd)}.`});
   const big=ms.slice().sort((a,b)=>gap(b)-gap(a)||a.at-b.at)[0];
-  out.push({k:'Deutlichstes Match',v:sc(big),h:`Den deutlichsten Sieg holten ${tn(W(big))}`,p:`Das war am ${dshort(big.date)} gegen ${tn(Lo(big))}.`});
-  const up=ms.map(m=>({m,c:(c=>res(m).winA?c:1-c)(preChance(m))})).filter(x=>x.c!=null&&x.c<.5).sort((a,b)=>a.c-b.c)[0];
+  if(gap(big))out.push({k:'Deutlichstes Match',v:sc(big),h:`Den deutlichsten Sieg holten ${tn(W(big))}`,p:`Das war am ${dshort(big.date)} gegen ${tn(Lo(big))}.`});
+  const up=ms.filter(m=>!res(m).draw).map(m=>({m,c:(c=>res(m).winA?c:1-c)(preChance(m))})).filter(x=>x.c!=null&&x.c<.5).sort((a,b)=>a.c-b.c)[0];
   if(up){const pc=Math.round(up.c*100);out.push({k:'Größte Überraschung',v:pc+' %',h:`${tn(W(up.m))} gewannen als Außenseiter`,p:`Vor dem ${sc(up.m)} gegen ${tn(Lo(up.m))} am ${dshort(up.m.date)} lag die Siegchance der beiden bei ${pc} Prozent.`})}
   const day={};ms.forEach(m=>{const r=res(m),w=wOf(m);[[m.a,(r.ga-r.gb)*w],[m.b,(r.gb-r.ga)*w]].forEach(([t,d])=>t.forEach(i=>{const k=i+'|'+m.date;day[k]=day[k]||{i,date:m.date,d:0,c:0};day[k].d+=d;day[k].c++}))});
   const bd=Object.values(day).sort((a,b)=>b.d-a.d||a.date.localeCompare(b.date))[0];
@@ -1907,7 +1909,7 @@ function cineFrame(g,W,H,t,D){
   if(res1>0&&t>2900){txt('ERGEBNISSE',L,py+120*u,`italic 700 ${64*u}px ${SERIF}`,'#0F1F33','left',res1);
     D.day.forEach((m,k)=>{const a=eo(cl((tR-3100-k*1500)/500))*res1;if(a<=0)return;const r=res(m),V=mv(m),l=V.b,sc=V.sets.map(x=>x.join(':')).join(' ');
       const y=py+(200+k*190)*u+(1-a)*40*u;g.globalAlpha=a;g.fillStyle='#fff';rr(L-20*u,y,R-L+40*u,160*u,24*u);g.fill();g.globalAlpha=1;
-      txt(tnO(V.f),L+10*u,y+66*u,`${V.fWin?600:400} ${42*u}px ${SANS}`,V.fWin?'#0F1F33':'#5C6780','left',a);txt('gegen '+tn(l),L+10*u,y+120*u,`${V.fWin?400:600} ${36*u}px ${SANS}`,V.fWin?'#5C6780':'#0F1F33','left',a);
+      txt(tnO(V.f),L+10*u,y+66*u,`${V.fWin?600:400} ${42*u}px ${SANS}`,V.bWin?'#5C6780':'#0F1F33','left',a);txt('gegen '+tn(l),L+10*u,y+120*u,`${V.bWin?600:400} ${36*u}px ${SANS}`,V.fWin?'#5C6780':'#0F1F33','left',a);
       txt(sc,R-10*u,y+104*u,`italic 700 ${96*u}px ${SERIF}`,'#0F5BD1','right',a);
       if(upset(m)){g.globalAlpha=a;g.font=`600 ${26*u}px ${SANS}`;const tw=g.measureText('Überraschung').width+28*u;g.fillStyle='#DDF23A';rr(R-10*u-tw,y-18*u,tw,40*u,20*u);g.fill();txt('Überraschung',R-10*u-tw/2,y+11*u,`600 ${26*u}px ${SANS}`,'#0F1F33','center',a)}})}
   // Tabelle sortiert sich um
@@ -2039,7 +2041,7 @@ function dayRows(list){return list.map(m=>{
   const V=mv(m),sc=V.sets.map(x=>x.join(':')).join('  '),info=dayInfo().map.get(m.id);
   const number=info?'Match '+info.no+', '+weightText(info.w):'Spaßmatch';
   const inner=`<span class="no num">${info?'<small>Match</small>'+info.no:'–'}</span>
-    <span class="m2"><span class="nw"${V.fWin?' style="font-weight:600"':''}>${esc(tnO(V.f))}</span><span class="nw"${V.fWin?'':' style="font-weight:600"'}>${esc(tn(V.b))}</span>${info&&upset(m)?UPSET:''}</span>
+    <span class="m2"><span class="nw"${V.fWin?' style="font-weight:600"':''}>${esc(tnO(V.f))}</span><span class="nw"${V.bWin?' style="font-weight:600"':''}>${esc(tn(V.b))}</span>${info&&upset(m)?UPSET:''}</span>
     <span class="day-score"><span class="sc num">${esc(sc)}</span><span>${info?'<span class="tag'+(info.w===2?' x2':'')+'">×'+info.w+'</span>':'<span class="tag grey">zählt nicht</span>'}</span></span>`;
   const on=S.courtId===m.id;
   return `<li class="done tap${on?' on':''}"><button class="prow" data-show="${esc(m.id)}" aria-pressed="${on}" aria-label="${number}, ${esc(tnO(V.f))} gegen ${esc(tn(V.b))}, ${esc(sc)}, auf dem Platz zeigen">${inner}</button>${S.canWrite?`<button class="pen" data-edit="${esc(m.id)}" aria-label="${number}, Ergebnis ${esc(sc)} ändern">${PEN}</button>`:''}</li>`
@@ -2177,10 +2179,11 @@ function centerDay(){
   const x=on.getBoundingClientRect().left-tb.getBoundingClientRect().left;
   tb.scrollLeft+=x-(tb.clientWidth-on.offsetWidth)/2;
 }
-function pairHist(p,R){const [a,b]=planSides(p,R),ka=tk(a),kb=tk(b);let wa=0,wb=0;
-  S.matches.forEach(m=>{if(m.fun)return;const x=tk(m.a),y=tk(m.b);if(!((x===ka&&y===kb)||(x===kb&&y===ka)))return;((x===ka)===res(m).winA)?wa++:wb++});
-  const n=wa+wb;if(!n)return 'Diese Paarung gab es bisher noch nicht.';
-  return `Bisher ${n===1?'einmal':n+'-mal'} gespielt: ${wa===1?'ein Sieg':wa+' Siege'} für ${tn(a)}, ${wb===1?'einer':wb} für ${tn(b)}.`}
+function pairHist(p,R){const [a,b]=planSides(p,R),ka=tk(a),kb=tk(b);let wa=0,wb=0,d=0;
+  S.matches.forEach(m=>{if(m.fun)return;const x=tk(m.a),y=tk(m.b);if(!((x===ka&&y===kb)||(x===kb&&y===ka)))return;const r=res(m);r.draw?d++:(x===ka)===r.winA?wa++:wb++});
+  const n=wa+wb+d;if(!n)return 'Diese Paarung gab es bisher noch nicht.';
+  if(d===n)return n===1?'Bisher einmal gespielt, das Match endete unentschieden.':`Bisher ${n}-mal gespielt, immer unentschieden.`;
+  return `Bisher ${n===1?'einmal':n+'-mal'} gespielt: ${wa===1?'ein Sieg':wa+' Siege'} für ${tn(a)}, ${wb===1?'einer':wb||'keiner'} für ${tn(b)}${d?`, dazu ${d===1?'ein':d} Unentschieden`:''}.`}
 function pairCard(sug,played,todayN,R,canEnter){
   const p=sug[0],[fa,fb]=planSides(p,R);
   const slots=sug.map((_,i)=>{const no=played+i+1,w=planW(todayN+i+1),lab=`<b class="num">Match ${no}</b><small>${weightText(w)}</small>`;
@@ -2579,8 +2582,8 @@ function duoLadder(s){
     return `<div class="lrow duo-row${first?' lead first':''} tap" data-team="${tk(t)}" tabindex="0" role="button" aria-label="Details zu ${esc(tn(t))}, ${w} ${w===1?'Matchday':'Matchdays'} gewonnen"><span class="rank num">${l<0?1:r+1}</span><span class="lname">${t.map(i=>bdg(i)).join('')}<span>${esc(tn(t))}</span></span><span class="lstat num"><b>${w}</b><small>${w===1?'Matchday':'Matchdays'}</small></span></div>`}).join('');
   // Der dritte Matchday findet nur bei 1:1 statt.
   const list=plan.map((o,k)=>{const d=st.days[k];
-    const right=!d?`<span>${k===2&&most<2&&!(st.wins[0]&&st.wins[1])?'nur bei 1:1':'offen'}</span>`:
-      `<span class="num"><span class="sr">${esc(tn(st.teams[0]))} </span>${d.games.join(' : ')}<span class="sr"> ${esc(tn(st.teams[1]))}</span></span><b>${d.win===null?'läuft':esc(tn(st.teams[d.win]))}</b>${d.win!==null&&d.even?'<small>durch das letzte Match</small>':''}`;
+    const right=!d?`<span>${k===2&&st.days.filter(x=>x.fin).length<2?'nur bei 1:1':'offen'}</span>`:
+      `<span class="num"><span class="sr">${esc(tn(st.teams[0]))} </span>${d.games.join(' : ')}<span class="sr"> ${esc(tn(st.teams[1]))}</span></span><b>${!d.fin?'läuft':d.win===null?'unentschieden':esc(tn(st.teams[d.win]))}</b>${d.win!==null&&d.even?'<small>durch den letzten Sieg</small>':''}`;
     return `<li${d?'':' class="open"'}><span>Matchday ${k+1}${d?`<small>${esc(dtab(d.date))}</small>`:''}</span><span>${right}</span></li>`}).join('');
   return rows+`<div class="duo-days"><p>${st.days.length?`Gewertete Games, ${esc(tn(st.teams[0]))} zuerst`:'Zwei gewonnene Matchdays entscheiden die Saison'}</p><ol>${list}</ol></div>`;
 }
@@ -2670,9 +2673,9 @@ function renderLadder(pl){
 }
 
 function rivalHtml(ms){
-  const rows=PAIRS.map((q,p)=>{const [a,b]=fixSides(...q),l=ms.filter(m=>pairOf(m)===p);let wa=0,ga=0,gb=0;
-    l.forEach(m=>{const r=res(m),A=tk(m.a)===tk(a),w=wOf(m);if(A===r.winA)wa++;ga+=(A?r.ga:r.gb)*w;gb+=(A?r.gb:r.ga)*w});
-    return {a,b,n:l.length,wa,wb:l.length-wa,ga,gb}});
+  const rows=PAIRS.map((q,p)=>{const [a,b]=fixSides(...q),l=ms.filter(m=>pairOf(m)===p);let wa=0,wb=0,ga=0,gb=0;
+    l.forEach(m=>{const r=res(m),A=tk(m.a)===tk(a),w=wOf(m);if(!r.draw)A===r.winA?wa++:wb++;ga+=(A?r.ga:r.gb)*w;gb+=(A?r.gb:r.ga)*w});
+    return {a,b,n:l.length,wa,wb,ga,gb}});
   if(!rows.some(r=>r.n))return '';
   return `<div class="rival"><h3>Die drei Paarungen</h3><p class="sub" style="margin:0">Siege gegeneinander, der Balken zeigt die ${hasW(ms)?'gewerteten Games':'Games'}</p>${rows.map(r=>`<div class="rrow"><div class="rteams"><span>${esc(tn(r.a))}</span><b class="num">${r.n?r.wa+' : '+r.wb:'–'}</b><span>${esc(tn(r.b))}</span></div>${r.n?`<div class="split dsplit"><div class="bar"><i style="width:${(gsplit(r.ga,r.gb)*100).toFixed(1)}%"></i></div><div class="gcap num"><span>${r.ga} Games</span><span>${r.gb} Games</span></div></div>`:'<p class="note" style="margin:0">Noch nicht gegeneinander gespielt.</p>'}</div>`).join('')}</div>`}
 // Als Partner erhalten beide dieselbe Differenz. Nur direkte Duelle ändern den Abstand.
@@ -2694,9 +2697,8 @@ function duelHtml(ms){
   const on=(t,k)=>t.includes(k);
   const vsM=ms.filter(m=>(on(m.a,i)&&on(m.b,j))||(on(m.b,i)&&on(m.a,j)));
   const tog=ms.filter(m=>(on(m.a,i)&&on(m.a,j))||(on(m.b,i)&&on(m.b,j)));
-  let wi=0,gi=0,gj=0;vsM.forEach(m=>{const r=res(m),iA=on(m.a,i);gi+=iA?r.ga:r.gb;gj+=iA?r.gb:r.ga;if(iA===r.winA)wi++});
-  const wj=vsM.length-wi;
-  let tw=0,tf=0,ta=0;tog.forEach(m=>{const r=res(m),A=on(m.a,i),w=wOf(m);tf+=(A?r.ga:r.gb)*w;ta+=(A?r.gb:r.ga)*w;if(A===r.winA)tw++});
+  let wi=0,wj=0,gi=0,gj=0;vsM.forEach(m=>{const r=res(m),iA=on(m.a,i);gi+=iA?r.ga:r.gb;gj+=iA?r.gb:r.ga;if(!r.draw)iA===r.winA?wi++:wj++});
+  let tw=0,tf=0,ta=0;tog.forEach(m=>{const r=res(m),A=on(m.a,i),w=wOf(m);tf+=(A?r.ga:r.gb)*w;ta+=(A?r.gb:r.ga)*w;if(A?r.winA:r.winB)tw++});
   const pick=()=>`<div class="dchips" role="group" aria-label="Zwei Spieler wählen">${P.map((x,k)=>`<button data-dk="${k}" aria-pressed="${k===i||k===j}" style="--pc:${PCOL[k]}">${bdg(k)}<span>${esc(x)}</span></button>`).join('')}</div>`;
   const N=P[i],M=P[j];
   let say;
@@ -2706,8 +2708,8 @@ function duelHtml(ms){
   const impact=all||fixed?'':balanceNote(pi,pj,vsM.length);
   const q=gi+gj?gi/(gi+gj):.5;
   const row=(lab,a,b,fa,fb)=>{const ca=a>b?' class="better"':'',cb=b>a?' class="better"':'';return `<div class="drow"><b${ca}>${fa}</b><span>${lab}</span><b${cb}>${fb}</b></div>`};
-  const last=vsM.slice(-5).reverse().map(m=>{const r=res(m),iA=on(m.a,i),won=iA===r.winA,sc=(iA?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ');
-    return `<li><span class="dd">${esc(dtab(m.date))}</span><span class="m2"><span class="nw">${esc(tn(iA?m.a:m.b))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(iA?m.b:m.a))}</span></span></span><b class="num ${won?'w':'l'}">${esc(sc)}</b></li>`}).join('');
+  const last=vsM.slice(-5).reverse().map(m=>{const r=res(m),iA=on(m.a,i),cls=r.draw?'':iA===r.winA?' w':' l',sc=(iA?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ');
+    return `<li><span class="dd">${esc(dtab(m.date))}</span><span class="m2"><span class="nw">${esc(tn(iA?m.a:m.b))}</span><span><span class="vs">gegen</span> <span class="nw">${esc(tn(iA?m.b:m.a))}</span></span></span><b class="num${cls}">${esc(sc)}</b></li>`}).join('');
   return `<div class="duel">
   <h3>Zwei Spieler im Vergleich</h3>
   ${pick()}<p class="note dnote">Tippe zwei Spieler an. Ein Tipp auf einen gewählten Spieler tauscht die Seiten.</p>
@@ -2771,7 +2773,7 @@ function renderPanelInner(){
       if(m.date!==day){day=m.date;html+=`<div class="day"><span>${esc(fmtDay(day))}</span><button class="linkbtn dshare" data-day="${esc(day)}" aria-label="Matchday vom ${esc(dshort(day))} teilen">Teilen</button></div>`}
       const r=res(m),info=dayInfo().map.get(m.id);
       const dA=(r.ga-r.gb)*wOf(m),V=mv(m),mL=V.b,sW=V.sets,sg=tk(V.f)===tk(m.a)?1:-1,pm=x=>m.fun?'':`<i class="pm ${x>0?'up':'dn'} num">${sgn(x)}</i>`;
-      html+=`<div class="mrow${S.canWrite?' tap':''}"${S.canWrite?` data-edit="${esc(m.id)}" tabindex="0" role="button" aria-label="${info?'Match '+info.no+', '+weightText(info.w):m.fun?'Spaßmatch':'Übergangsmatch'} vom ${esc(dshort(m.date))} ändern: ${esc(tnO(V.f))} gegen ${esc(tn(mL))}, ${esc(sW.map(x=>x.join(' zu ')).join(', '))}"`:''}><div class="mteams"><span class="${V.fWin?'win':'lose'}">${esc(tnO(V.f))}${pm(sg*dA)}${!m.fun&&upset(m)&&V.fWin?' '+UPSET:''}</span><span class="${V.fWin?'lose':'win'}">${esc(tn(mL))}${pm(-sg*dA)}${!m.fun&&upset(m)&&!V.fWin?' '+UPSET:''}</span></div>
+      html+=`<div class="mrow${S.canWrite?' tap':''}"${S.canWrite?` data-edit="${esc(m.id)}" tabindex="0" role="button" aria-label="${info?'Match '+info.no+', '+weightText(info.w):m.fun?'Spaßmatch':'Übergangsmatch'} vom ${esc(dshort(m.date))} ändern: ${esc(tnO(V.f))} gegen ${esc(tn(mL))}, ${esc(sW.map(x=>x.join(' zu ')).join(', '))}"`:''}><div class="mteams"><span class="${V.fWin?'win':V.bWin?'lose':''}">${esc(tnO(V.f))}${pm(sg*dA)}${!m.fun&&upset(m)&&V.fWin?' '+UPSET:''}</span><span class="${V.bWin?'win':V.fWin?'lose':''}">${esc(tn(mL))}${pm(-sg*dA)}${!m.fun&&upset(m)&&V.bWin?' '+UPSET:''}</span></div>
       <div class="history-score num"><span class="msets">${sW.map(x=>x.join(':')).join('  ')}</span>
       ${info?`<small>${isAll()?'S'+m.season+' · ':''}Match ${info.no}</small><span class="tag${info.w===2?' x2':''}" aria-label="${weightText(info.w)}">×${info.w}</span>`:`<span class="tag grey">${m.fun?'zählt nicht':'Übergang'}</span>`}
       ${r.close&&info?'<span class="tag">knapp</span>':''}</div>
@@ -2818,11 +2820,11 @@ const f1=x=>(Math.round(x*10)/10).toLocaleString('de-DE');
 function playerRun(i,hist){
   const info=dayInfo().map;
   let won=0,lost=0;
-  return hist.map(({m,win,before,d})=>{
+  return hist.map(({m,win,lost:defeat,before,d})=>{
     const a=m.a.includes(i),team=a?m.a:m.b,r=res(m);
     const gf=a?r.ga:r.gb,ga=a?r.gb:r.ga,day=info.get(m.id);
     won+=gf;lost+=ga;
-    return {m,win,gf,ga,net:gf-ga,close:r.close,pos:day?.pos,wt:day?.w||1,
+    return {m,win,lost:defeat,gf,ga,net:gf-ga,close:r.close,pos:day?.pos,wt:day?.w||1,
       partner:team.find(x=>x!==i),opp:a?m.b:m.a,score:m.sets.map(([x,y])=>a?`${x}:${y}`:`${y}:${x}`).join(' '),
       balance:won-lost,share:won+lost?100*won/(won+lost):null,elo:before+d};
   });
@@ -2841,9 +2843,9 @@ function playerRecord(rows){
   const days=new Map(),positions=new Map(),after=[],close=[],wins=[],losses=[];
   let run=0,best=0,worst=0;
   rows.forEach(row=>{
-    const {m,win,pos,net}=row,key=m.season+'|'+m.date;
-    (win?wins:losses).push(net);
-    run=win?Math.max(0,run)+1:Math.min(0,run)-1;
+    const {m,win,lost,pos,net}=row,key=m.season+'|'+m.date;
+    if(win)wins.push(net);else if(lost)losses.push(net);
+    run=win?Math.max(0,run)+1:lost?Math.min(0,run)-1:0; // Ein Unentschieden beendet jede Serie.
     best=Math.max(best,run);worst=Math.max(worst,-run);
     if(row.close)close.push(row);
     if(!pos)return; // Übergangsmatches haben in Gesamt keine Spieltagsposition.
@@ -2852,7 +2854,7 @@ function playerRecord(rows){
     if(!days.has(key))days.set(key,{date:m.date,season:m.season,n:0,d:0});
     const day=days.get(key);day.n++;day.d+=net;
     if(day.lost)after.push(row);
-    day.lost=!win;
+    day.lost=lost;
   });
   return {days:[...days.values()],positions:[...positions].map(([pos,list])=>({pos,...formTotals(list)})),
     after:formTotals(after),close:formTotals(close),best,worst,run,
@@ -2907,7 +2909,7 @@ const foldProfile=(label,content)=>content?`<details class="fair"><summary>${lab
 function consistency(record){
   const {after,close,run,best,worst,winAvg,lossAvg,days}=record;
   const ratio=r=>r.n?`${winLabel(r)} · ${rate(r.wins,r.n)}`:'–';
-  const lines=[['Aktuelle Serie',`${Math.abs(run)} ${run>0?(run===1?'Sieg':'Siege'):(run===-1?'Niederlage':'Niederlagen')}`],
+  const lines=[['Aktuelle Serie',run===0?'Keine':`${Math.abs(run)} ${run>0?(run===1?'Sieg':'Siege'):(run===-1?'Niederlage':'Niederlagen')}`],
     ['Längste Siegesserie',best],['Längste Niederlagenserie',worst],
     ['Nach Niederlage',ratio(after)],['Knappe Matches',ratio(close)],
     ['Ø Bilanz bei Sieg',profileAverage(winAvg)],['Ø Bilanz bei Niederlage',profileAverage(lossAvg)]];
@@ -2947,7 +2949,7 @@ function bindDevelopment(rows){
     const r=rows[index],m=r.m,label=key==='share'?'Games-Anteil':key==='elo'?'Elo':'Bilanz';
     const title=`${label} ${format(values[index])}`;
     const date=`${dshort(m.date)}${isAll()?' · S'+m.season:''}`;
-    const match=`${index+1}/${n} · ${date} · ${r.win?'Sieg':'Niederlage'} ${r.score}`;
+    const match=`${index+1}/${n} · ${date} · ${r.win?'Sieg':r.lost?'Niederlage':'Unentschieden'} ${r.score}`;
     const teams=`Mit ${P[r.partner]} gegen ${tn(r.opp)}`;
     track.style.setProperty('--x',x(index)+'%');track.style.setProperty('--y',y(values[index])+'%');
     track.setAttribute('aria-valuenow',index+1);
@@ -3023,7 +3025,7 @@ function seasonInsights(rows,days){
   }
   // Der erste Wechsel wäre sonst oft dieselbe Aussage wie der Auftaktvergleich.
   if(!contrast&&notes.length<2){
-    const follow=groups.map(g=>g.filter((r,k)=>k>0&&!g[k-1].win)).filter(g=>g.length);
+    const follow=groups.map(g=>g.filter((r,k)=>k>0&&g[k-1].lost)).filter(g=>g.length);
     const after=formTotals(follow.flat());
     if(follow.length>=3&&after.n>=5&&Math.max(after.wins,after.n-after.wins)/after.n>=.8){
       add('Nach einer Niederlage',`Direkt nach einer Niederlage wurden ${winLabel(after)} Matches gewonnen. Gezählt wird nur das nächste Match am selben Tag (${follow.length} Spieltage).`);
@@ -3192,8 +3194,8 @@ async function dayImage(s,date){
   txt(('Ergebnisse').toUpperCase(),pad,y,'italic 700 46px '+SERIF,'#0F1F33');y+=16;
   day.forEach(m=>{const r=res(m),V=mv(m),lose=V.b,sets=V.sets.map(x=>x.join(':')).join('  ');
     y+=rowM;g.fillStyle='#DDE4F2';g.fillRect(pad,y-rowM+8,W-2*pad,2);
-    txt(tnO(V.f),pad,y-58,(V.fWin?'600':'400')+' 36px '+SANS,V.fWin?'#14213D':'#5C6780');
-    txt('gegen '+tn(lose),pad,y-18,(V.fWin?'400':'600')+' 30px '+SANS,V.fWin?'#5C6780':'#14213D');
+    txt(tnO(V.f),pad,y-58,(V.fWin?'600':'400')+' 36px '+SANS,V.bWin?'#5C6780':'#14213D');
+    txt('gegen '+tn(lose),pad,y-18,(V.bWin?'600':'400')+' 30px '+SANS,V.fWin?'#5C6780':'#14213D');
     txt(sets,W-pad,y-40,'italic 700 60px '+SERIF,m.fun?'#5C6780':'#0F5BD1','right');
     const tag=m.fun?'zählt nicht':r.close?'knapp':'';
     if(tag){g.font='italic 700 60px '+SERIF;const sw=g.measureText(sets).width;g.font='500 24px '+SANS;const w2=g.measureText(tag).width+24;rr(W-pad-sw-w2-20,y-76,w2,38,6,m.fun?'#F2F3F5':'#EEF4FF');txt(tag,W-pad-sw-20-w2/2,y-49,'500 24px '+SANS,m.fun?'#5C6780':'#12459E','center')}
@@ -3239,7 +3241,7 @@ function drawDetail(){
   }else{
     const key=D.id,t=TEAMS.find(x=>tk(x)===key),opp=[0,1,2,3].filter(x=>!t.includes(x)),me=st.teams.find(x=>tk(x.t)===key);
     const played=st.teams.filter(x=>x.m),rank=played.indexOf(me)+1;
-    const list=ms.filter(m=>tk(m.a)===key||tk(m.b)===key).map(m=>{const r=res(m),A=tk(m.a)===key;return{m,win:A===r.winA,gf:A?r.ga:r.gb,ga:A?r.gb:r.ga,score:(A?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ')}});
+    const list=ms.filter(m=>tk(m.a)===key||tk(m.b)===key).map(m=>{const r=res(m),A=tk(m.a)===key;return{m,win:A?r.winA:r.winB,gf:A?r.ga:r.gb,ga:A?r.gb:r.ga,score:(A?m.sets:m.sets.map(x=>[x[1],x[0]])).map(x=>x.join(':')).join(' ')}});
     const solo=t.map(x=>st.players.find(y=>y.i===x));
     const q=me.m?me.w/me.m:0,du=!isAll()&&isDuo(cur())?duoStand(cur()):null,duo=du&&{...du,k:tk(du.teams[0])===key?0:1};
     h=`<div class="d-head"><div><h2>${esc(tn(t))}</h2><p class="d-sub">${me.m&&duo?`${duo.wins[duo.k]} zu ${duo.wins[1-duo.k]} Matchdays in Saison ${cur()}`:me.m?`Rang ${rank} von ${played.length} Duos${isAll()?' über alle Saisons':' in Saison '+cur()}`:'Noch keine Matches in diesem Zeitraum'}</p></div><button class="x" id="dClose" aria-label="Schließen"><svg class="icon" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
@@ -3299,7 +3301,7 @@ function entryDraft(){
 }
 function scorePreview(m){
   const r=res(m);
-  return [m.a,m.b].map((team,i)=>`<div class="result-line${r.winA===(i===0)?' win':''}"><span>${esc(tn(team))}</span>${m.sets.map(s=>`<b>${s[i]}</b>`).join('')}</div>`).join('');
+  return [m.a,m.b].map((team,i)=>`<div class="result-line${(i?r.winB:r.winA)?' win':''}"><span>${esc(tn(team))}</span>${m.sets.map(s=>`<b>${s[i]}</b>`).join('')}</div>`).join('');
 }
 function drawSheet(){
   if(saving)return;
@@ -3352,10 +3354,11 @@ function drawSheet(){
     if(!ok&&$('delM')){E.armed=false;drawSheet()}
   };
 }
-// Regeln für einen Satz. Zeitende-Ergebnisse wie 5:3 oder 0:5 sind gültig.
+// Regeln für einen Satz. Zeitende-Ergebnisse wie 5:3, 0:5 oder 5:5 sind gültig.
 function setErr(s){
   const [x,y]=s;if(x===null||y===null)return '';
-  if(x===y)return x===0?'Bei 0:0 gibt es keinen Sieger.':x===6?'Bei 6:6 entscheidet der Tiebreak. Trag dann 7:6 ein.':'Bei Gleichstand gibt es keinen Sieger.';
+  if(x===y&&x===0)return 'Ein 0:0 lässt sich nicht eintragen.';
+  if(x===y&&x>5)return 'Bei 6:6 entscheidet der Tiebreak. Trag dann 7:6 ein.';
   const hi=Math.max(x,y),lo=Math.min(x,y);
   if(hi>7)return 'Mehr als 7 Games gibt es in einem Satz nicht.';
   if(hi===7&&lo<5)return '7 Games gibt es nur bei 7:5 oder 7:6.';
@@ -3369,7 +3372,7 @@ function check(){
   const pending=E.sets.find(s=>s.includes(null));
   if(pending)return{ok:false,msg:pending.every(x=>x===null)?'Tippe für jedes Team die Games an.':'Noch die Games für '+tn(p[pending.indexOf(null)])+' eintragen.'};
   const r=res({sets:E.sets});
-  if(r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
+  if(E.sets.length>1&&r.sa===r.sb)return{ok:false,msg:'Es steht '+r.sa+':'+r.sb+' in Sätzen. Trag den Entscheidungssatz ein.'};
   return{ok:true};
 }
 function closeSheet(){if(E&&saving)return;const sim=opened('sheetSim');if(cineRun!=null&&$('cineCv'))cancelAnimationFrame(cineRun);slideOut($('layer').firstElementChild);$('layer').innerHTML='';E=null;D=null;window.claude?.resumeSync?.();if(sim&&$('simBtn'))$('simBtn').innerHTML=simLabel();load3D()}
@@ -3379,7 +3382,7 @@ async function save(){
   if(E.edit&&!old){closeSheet();toast('Dieses Match gibt es nicht mehr.');return}
   btn.disabled=true;btn.textContent='Speichert …';
   const msg=`${full?'Saison '+doc.season+' · ':''}${label}${info?' (×'+info.w+')':''} ${old?'geändert':'gespeichert'}.\n${tn(doc.a)}  ${doc.sets.map(s=>s.join(':')).join(' ')}  ${tn(doc.b)}`;
-  const side=res(doc).winA?1:0;
+  const r=res(doc),side=r.draw?null:r.winA?1:0; // Ohne Sieger kein Ballflug.
   if(old){
     const ok=await persist({cfg,matches},msg,side,{id:old.id,cfg,old:serial(old)});
     if(!ok&&$('save')===btn){
@@ -3484,7 +3487,7 @@ function simState(){
 }
 // Alle Ausgänge eines Matches von 6:0 bis 0:6, zusammengefasst nach der Reihenfolge, die sie ergeben.
 function simOutcomes(d,p){
-  const scores=[0,1,2,3,4,5].map(x=>[6,x]).concat([5,4,3,2,1,0].map(x=>[x,6])),out=[];
+  const scores=[0,1,2,3,4,5].map(x=>[6,x]).concat([[5,5]],[5,4,3,2,1,0].map(x=>[x,6])),out=[];
   for(const sc of scores){
     const t=simTable(SIM.days.map(x=>x===d?{...d,sc:d.sc.map((o,k)=>k===p?sc:o)}:x)),key=t.players.map((q,k)=>q.i+'/'+t.ranks[k]).join();
     const last=out.at(-1);
@@ -3509,12 +3512,12 @@ function drawSim(note=''){
   const x=p=>`<span class="tag${weight(s,p+1,d.size)===2?' x2':''}">×${weight(s,p+1,d.size)}</span>`;
   const rows=then.players.map((p,k)=>{const r=then.ranks[k],up=r0[p.i]-r,dg=p.gd-old[p.i];
     return `<div class="sim-row${r===1?' first':''}" data-k="${p.i}" data-gd="${p.gd}" role="row"><b class="rank num" role="cell">${r}</b><span class="nm" role="cell">${bdg(p.i,'sm')}${esc(p.name)}${up?`<i class="mv ${up>0?'up':'dn'}" aria-label="${Math.abs(up)} ${Math.abs(up)>1?'Plätze':'Platz'} ${up>0?'hoch':'runter'}">${up>0?'▲':'▼'}${Math.abs(up)}</i>`:''}</span><span class="dg num" role="cell">${dg?sgn(dg):'·'}</span><b class="gd num" role="cell">${sgn(p.gd)}</b></div>`}).join('');
-  const line=(p,no)=>{const sc=d.sc[p],ok=simOk(sc),open=SIM.open===p,who=ok?(sc[0]>sc[1]?0:1):-1;
+  const line=(p,no)=>{const sc=d.sc[p],ok=simOk(sc),open=SIM.open===p,who=!ok||sc[0]===sc[1]?-1:sc[0]>sc[1]?0:1;
     const head=`<span class="mn num">Match ${no} ${x(p)}</span>`;
     if(!open)return `<button class="sim-m${ok?'':' empty'}" data-open="${p}" data-f="m${p}" aria-label="Match ${no}, ${ok?`${esc(tn(A))} ${sc[0]} zu ${sc[1]} ${esc(tn(B))}, ändern`:'Ergebnis wählen'}">${head}<span class="tt"><span${who===0?' class="win"':''}>${esc(tn(A))}</span><b class="num">${ok?sc.join(':'):'– : –'}</b><span${who===1?' class="win"':''}>${esc(tn(B))}</span></span></button>`;
     const chips=side=>'<div class="chips">'+Array.from({length:8},(_,v)=>`<button data-side="${side}" data-v="${v}" data-f="c${side}${v}" aria-pressed="${sc?.[side]===v}">${v}</button>`).join('')+'</div>',err=sc&&setErr(sc);
     return `<div class="set sim-open">${head}${[A,B].map((t,i)=>`<div class="trow" role="group" aria-label="${esc(tn(t))}"><span class="duo">${t.map(i=>bdg(i,'sm')).join('')}${esc(tn(t))}</span>${chips(i)}</div>`).join('')}${err?`<p class="set-warn" role="alert">${esc(err)}</p>`:''}</div>`};
-  const played=d.state==='now'?seasonMatches(s).filter(m=>m.date===d.date).map((m,k)=>{const V=mv(m);return `<div class="sim-m fix"><span class="mn num">Match ${dayInfo().map.get(m.id).no} ${x(k)}</span><span class="tt"><span${V.fWin?' class="win"':''}>${esc(tn(V.f))}</span><b class="num">${V.sets.map(q=>q.join(':')).join(' ')}</b><span${V.fWin?'':' class="win"'}>${esc(tn(V.b))}</span></span></div>`}).join(''):'';
+  const played=d.state==='now'?seasonMatches(s).filter(m=>m.date===d.date).map((m,k)=>{const V=mv(m);return `<div class="sim-m fix"><span class="mn num">Match ${dayInfo().map.get(m.id).no} ${x(k)}</span><span class="tt"><span${V.fWin?' class="win"':''}>${esc(tn(V.f))}</span><b class="num">${V.sets.map(q=>q.join(':')).join(' ')}</b><span${V.bWin?' class="win"':''}>${esc(tn(V.b))}</span></span></div>`}).join(''):'';
   // Kippstellen des letzten offenen Matches, sobald der Rest des Abends feststeht.
   const rest=slots.filter(p=>!simOk(d.sc[p])),tip=rest.length===1?rest[0]:rest.length===0&&slots.length?(SIM.open??slots.at(-1)):null;
   let tips='';
@@ -3598,7 +3601,7 @@ function loadRestore(){
   if(window.PadelRestore)return Promise.resolve();
   if(!restoreLoad)restoreLoad=new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src='restore.js?v=2521a191fb69bf90';
+    script.src='restore.js?v=a9707f6ce0012926';
     script.onload=()=>window.PadelRestore?resolve():reject();
     script.onerror=reject;
     document.head.appendChild(script);
