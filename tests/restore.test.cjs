@@ -8,7 +8,7 @@ const read = file => readFileSync(join(__dirname, '../docs', file), 'utf8');
 const ctx = { window: {} };
 vm.runInNewContext(read('restore.js'), ctx);
 const src = read('index.html');
-const setErr = vm.runInNewContext('(' + src.slice(src.indexOf('function setErr('), src.indexOf('function check(){')) + ')');
+const setErr = vm.runInNewContext(src.match(/const AME_DAYS=.*/)[0] + src.slice(src.indexOf('function setErr('), src.indexOf('function check(){')) + 'setErr');
 const players = ['Lennart', 'Steven', 'Elia', 'JB'];
 const cfg = { season: 2, length: 27, days: 9, fmt: 2 };
 const game = i => ({ id: 'm' + i, at: i, date: '2026-12-15', season: 2, a: players.slice(0, 2),

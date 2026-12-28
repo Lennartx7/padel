@@ -368,7 +368,17 @@ test('Alle gespeicherten Saisons – Spieltage, Bilanzen, Siege und Elo unabhän
   app.setDay(new Date(Date.parse(last) + 86400000).toISOString().slice(0, 10));
   assert.equal(new Set(doc.matches.map(m => m.id)).size, doc.matches.length);
   for (const season of new Set([doc.cfg.season, ...doc.matches.map(m => m.season)])) {
-    const ms = doc.matches.filter(m => !m.pre && !m.fun && m.season === season).sort((a, b) => a.at - b.at);
+    const ms = doc.matches.filter(m => !m.pre && !m.fun && m.season === season && m.ev !== 7).sort((a, b) => a.at - b.at);
+    if (doc.cfg.ame?.includes(season)) {
+      const total = Object.fromEntries(names.map(name => [name, 0]));
+      for (const rounds of Map.groupBy(ms, m => m.ev).values()) {
+        const day = names.map(name => sum(rounds.map(m => m.sets[0][m.a.includes(name) ? 0 : 1])));
+        const best = day.filter(x => x === Math.max(...day)).length;
+        names.forEach((name, i) => total[name] += day[i] + (rounds.length === 3 && day[i] === Math.max(...day) ? 6 / best : 0));
+      }
+      for (const p of table(app, season)) near(p.total ?? 0, total[p.name]);
+      continue;
+    }
     const days = Map.groupBy(ms, m => m.date);
     const totals = Object.fromEntries(names.map(name => [name, { gd: 0, gw: 0, w: 0, elo: 1000 }]));
     assert.equal(app.dayInfo().days[season]?.length ?? 0, days.size);
@@ -381,7 +391,9 @@ test('Alle gespeicherten Saisons – Spieltage, Bilanzen, Siege und Elo unabhän
       const ratings = [team(m.a), team(m.b)];
       const points = [0, 1].map(side => sum(m.sets.map(set => set[side])));
       const sets = [0, 1].map(side => m.sets.filter(set => set[side] > set[1 - side]).length);
-      assert.ok(sets[0] !== sets[1] || points[0] !== points[1], 'Kein Sieger bei ' + m.id);
+      // Seit PR 14 gibt es Unentschieden, aber nur in einem einzelnen Satz von 1:1 bis 5:5.
+      if (sets[0] === sets[1] && points[0] === points[1])
+        assert.ok(m.sets.length === 1 && points[0] >= 1 && points[0] <= 5, 'Ungültiges Unentschieden bei ' + m.id);
       for (const name of names) {
         const i = m.a.includes(name) ? 0 : 1, j = 1 - i;
         const row = totals[name];
@@ -473,7 +485,7 @@ test('Folgematches zählen nur am selben Tag und erst ab fünf Gelegenheiten', (
   // Sowohl S-N-S als auch N-S-N haben genau ein Folgematch nach einer Niederlage.
   const groups=['SNS','SNS','NSN','NSN','NSN'].map((seq,date)=>
     [...seq].map(s=>({m:{date},win:s==='S',lost:s==='N',gf:s==='S'?6:1,ga:s==='S'?1:6})));
-  const days=groups.map((_,date)=>({date,fin:true}));
+  const days=groups.map((_,date)=>({key:date,date,fin:true}));
   const check=n=>plain(app.seasonInsights(groups.slice(0,n).flat(),days));
   assert.ok(!check(4).some(x=>x.title==='Nach einer Niederlage'));
   const notes=check(5);
