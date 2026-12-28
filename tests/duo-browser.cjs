@@ -110,3 +110,5 @@ module.exports = async browser => {
   await watching(browser, 1280);
   console.log('Feste Teams geprüft');
 };
+// Dieselbe Umgebung nutzt auch der Americano-Test.
+Object.assign(module.exports, { open, fits });

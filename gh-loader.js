@@ -27,7 +27,7 @@
           new Set([...match.a, ...match.b]).size !== 4 || [...match.a, ...match.b].some(name => !players.has(name)) ||
           !Array.isArray(match.sets) || !match.sets.length || match.sets.length > 3 ||
           match.sets.some(pair => !Array.isArray(pair) || pair.length !== 2 ||
-            pair.some(v => !Number.isInteger(v) || v < 0 || v > 20)))
+            pair.some(v => !Number.isInteger(v) || v < 0 || v > 48)))
         throw new Error('Fehlendes oder doppeltes Match');
       ids.add(match.id);
     }

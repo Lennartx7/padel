@@ -7,10 +7,33 @@
   const dateOK = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) &&
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
   const positive = n => Number.isSafeInteger(n) && n > 0;
-  const matchKeys = ['id', 'season', 'date', 'at', 'a', 'b', 'sets', 'fun', 'pre', 'n'];
-  const cfgKeys = ['season', 'length', 'fmt', 'days', 'start', 'ended', 'duo'];
+  const matchKeys = ['id', 'season', 'date', 'at', 'a', 'b', 'sets', 'fun', 'pre', 'n', 'ev'];
+  const cfgKeys = ['season', 'length', 'fmt', 'days', 'start', 'ended', 'duo', 'ame'];
   const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
   const invalid = () => { throw new Error('Ungültige Sicherung'); };
+
+  // Americano: drei Runden mit je anderen Teams pro Matchday, höchstens ein Finale. Ohne Angabe ev lässt sich ein Ergebnis dort nicht zuordnen.
+  function roundsOK(c, matches) {
+    const seen = new Set(), size = new Map();
+    return matches.every(m => {
+      if (!c.ame?.includes(m.season) || m.fun) return !('ev' in m);
+      if (!Number.isInteger(m.ev) || m.ev < 1 || m.ev > 7 || m.pre) return false;
+      const day = m.season + '|' + m.ev, pair = m.ev === 7 ? day : day + '|' + [m.a, m.b].map(t => [...t].sort().join()).sort().join('|');
+      if (seen.has(pair)) return false;
+      seen.add(pair);
+      if (m.ev === 7) return true;
+      const n = m.n ?? 3;
+      if (size.has(day) && size.get(day) !== n) return false;
+      size.set(day, n);
+      return m.sets.length === 1;
+    });
+  }
+  // Steht es im Finale 1:1 nach Sätzen, entscheiden die Games.
+  function decided(m) {
+    if (m.sets.length < 2) return true;
+    const sum = f => m.sets.reduce((n, [x, y]) => n + f(x - y), 0);
+    return !!sum(Math.sign) || m.ev === 7 && !!sum(d => d);
+  }
 
   // Keine stillen Reparaturen beim Import. Dieselben Satzregeln wie bei der Eingabe.
   function parse(text, players, setErr) {
@@ -21,7 +44,9 @@
         ('days' in c && ![3, 6, 9, 12].includes(c.days)) || ('start' in c && ![0, 1, 2].includes(c.start)) ||
         ('ended' in c && !dateOK(c.ended)) ||
         ('duo' in c && (!only(c.duo, Object.keys(c.duo || {})) || Object.entries(c.duo).some(([s, p]) =>
-          !/^[1-9]\d*$/.test(s) || +s > c.season || ![0, 1, 2].includes(p))))) invalid();
+          !/^[1-9]\d*$/.test(s) || +s > c.season || ![0, 1, 2].includes(p)))) ||
+        ('ame' in c && (!Array.isArray(c.ame) || !c.ame.length || new Set(c.ame).size !== c.ame.length ||
+          c.ame.some(s => !positive(s) || s > c.season || c.duo && s in c.duo)))) invalid();
     const ids = new Set();
     for (const m of doc.matches) {
       if (!only(m, matchKeys) || typeof m.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(m.id) ||
@@ -33,10 +58,10 @@
       if (![m.a, m.b].every(t => Array.isArray(t) && t.length === 2) ||
           !players.every(p => m.a.includes(p) || m.b.includes(p))) invalid();
       if (!Array.isArray(m.sets) || !m.sets.length || m.sets.length > 3 ||
-          m.sets.some(s => !Array.isArray(s) || s.length !== 2 ||
-            !s.every(g => Number.isInteger(g) && g >= 0) || setErr(s)) ||
-          (m.sets.length > 1 && !m.sets.reduce((n, [x, y]) => n + Math.sign(x - y), 0))) invalid();
+          m.sets.some((s, k) => !Array.isArray(s) || s.length !== 2 ||
+            !s.every(g => Number.isInteger(g) && g >= 0) || setErr(s, m.ev ? { ev: m.ev, n: m.n ?? 3 } : undefined, k)) || !decided(m)) invalid();
     }
+    if (!roundsOK(c, doc.matches)) invalid();
     return doc;
   }
 
@@ -60,6 +85,7 @@
       for (const item of selected) if (!item.settings) matches.set(item.next.id, item.next);
       const result = [...matches.values()].sort((a, b) => a.at - b.at);
       if (result.some(m => m.season > cfg.season)) throw new Error('season');
+      if (!roundsOK(cfg, result)) throw new Error('rounds');
       return { cfg, matches: result };
     }
     return { changes, merge, count: old.matches.length, season: old.cfg.season };
@@ -67,7 +93,7 @@
 
   function description(m) {
     const score = m.sets.map(s => s.join(':')).join(' · ');
-    const kind = m.pre ? ' · Übergang' : m.fun ? ' · Spaßspiel' : '';
+    const kind = m.ev === 7 ? ' · Finale' : m.ev ? ' · Runde an Matchday ' + m.ev : m.pre ? ' · Übergang' : m.fun ? ' · Spaßspiel' : '';
     return 'Saison ' + m.season + ' · ' + m.date.split('-').reverse().join('.') + ' · ' +
       m.a.join(' & ') + ' gegen ' + m.b.join(' & ') + ' · ' + score + kind +
       (m.n ? ' · ' + m.n + ' geplant' : '');
@@ -77,6 +103,7 @@
     return 'Saison ' + c.season + ' · ' + (c.days || 9) + ' Spieltage · Länge ' + c.length +
       ' · Format ab Saison ' + (c.fmt || 2) + ' · Startpaarung ' + ((c.start || 0) + 1) +
       (c.duo ? Object.keys(c.duo).map(s => ' · Feste Teams in Saison ' + s).join('') : '') +
+      (c.ame ? c.ame.map(s => ' · Americano in Saison ' + s).join('') : '') +
       (c.ended ? ' · Spieltag beendet am ' + c.ended.split('-').reverse().join('.') : '');
   }
 
@@ -188,7 +215,12 @@
       function confirmSelection() {
         let state;
         try { state = result.merge(selected); }
-        catch { status.textContent = 'Für eine spätere Saison bitte auch die Saisoneinstellungen auswählen.'; return; }
+        catch (e) {
+          status.textContent = e.message === 'rounds' ?
+            'Die Auswahl passt nicht zum aktuellen Stand. An einem Americano-Matchday gibt es jede Paarung nur einmal, und die Saisoneinstellungen gehören dazu.' :
+            'Für eine spätere Saison bitte auch die Saisoneinstellungen auswählen.';
+          return;
+        }
         screen('Auswahl bestätigen', choose);
         note('Diese Änderungen werden für alle sichtbar. Der bisherige Stand bleibt im Verlauf.');
         for (const item of selected) note(item.settings ? config(item.next) :
