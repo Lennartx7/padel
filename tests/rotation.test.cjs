@@ -10,7 +10,7 @@ const script = new vm.Script(source.replace('/* ---------- Start ---------- */',
   render = () => {};
   globalThis.app = { S, P, PAIRS, isAme, stats, shRank, seasonMatches, seasonDone, seasonOver, seasonPlan, seasonLen, suggest, dayInfo, ameOpen,
     finalPairs, eloRun, res, serial, setErr, viewMs, titleChance, titlesFor, simDays, goalsHtml, recapCards, cineData, seasonRecord,
-    planShare, planSides, wOf, upset, remainingSlots, simTable, howRank, preChance, setWin, briefTeam, profileBody, playerRun, eloView, titleHtml, gamesLead, openSimState: () => (SIM = simFresh()),
+    planShare, planSides, wOf, upset, remainingSlots, simTable, howRank, preChance, chanceOf, oddsHtml, winOf3, briefTeam, profileBody, playerRun, eloView, titleHtml, gamesLead, openSimState: () => (SIM = simFresh()),
     entry(e) { E = { sets: [[null, null]], date: today(), at: Date.now(), fun: false, ...e }; return { E, draft: entryDraft(), check: check() }; } };
 `), { filename: 'docs/index.html#app' });
 const plain = x => JSON.parse(JSON.stringify(x));
@@ -281,11 +281,31 @@ test('Der Satz unter der Überschrift trennt gespielte und gewertete Games', () 
   assert.equal(app.gamesLead({ ...p, gw: 18, gl: 8, gd: 10 }, false), 'Steven hat 18 Games gewonnen und 8 verloren, das ist eine Games-Bilanz von +10.');
 });
 
-test('Die Siegchance im Finale gilt für zwei Gewinnsätze', () => {
-  const app = start([...full(), final([[6, 4], [6, 3]])]), fin = app.S.matches.at(-1);
-  const q = app.setWin(app.eloRun().hist[fin.a[0]].at(-1).exp);
-  assert.ok(Math.abs(app.preChance(fin) - (q * q + 2 * q * q * (1 - q))) < 1e-12);
+// Elia und Steven liegen gleichauf, das fehlende Match der Paarung A entscheidet zwischen ihnen. Elias Siege sind jünger, deshalb hat Elias Team die höhere Elo.
+const decider = () => { const late = { [A]: [[0, 6], [0, 6], [5, 5], [6, 0], [6, 0]], [B]: [[0, 6], [0, 6], [0, 6], [6, 0], [6, 0], [6, 0]] }, n = {};
+  return [1, 2, 3, 4, 5, 6].flatMap(ev => evening(ev, ORDER[ev - 1].map(p => p === C ? [6, 0] : late[p][n[p] = (n[p] ?? -1) + 1] ?? [0, 0]))).filter(m => m.id !== 'e6r1'); };
+const team = (app, names) => names.map(n => app.P.indexOf(n)), chance = (app, [a, b], fin) => app.chanceOf(team(app, a), team(app, b), app.eloRun().R, fin);
+
+test('Die Siegchance passt zur Titelchance, wenn das letzte Match den Titel entscheidet', () => {
+  const app = start(decider()), elia = app.titleChance(3)[app.P.indexOf('Elia')], c = chance(app, A);
+  assert.ok(c > .6, 'Elias Team ist Favorit: ' + c);
+  assert.ok(Math.abs(elia - c) < .015, `Titelchance ${elia}, Siegchance ${c}`);
+});
+
+test('Beide Siegchancen ergeben zusammen 100 Prozent, gleich starke Teams haben 50 zu 50', () => {
+  const app = start(full());
+  for (const p of [A, B, C]) assert.ok(Math.abs(chance(app, p) + chance(app, [p[1], p[0]]) - 1) < 1e-12);
   assert.ok(Math.abs(app.preChance(app.S.matches[0]) - .5) < 1e-12);
+});
+
+test('Die Siegchance im Finale gilt für zwei Gewinnsätze', () => {
+  // Wie stark die Teams wirklich sind, ist für alle Sätze gleich ungewiss. Deshalb steigt die Chance weniger als bei drei unabhängigen Sätzen.
+  const plan = start(full()), one = chance(plan, C), fin = chance(plan, C, true);
+  assert.ok(one > .8 && fin > one && fin < plan.winOf3(one) - .005, `ein Satz ${one}, Finale ${fin}`);
+  const played = start([...full(), final([[6, 4], [6, 3]], C)]);
+  assert.ok(Math.abs(played.preChance(played.S.matches.at(-1)) - fin) < 1e-12);
+  const pair = plan.PAIRS.findIndex(([a, b]) => [a, b].some(t => String(plain(t).sort()) === String(team(plan, C[0]).sort())));
+  assert.match(plan.oddsHtml(pair, true), new RegExp(`Siegchance ${Math.round(fin * 100)} zu ${100 - Math.round(fin * 100)}<`));
 });
 
 test('Ziele für einen späteren Matchday sprechen nicht von heute', () => {
