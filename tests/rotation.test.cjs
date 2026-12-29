@@ -10,7 +10,7 @@ const script = new vm.Script(source.replace('/* ---------- Start ---------- */',
   render = () => {};
   globalThis.app = { S, P, PAIRS, isAme, stats, shRank, seasonMatches, seasonDone, seasonOver, seasonPlan, seasonLen, suggest, dayInfo, ameOpen,
     finalPairs, eloRun, res, serial, setErr, viewMs, titleChance, titlesFor, simDays, goalsHtml, recapCards, cineData, seasonRecord,
-    planShare, planSides, wOf, upset, remainingSlots, simTable, openSimState: () => (SIM = simFresh()),
+    planShare, planSides, wOf, upset, remainingSlots, simTable, howRank, preChance, setWin, briefTeam, profileBody, playerRun, eloView, titleHtml, gamesLead, openSimState: () => (SIM = simFresh()),
     entry(e) { E = { sets: [[null, null]], date: today(), at: Date.now(), fun: false, ...e }; return { E, draft: entryDraft(), check: check() }; } };
 `), { filename: 'docs/index.html#app' });
 const plain = x => JSON.parse(JSON.stringify(x));
@@ -252,6 +252,61 @@ test('Der geteilte Plan nennt drei Matches mit wechselnden Teams', () => {
   assert.match(text, /Match 4\b.*Elia und Lennart gegen JB und Steven/);
   assert.match(text, /Match 6\b.*Elia und JB gegen Lennart und Steven/);
   assert.doesNotMatch(text, /Punkte|Runde|doppelt|einfach/);
+});
+
+// Sechs Abende im alten Format: feste Paarung je Abend, das zweite und dritte Match zählen doppelt.
+const before = () => [A, B, C, A, B, C].flatMap(([a, b], d) => DAY.map((s, i) => ({ id: `alt${d}${i}`, date: `2026-12-${10 + d}`,
+  at: Date.parse(`2026-12-${10 + d}T18:00:00Z`) + i, season: 2, n: 3, fun: false, a, b, sets: [s] })));
+
+test('Eine beendete Saison hat so viele Matchdays, wie gespielt wurden', () => {
+  const app = start([...before(), ...evening(1, FIRST)]);
+  assert.deepEqual(plain(app.seasonPlan(2).map(d => d.state)), Array(6).fill('done'));
+  app.S.view = 2;
+  assert.match(app.howRank(), /In Saison 2 zählt das erste Match[\s\S]*bei 6 Matchdays ein Sechstel der Saison/);
+  // Auch eine früher beendete Saison mit rotierenden Teams.
+  assert.equal(start([1, 2].flatMap(ev => evening(ev, DAY)), { season: 4, ame: [3, 4] }).seasonPlan(3).length, 2);
+});
+
+test('Das Profil erwähnt ×2 nur in Ansichten, in denen Matches doppelt zählen', () => {
+  const app = start([...before(), ...evening(1, FIRST), ...evening(2, DAY)]);
+  const body = view => { app.S.view = view; const ms = app.viewMs(), E = app.eloView();
+    return app.profileBody(0, app.playerRun(0, E.hist[0]), app.stats(ms), ms, E).replace(/<section[^>]*><h3>Saisonvergleich[\s\S]*?<\/section>/, ''); };
+  assert.doesNotMatch(body(null), /×2|x2|Gewicht|gewichtet|Doppelwertung/);
+  for (const view of [2, 'all']) assert.match(body(view), /Ohne ×2[\s\S]*ohne ×2[\s\S]*mit den Gewichten der Tabelle/);
+});
+
+test('Der Satz unter der Überschrift trennt gespielte und gewertete Games', () => {
+  const app = start([]), p = { name: 'Steven', gw: 291, gl: 196, rgw: 195, rgl: 137, gd: 95 };
+  assert.equal(app.gamesLead(p, true, ' in 42 Matches'), 'Steven hat in 42 Matches 195:137 Games gespielt, mit doppelt zählenden Matches 291:196. Das ist eine Games-Bilanz von +95.');
+  assert.equal(app.gamesLead({ ...p, gw: 18, gl: 8, gd: 10 }, false), 'Steven hat 18 Games gewonnen und 8 verloren, das ist eine Games-Bilanz von +10.');
+});
+
+test('Die Siegchance im Finale gilt für zwei Gewinnsätze', () => {
+  const app = start([...full(), final([[6, 4], [6, 3]])]), fin = app.S.matches.at(-1);
+  const q = app.setWin(app.eloRun().hist[fin.a[0]].at(-1).exp);
+  assert.ok(Math.abs(app.preChance(fin) - (q * q + 2 * q * q * (1 - q))) < 1e-12);
+  assert.ok(Math.abs(app.preChance(app.S.matches[0]) - .5) < 1e-12);
+});
+
+test('Ziele für einen späteren Matchday sprechen nicht von heute', () => {
+  const lead = [1, 2, 3, 4, 5].flatMap(ev => evening(ev, ORDER[ev - 1].map(p => p === A ? [0, 6] : [6, 0])));
+  const app = start(lead), goals = app.goalsHtml(app.seasonMatches(3), [1, 0, 2], 0, 'Ziel für Matchday 6');
+  assert.match(goals, /an diesem Matchday/);
+  assert.doesNotMatch(goals, /[Hh]eute/);
+  assert.doesNotMatch(app.goalsHtml(app.seasonMatches(3), [1], 2, 'Ziel für Matchday 5'), /[Hh]eute|Abend/);
+});
+
+test('Bei gleicher Titelchance gilt die Reihenfolge der Tabelle', () => {
+  // Steven ist nicht mehr einzuholen, dahinter haben alle 0 Prozent.
+  const app = start([1, 2, 3, 4, 5].flatMap(ev => evening(ev, ORDER[ev - 1].map(p => p === A ? [2, 6] : p === B ? [1, 6] : [6, 0]))));
+  const shown = [...app.titleHtml().matchAll(/<span>(\w+)<\/span>/g)].map(x => x[1]);
+  assert.match(app.titleHtml(), /100 %[\s\S]*0 %[\s\S]*0 %[\s\S]*0 %/);
+  assert.deepEqual(shown, plain(app.stats(app.seasonMatches(3)).players.map(p => p.name)));
+});
+
+test('Kurz gesagt: ein einzelnes Match braucht kein jeweils', () => {
+  const app = start(evening(1, FIRST)), m = app.S.matches[0], one = { m: 1, wt: 1, rgw: 3, rgl: 6 };
+  assert.match(app.briefTeam([2, 3], [0, 1], one, [{ m }])[0], /ein Match an einem Matchday, und zwar gegen Lennart und Steven\./);
 });
 
 test('Ohne Angabe in cfg.ame bleibt alles beim Alten, ungültige Angaben werden nicht übernommen', () => {

@@ -16,7 +16,7 @@ Verboten: Token im Code, Skripte von fremden Servern (der Token liegt im localSt
 ## Arbeitsweise
 `docs/index.html` direkt bearbeiten, `docs/data.json` dabei nie anfassen (dort trägt Lennart über die App ein). `gh-loader.js` im Hauptordner ist die Quelle.
 
-Nach jeder Programmänderung `node scripts/version.cjs`, dann `node --test tests/*.test.cjs` ausführen. Das Skript kopiert den Loader nach `docs/` und erhöht die App-Version, ohne die geöffnete Apps die neue Fassung nicht laden. Alle geänderten Dateien samt `docs/version.txt` gemeinsam veröffentlichen. Reine Ergebnisänderungen brauchen das nicht.
+Nach jeder Programmänderung `node scripts/version.cjs`, dann `node --test tests/*.test.cjs` ausführen. Das Skript kopiert den Loader nach `docs/`, übernimmt `data.json` als Ersatzdaten in `index.html` und erhöht die App-Version, ohne die geöffnete Apps die neue Fassung nicht laden. Alle geänderten Dateien samt `docs/version.txt` gemeinsam veröffentlichen. Reine Ergebnisänderungen brauchen das nicht.
 
 Animationen laufen auf Lennarts Wunsch immer, auch bei „Bewegung reduzieren“.
 

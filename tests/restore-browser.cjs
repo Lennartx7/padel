@@ -203,7 +203,7 @@ async function check(browser, width, owner, count = 0) {
     assert.equal(await curve.getAttribute('aria-valuenow'), '2');
     await page.locator('[data-curve=elo]').click();
     assert.equal(await page.locator('#curveValue').innerText(), 'Elo ' + await page.locator('.pstats b').last().innerText());
-    await page.locator('#sheetD summary').filter({ hasText: 'Bilanz nach Spieltag' }).click();
+    await page.locator('#sheetD summary').filter({ hasText: 'Bilanz nach Matchday' }).click();
     assert.ok(await page.locator('#sheetD .hbar i:visible').first().evaluate(bar => {
       const track = bar.parentElement.getBoundingClientRect();
       return Math.abs(bar.getBoundingClientRect().left - track.left - track.width/2) < 1;
