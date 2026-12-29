@@ -97,11 +97,11 @@
   }
 
   function config(c) {
-    return 'Saison ' + c.season + ' · ' + (c.days || 9) + ' Spieltage · Länge ' + c.length +
+    return 'Saison ' + c.season + ' · Wechselnde Paarungen mit ' + (c.days || 9) + ' Matchdays, Länge ' + c.length +
       ' · Format ab Saison ' + (c.fmt || 2) + ' · Startpaarung ' + ((c.start || 0) + 1) +
       (c.duo ? Object.keys(c.duo).map(s => ' · Feste Teams in Saison ' + s).join('') : '') +
       (c.ame ? c.ame.map(s => ' · Rotierende Teams in Saison ' + s).join('') : '') +
-      (c.ended ? ' · Spieltag beendet am ' + c.ended.split('-').reverse().join('.') : '');
+      (c.ended ? ' · Matchday beendet am ' + c.ended.split('-').reverse().join('.') : '');
   }
 
   function open({ layer, api, players, setErr, back, close, commit }) {

@@ -31,3 +31,12 @@ test('Inhalt von HTML, CSS, App und lokalen Dateien bestimmt die Version', () =>
     assert.equal(next['version.txt'], files['version.txt']);
   }
 });
+
+test('Die Ersatzdaten im HTML folgen data.json, ohne die Version zu ändern', () => {
+  const html = files['index.html'], doc = { cfg: { season: 9 }, matches: [{ id: "$' </script>" }] };
+  const next = release.embed(html, JSON.stringify(doc, null, 1));
+  const block = next.match(/<script type="application\/json" id="data">([\s\S]*?)<\/script>/)[1];
+  assert.deepEqual(JSON.parse(block), doc);
+  assert.equal(next.replace(block, ''), html.replace(/(id="data">)[\s\S]*?(?=<\/script>)/, '$1'));
+  assert.equal(release(f => f === 'index.html' ? next : read(f))['version.txt'], files['version.txt']);
+});

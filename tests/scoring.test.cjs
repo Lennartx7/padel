@@ -435,7 +435,7 @@ const insights = (app, i) => plain(app.seasonInsights(profileRows(app,i), app.da
 test('Hinweise zu Spielbeginn, Konstanz und Form beruhen auf gespielten Games', () => {
   const app = start(data(fiveDays));
   app.setDay('2026-12-21');
-  assert.match(insights(app,0)[0].text, /5 Spieltagen.*keinen Sieg zum Auftakt und 3 Siege/);
+  assert.match(insights(app,0)[0].text, /5 Matchdays.*keinen Sieg zum Auftakt und 3 Siege/);
   assert.match(insights(app,1)[0].text, /4 von 5 abgeschlossenen/);
   assert.match(insights(app,2)[0].text, /5 von 5.*2 von 5.*53,3 % auf 71,4 %/);
   assert.match(insights(app,3)[0].text, /2 von 5.*46,7 % auf 28,6 %/);

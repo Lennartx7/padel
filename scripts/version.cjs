@@ -24,9 +24,14 @@ function release(read) {
   return { 'manifest.webmanifest': manifest, 'index.html': html.replace(tag, '<meta id="appVersion" content="' + id + '">'), 'version.txt': id + '\n' };
 }
 
+// Ohne Netz und ohne gespeicherte Kopie zeigt die App den Stand vom Tag der Veröffentlichung.
+release.embed = (html, data) => html.replace(/(<script type="application\/json" id="data">)[\s\S]*?(?=<\/script>)/,
+  (_, tag) => tag + JSON.stringify(JSON.parse(data)).replaceAll('<', '\\u003c'));
+
 if (require.main === module) {
   const loader = readFileSync(join(__dirname, '../gh-loader.js'));
   const files = release(file => file === 'gh-loader.js' ? loader : readFileSync(path(file)));
+  files['index.html'] = release.embed(files['index.html'], readFileSync(path('data.json')));
   writeFileSync(path('gh-loader.js'), loader);
   for (const [file, text] of Object.entries(files)) writeFileSync(path(file), text);
   console.log('App-Version', files['version.txt'].trim());

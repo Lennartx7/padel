@@ -43,6 +43,8 @@ async function starting(browser) {
     await chip(at, 0, 0, x); await chip(at, 0, 1, y);
     await fits(page);
     await save('#save');
+    await at('.toast .ud').waitFor();
+    assert.equal(await page.locator('.toast .nx').count(), k < 2 ? 1 : 0, 'Nächstes Match nach Match ' + (k + 1));
     await page.evaluate(() => { document.querySelector('#layer').replaceChildren(); });
   }
   assert.deepEqual(state.data.matches.slice(3).map(m => [m.ev, m.n, m.season, m.sets]), [[1, 3, 3, [[3, 6]]], [1, 3, 3, [[6, 2]]], [1, 3, 3, [[5, 5]]]]);
@@ -79,11 +81,14 @@ async function finishing(browser) {
   await fits(page);
   const table = await text('#ladder');
   await save('#save');
+  await at('.toast .ud').waitFor();
+  assert.equal(await page.locator('.toast .nx').count(), 0, 'Nach dem Finale gibt es kein nächstes Match');
   await page.evaluate(() => { document.querySelector('#layer').replaceChildren(); });
   const fin = state.data.matches.at(-1);
   assert.deepEqual([fin.ev, fin.sets, fin.season], [7, [[6, 4], [4, 6], [8, 10]], 3]);
   assert.match(await text('#champ'), new RegExp('FINALSIEGER\\s+[\\s\\S]*' + fin.b[0], 'i'));
   assert.equal(await text('#ladder'), table);
+  assert.equal(await at('#shareDay').innerText().then(x => x.trim()), 'Finale teilen');
   await page.close();
   assert.deepEqual(state.errors, []);
 }
@@ -121,10 +126,42 @@ async function watching(browser, width, matches, cfgX = cfg3, now = '2027-01-30'
   assert.deepEqual(state.errors, []);
 }
 
+// Kleine Angaben, die nur zu bestimmten Zeitpunkten stimmen.
+async function details(browser, fin) {
+  for (const [now, label] of [['2027-01-16', 'Matchday 4 von 6 läuft'], ['2027-01-18', '3 von 6 Matchdays']]) {
+    const { page, state, text } = await open(browser, 375, false, { cfg: cfg3, matches: [...old, ...season(4, 2)] }, now);
+    assert.match(await text('#seasonProgress'), new RegExp('^' + label));
+    await page.close();
+    assert.deepEqual(state.errors, []);
+  }
+  const { page, state, at } = await open(browser, 375, false, { cfg: cfg3, matches: [...old, ...season(6), fin] }, '2027-01-30');
+  await at('#mdTabs [data-md="A7"]').click();
+  assert.equal(await at('#shareDay').innerText().then(x => x.trim()), 'Finale teilen');
+  // Das Finale ändert die Tabelle der Saison nicht, in Gesamt zählt es mit.
+  await at('#tabs [data-t="matches"]').click();
+  assert.equal(await page.locator('.mrow').first().locator('.pm').count(), 0);
+  assert.ok(await page.locator('.mrow').nth(1).locator('.pm').count());
+  await at('#kicker [data-v="all"]').click();
+  assert.ok(await page.locator('.mrow').first().locator('.pm').count());
+  // Balken im Team-Fenster: ein Plus beginnt in der Mitte, ein Minus endet dort.
+  await at('#tabs [data-t="teams"]').click();
+  await page.locator('.team-table [data-team]').nth(1).click();
+  await page.waitForTimeout(1000);
+  const bars = await page.locator('#sheetD .hbar.dv i').evaluateAll(all => all.map(i => {
+    const bar = i.parentElement.getBoundingClientRect(), box = i.getBoundingClientRect(), mid = bar.left + bar.width / 2;
+    return { neg: i.classList.contains('neg'), off: Math.abs((i.classList.contains('neg') ? box.right : box.left) - mid) };
+  }));
+  assert.ok(bars.some(b => b.neg) && bars.some(b => !b.neg));
+  for (const b of bars) assert.ok(b.off < 2, JSON.stringify(b));
+  await page.close();
+  assert.deepEqual(state.errors, []);
+}
+
 module.exports = async browser => {
   await starting(browser);
   await finishing(browser);
   const fin = { id: 'fin', at: Date.parse('2027-01-28T18:00:00Z'), date: '2027-01-28', season: 3, a: A[0], b: A[1], sets: [[6, 4], [3, 6], [10, 7]], fun: false, n: 3, ev: 7 };
+  await details(browser, fin);
   const next = evening(1).map(m => ({ ...m, id: 'x' + m.id, season: 4, date: '2027-02-02', at: m.at + 29 * 864e5 }));
   await Promise.all([[], season(1, 1), season(4, 2), season(6)].map(matches => watching(browser, 375, matches)));
   await Promise.all([watching(browser, 360, [...season(6), fin]), watching(browser, 1280, [...season(6), fin]),
