@@ -143,6 +143,17 @@ async function details(browser, fin) {
   assert.ok(await page.locator('.mrow').nth(1).locator('.pm').count());
   await at('#kicker [data-v="all"]').click();
   assert.ok(await page.locator('.mrow').first().locator('.pm').count());
+  // Rekorde stehen neben den Saisons und bleiben beim Wechsel der Ansicht offen.
+  await at('#tabs [data-t="saisons"]').click();
+  await at('[data-arch="1"]').click();
+  assert.equal(await page.locator('.rec').count(), 2);
+  await fits(page);
+  await words(page, '#panel');
+  await at('#kicker [data-v="2"]').click();
+  assert.equal(await page.locator('.rec').count(), 2);
+  await at('[data-arch="0"]').click();
+  assert.ok(await page.locator('.scard').count());
+  await at('#kicker [data-v="all"]').click();
   // Balken im Team-Fenster: ein Plus beginnt in der Mitte, ein Minus endet dort.
   await at('#tabs [data-t="teams"]').click();
   await page.locator('.team-table [data-team]').nth(1).click();
