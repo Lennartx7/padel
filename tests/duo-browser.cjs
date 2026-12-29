@@ -110,5 +110,5 @@ module.exports = async browser => {
   await watching(browser, 1280);
   console.log('Feste Teams geprüft');
 };
-// Dieselbe Umgebung nutzt auch der Americano-Test.
+// Dieselbe Umgebung nutzt auch der Test mit rotierenden Teams.
 Object.assign(module.exports, { open, fits });

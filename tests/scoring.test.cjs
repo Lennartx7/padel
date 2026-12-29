@@ -369,22 +369,14 @@ test('Alle gespeicherten Saisons – Spieltage, Bilanzen, Siege und Elo unabhän
   assert.equal(new Set(doc.matches.map(m => m.id)).size, doc.matches.length);
   for (const season of new Set([doc.cfg.season, ...doc.matches.map(m => m.season)])) {
     const ms = doc.matches.filter(m => !m.pre && !m.fun && m.season === season && m.ev !== 7).sort((a, b) => a.at - b.at);
-    if (doc.cfg.ame?.includes(season)) {
-      const total = Object.fromEntries(names.map(name => [name, 0]));
-      for (const rounds of Map.groupBy(ms, m => m.ev).values()) {
-        const day = names.map(name => sum(rounds.map(m => m.sets[0][m.a.includes(name) ? 0 : 1])));
-        const best = day.filter(x => x === Math.max(...day)).length;
-        names.forEach((name, i) => total[name] += day[i] + (rounds.length === 3 && day[i] === Math.max(...day) ? 6 / best : 0));
-      }
-      for (const p of table(app, season)) near(p.total ?? 0, total[p.name]);
-      continue;
-    }
-    const days = Map.groupBy(ms, m => m.date);
+    // Mit rotierenden Teams gehört ein nachgeholtes Match zu seinem Matchday ev, und alle Matches zählen einfach.
+    const ame = !!doc.cfg.ame?.includes(season);
+    const days = Map.groupBy(ms, m => ame ? m.ev : m.date);
     const totals = Object.fromEntries(names.map(name => [name, { gd: 0, gw: 0, w: 0, elo: 1000 }]));
     assert.equal(app.dayInfo().days[season]?.length ?? 0, days.size);
     for (const m of ms) {
-      const group = days.get(m.date);
-      const simple = season < (doc.cfg.fmt ?? 2) || (group.length >= 3 && group[0] === m);
+      const group = days.get(ame ? m.ev : m.date);
+      const simple = ame || season < (doc.cfg.fmt ?? 2) || (group.length >= 3 && group[0] === m);
       const factor = simple ? 1 : 2;
       assert.equal(app.dayInfo().map.get(m.id).w, factor, m.id);
       const team = side => sum(side.map(n => totals[n].elo)) / 2;
@@ -394,6 +386,7 @@ test('Alle gespeicherten Saisons – Spieltage, Bilanzen, Siege und Elo unabhän
       // Seit PR 14 gibt es Unentschieden, aber nur in einem einzelnen Satz von 1:1 bis 5:5.
       if (sets[0] === sets[1] && points[0] === points[1])
         assert.ok(m.sets.length === 1 && points[0] >= 1 && points[0] <= 5, 'Ungültiges Unentschieden bei ' + m.id);
+      if (ame) assert.ok(m.ev >= 1 && m.ev <= 6 && m.sets.length === 1 && Math.max(...points) <= 7, 'Ungültiges Ergebnis bei ' + m.id);
       for (const name of names) {
         const i = m.a.includes(name) ? 0 : 1, j = 1 - i;
         const row = totals[name];
