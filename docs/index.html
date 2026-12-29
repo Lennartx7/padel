@@ -3,7 +3,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta id="appVersion" content="a501fd1059a5d2bf">
+<meta id="appVersion" content="7631bd6cdba71be9">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#082d75">
 <meta name="mobile-web-app-capable" content="yes">
@@ -724,7 +724,7 @@ button,.tap,summary{-webkit-tap-highlight-color:transparent;-webkit-touch-callou
   background:var(--surface);border:1px solid var(--line);border-radius:var(--card-radius);box-shadow:var(--elevation)
 }
 .tag,.pm,.mv{border-radius:5px;font-weight:600}
-#panel :is(.chartbox,.mx,.duel,.sc-head) h3,.d-sec h3,.sheet h2{font:600 24px/1.15 var(--display);letter-spacing:.002em}
+#panel :is(.chartbox,.mx,.duel,.sc-head,.rec) h3,.d-sec h3,.sheet h2{font:600 24px/1.15 var(--display);letter-spacing:.002em}
 #panel .note,.fair p,.d-sub,.trow span,.lbl,#ladderNote{font-size:14px;line-height:1.45}
 .bdg{font-synthesis:none}
 :where(.lrow,.cell,.mrow,.profile-links button):focus-visible{outline-offset:-2px}
@@ -895,6 +895,24 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
 .scard{border-top:4px solid var(--pc)}
 .scard.on{box-shadow:inset 0 0 0 1px var(--k600),var(--elevation)}
 .sc-act .btn{padding-inline:8px;justify-content:center}
+.arch{display:flex;margin-bottom:16px}
+.arch button{flex:1}
+.recs{display:grid;gap:16px;margin-top:12px;align-items:start}
+.rec h3{margin:0}
+.rec article{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.rec-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rec h4{font-size:16px;font-weight:600;line-height:1.3;margin:0}
+.rec p{font-size:14px;line-height:1.45;color:var(--muted);margin:0}
+.rec-h b{font:700 italic 40px/1 var(--display);color:var(--k600);white-space:nowrap}
+.rec-h b small{font:600 20px/1 var(--body)}
+.rec ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.rec li{display:flex;align-items:center}
+.rec-b{flex:none;white-space:nowrap}
+.rec-b .bdg+.bdg{margin-left:-18px}
+.rec li .tag{margin-left:8px}
+.rec li small{display:block;font-size:14px;line-height:1.4;color:var(--muted)}
+.rec .rec-n{margin-top:8px}
+.recs+.fair{margin-top:16px}
 .day{font-size:15px;font-weight:600;color:var(--ink);border-bottom:2px solid var(--ink);margin:12px 0 0}
 #panel>.day:first-child{margin-top:0}
 #panel .mrow{min-height:76px;padding-block:12px}
@@ -919,7 +937,8 @@ header .sync time{display:flex;align-items:center;gap:7px;color:#fff;font-size:1
 .mxg .cell small{line-height:1.3}
 .team-table td{height:48px}
 @media(min-width:700px){
-  .scards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .scards,.recs{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .arch{max-width:320px}
   .scard .sc-act{align-self:end}
   .duel{max-width:740px;margin-inline:auto}
   .dside,.dside.r{flex-direction:row;gap:12px}
@@ -1306,6 +1325,9 @@ const uiAnimations=new Set();
 function animateUI(el,frames,duration=210){
   if(!motion||!el?.animate||!el.getClientRects().length)return;
   for(const running of uiAnimations)if(running.effect?.target===el)running.cancel();
+  // Chromium merkt sich bei animierten Bereichen manchmal, dass sie hinter einem Fenster gesperrt waren (inert). Danach reagiert dort
+  // kein Knopf mehr. Eine eigene Stiländerung leert diesen Zwischenspeicher.
+  el.style.setProperty('--ui',performance.now());
   const anim=el.animate(frames,{duration,easing:'cubic-bezier(.2,.75,.2,1)'});
   uiAnimations.add(anim);
   anim.onfinish=anim.oncancel=()=>uiAnimations.delete(anim);
@@ -1637,6 +1659,56 @@ function titlesFor(s){
   if(w=pick('close',1)){const n=per[w[0]].close;out.push({t:'Mr. Knapp',who:w,txt:`${nm(w)} ${je(w,'holte','holten je')} ${n===1?'einen knappen Sieg':n+' knappe Siege'}, also mit einem Game Unterschied oder mit 7:5.`})}
   if(w=pick('gain',1))out.push({t:'Aufsteiger',who:w,txt:`${nm(w)} ${je(w,'legte','legten je')} in dieser Saison ${per[w[0]].gain} Punkte Saison-Elo zu, mehr als alle anderen.`});
   return out;
+}
+
+/* ---------- Rekorde über alle Saisons ----------
+   Grundlage sind dieselben Matches wie in Gesamt, jedes Match und jedes Game zählt einmal. Bei gleichem Wert teilen sich alle den Rekord. */
+const DUO_MIN=6; // So viele gemeinsame Matches hat ein Duo in einer Saison mit rotierenden Teams.
+const recDay=d=>dshort(d)+(d.slice(0,4)===today().slice(0,4)?'':' '+d.slice(0,4));
+const recSpan=(a,b)=>a===b?'am '+recDay(a):'vom '+(a.slice(0,7)===b.slice(0,7)?+a.slice(8)+'.':recDay(a))+' bis '+recDay(b);
+function records(){
+  const ms=S.matches.filter(m=>!m.fun),on=o=>'am '+recDay(o.m.date);
+  const rows=t=>ms.flatMap(m=>{const a=t.every(i=>m.a.includes(i));if(!a&&!t.every(i=>m.b.includes(i)))return[];
+    const r=res(m);return[{m,win:a?r.winA:r.winB,lost:a?r.winB:r.winA,close:r.close,gf:a?r.ga:r.gb,ga:a?r.gb:r.ga,opp:a?m.b:m.a}]});
+  const solo=P.map((_,i)=>({t:[i],l:rows([i])})),duo=TEAMS.map(t=>({t,l:rows(t)}));
+  // f liefert den Wert v, seine Anzeige show und den Zusatz when. Ein negatives v heißt: noch nicht wertbar.
+  const rank=(who,t,sub,f,min=1)=>{
+    const x=who.map(w=>({t:w.t,live:false,...f(w.l)})).sort((a,b)=>b.v-a.v||tn(a.t).localeCompare(tn(b.t),'de')),best=x[0].v;
+    if(best<min)return[];
+    const rest=x.filter(y=>y.v<best);
+    return[{t,sub,show:x[0].show,hold:x.filter(y=>y.v===best),rest:who===solo?rest:rest.filter(y=>y.v>0&&y.v===rest[0].v)}];
+  };
+  const last=(n,text)=>(n>1?'zuletzt ':'')+text;
+  const count=(list,when=list.length?last(list.length,on(list.at(-1))):'')=>({v:list.length,show:String(list.length),when});
+  const streak=ok=>l=>{
+    const runs=[[]];l.forEach(o=>ok(o)?runs.at(-1).push(o):runs.push([]));
+    const v=Math.max(...runs.map(r=>r.length)),top=runs.filter(r=>r.length===v),r=top.at(-1),live=v>0&&r===runs.at(-1);
+    return{v,show:String(v),live,when:!v?'':live?'seit dem '+recDay(r[0].m.date):last(top.length,recSpan(r[0].m.date,r.at(-1).m.date))};
+  };
+  const perfect=l=>{
+    const g=new Map();l.forEach(o=>{if(isFinal(o.m))return;const k=o.m.season+'|'+dayKey(o.m);g.has(k)?g.get(k).push(o):g.set(k,[o])});
+    return count([...g.values()].filter(d=>d.length>1&&d.every(o=>o.win)&&dayOf(d[0].m.season,dayKey(d[0].m))?.fin!==false).map(d=>d.at(-1)));
+  };
+  const close=l=>{const c=l.filter(o=>o.close),w=c.filter(o=>o.win);return count(w,`${w.length} von ${c.length} knappen Matches gewonnen`)};
+  const quote=l=>{const n=l.length,w=l.filter(o=>o.win).length,v=100*w/n;return n<DUO_MIN?{v:-1}:{v,show:Math.round(v)+' %',when:`${w} von ${n} Matches gewonnen`}};
+  // Nur Matches über einen Satz lassen sich vergleichen. Bei gleichem Abstand zählen wie in der Tabelle die gewonnenen Games.
+  const biggest=l=>{
+    const val=o=>100*(o.gf-o.ga)+o.gf,w=l.filter(o=>o.win&&o.m.sets.length===1);if(!w.length)return{v:-1};
+    const v=Math.max(...w.map(val)),h=w.filter(o=>val(o)===v),o=h.at(-1),n=h.length;
+    return{v,show:o.gf+':'+o.ga,when:`${n>1?(MAL[n]||n+'-mal')+', ':''}${last(n,on(o))} gegen ${tn(o.opp)}`};
+  };
+  const won=streak(o=>o.win);
+  return{solo:[
+    ...rank(solo,'Längste Siegesserie','Siege in Folge',won,2),
+    ...rank(solo,'Am längsten ungeschlagen','Matches in Folge ohne Niederlage',streak(o=>!o.lost),2),
+    ...rank(solo,'Perfekte Matchdays','Alle Matches eines Matchdays gewonnen',perfect),
+    ...rank(solo,'Knappe Siege','Mit einem Game Abstand oder mit 7:5',close),
+    ...rank(solo,'Comebacks','Siege direkt nach einer Niederlage',l=>count(l.filter((o,k)=>o.win&&l[k-1]?.lost)))
+  ],duo:[
+    ...rank(duo,'Höchste Siegquote','Anteil der gewonnenen Matches',quote),
+    ...rank(duo,'Längste Siegesserie zusammen','Siege in Folge als Duo',won,2),
+    ...rank(duo,'Höchster Sieg','Größter Abstand in einem Match',biggest)
+  ]};
 }
 
 /* Faire Planung: Jede Kombination spielt gleich oft und gleich oft als 1., 2. und 3. Match eines Termins.
@@ -2860,6 +2932,20 @@ function duelHtml(ms){
   ${last?`<h4 class="dh">Letzte Duelle, aus Sicht von ${esc(N)}</h4><ol class="dlast">${last}</ol>`:''}
   </div>`;
 }
+function recordsHtml(){
+  const ms=S.matches.filter(m=>!m.fun);if(!ms.length)return'<p class="empty">Noch keine Matches.</p>';
+  const R=records();if(!R.solo.length&&!R.duo.length)return'<p class="empty">Noch keine Rekorde. Dafür braucht es ein paar Ergebnisse mehr.</p>';
+  const card=(title,list)=>!list.length?'':`<section class="card rec"><h3>${title}</h3>${list.map(r=>`<article><div class="rec-h"><div><h4>${r.t}</h4><p>${r.sub}</p></div><b class="num">${r.show.replace(' %','<small> %</small>')}</b></div>
+    <ul>${r.hold.map(x=>`<li><span class="rec-b">${ts(x.t).map(i=>bdg(i)).join('')}</span><div><strong>${esc(tn(x.t))}</strong>${x.live?'<span class="tag up">läuft noch</span>':''}<small>${esc(x.when)}</small></div></li>`).join('')}</ul>
+    ${r.rest.length?`<p class="rec-n">Dahinter: ${r.rest.map(x=>`<span class="nw">${esc(tn(x.t))} ${x.show}</span>`).join(', ')}</p>`:''}</article>`).join('')}</section>`;
+  const rules=[`Es zählen alle Matches aus allen Saisons${ms.some(m=>m.pre)?', auch die Übergangsmatches':''}. Jedes Match und jedes Game zählt einmal${hasW(ms)?', auch wenn es in der Tabelle ×2 hatte':''}.${ms.some(m=>m.pts)?' Ergebnisse, die aus Punkten umgerechnet wurden, zählen mit ihrem Stand in Games.':''}`,
+    'Serien laufen über Matchdays und Saisons hinweg weiter. Ein Unentschieden beendet eine Siegesserie, ungeschlagen bleibt man damit trotzdem. Bei Duos zählen nur die gemeinsamen Matches.',
+    `Für die Siegquote braucht ein Duo mindestens ${DUO_MIN} gemeinsame Matches, und ein Unentschieden zählt dabei nicht als Sieg. Ein perfekter Matchday hat mindestens zwei Matches.${S.cfg.ame?' Das Finale zählt wie ein Match, nur beim höchsten Sieg und bei den perfekten Matchdays nicht.':''}`,
+    'Haben mehrere denselben Wert, teilen sie sich den Rekord.'];
+  return `<p class="sub">${ms.length===1?'1 Match':ms.length+' Matches'} seit dem ${recDay(ms[0].date)}, alle Saisons zusammen</p>
+    <div class="recs">${card('Rekorde der Spieler',R.solo)}${card('Rekorde der Duos',R.duo)}</div>
+    <details class="fair"><summary>So werden die Rekorde gezählt</summary>${rules.map(x=>`<p>${x}</p>`).join('')}</details>`;
+}
 function renderPanel(){
   const home=S.tab==='start',panel=$('panel');
   $('overview').hidden=!home;
@@ -2925,7 +3011,7 @@ function renderPanelInner(){
     el.querySelectorAll('[data-edit]').forEach(b=>{b.onclick=()=>openEdit(b.dataset.edit);b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEdit(b.dataset.edit)}}});
   }else{
     const seasons=allSeasons();
-    el.innerHTML='<div class="scards">'+seasons.map(x=>{const m=seasonMatches(x),t=stats(m),run=x===S.cfg.season&&!seasonDone(x),shown=!isAll()&&x===s;
+    el.innerHTML='<div class="seg-ctl arch" role="group" aria-label="Saisons oder Rekorde">'+['Saisons','Rekorde'].map((x,k)=>`<button data-arch="${k}" aria-pressed="${!!k===!!S.rec}">${x}</button>`).join('')+'</div>'+(S.rec?recordsHtml():'<div class="scards">'+seasons.map(x=>{const m=seasonMatches(x),t=stats(m),run=x===S.cfg.season&&!seasonDone(x),shown=!isAll()&&x===s;
       if(!m.length)return `<div class="scard" style="--pc:var(--grau)"><div class="sc-head"><h3>Saison ${x}</h3><span class="sub">noch kein Match</span></div></div>`;
       if(isDuo(x)){
         const du=duoStand(x),l=duoLead(x,du),w=l<0?[]:du.teams[l];
@@ -2938,7 +3024,8 @@ function renderPanelInner(){
       return `<div class="scard${shown?' on':''}" style="--pc:${PCOL[c]}"><div class="sc-head"><h3>Saison ${x}</h3><span class="sub num">${run?m.length+' von '+lenOf(x)+' Matches':m.length+' Matches'}</span></div>
       <div class="sc-champ">${top.map(p=>bdg(p.i)).join('')}<div><small>${lbl}</small><b>${esc(dlist(top.map(p=>p.name)))}</b><span class="num">Games-Bilanz ${sgn(top[0].gd)}</span></div></div>
       <div class="sc-row"><span>Bestes Team</span><b>${esc(t.teams[0].name)}</b></div>${f?`<div class="sc-row"><span>Finalsieger</span><b>${esc(tn(ts(f.w)))}</b></div>`:''}
-      <div class="sc-act"><button class="btn sec" data-s="${x}"${shown?' disabled':''}>${shown?'Wird angezeigt':'Ansehen'}</button><button class="btn sec" data-recap="${x}">Rückblick</button></div></div>`}).join('')+'</div>';
+      <div class="sc-act"><button class="btn sec" data-s="${x}"${shown?' disabled':''}>${shown?'Wird angezeigt':'Ansehen'}</button><button class="btn sec" data-recap="${x}">Rückblick</button></div></div>`}).join('')+'</div>');
+    el.querySelectorAll('[data-arch]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-pressed')==='true')return;S.rec=b.dataset.arch==='1';renderPanel();el.querySelector('.arch [aria-pressed=true]').focus({preventScroll:true});reveal(el)});
     el.querySelectorAll('[data-recap]').forEach(b=>b.onclick=()=>openRecap(+b.dataset.recap));
     el.querySelectorAll('.sc-act [data-s]').forEach(r=>{const go=()=>{const x=+r.dataset.s;S.view=x===S.cfg.season?null:x;S.md=S.selM=null;chartFirst=true;firstCourt=true;S.tab='start';render();$('tab-start').focus({preventScroll:true});scrollTo(0,0)};r.onclick=go});
   }
@@ -3213,9 +3300,14 @@ function briefTeam(t,opp,me,list){
   if(wins.length){const big=wins.slice().sort((x,y)=>(y.gf-y.ga)-(x.gf-x.ga))[0];out.push(`${wins.length===1?'Der einzige':'Der deutlichste'} Sieg war ${big.score} am ${fmtDay(big.m.date).replace(/^[^,]+, /,'')}.`)}
   return out;
 }
+function winnersOf(s){
+  const ms=seasonMatches(s);if(!ms.length)return[];
+  if(isDuo(s)){const st=duoStand(s),l=duoLead(s,st);return l<0?[]:st.teams[l]}
+  return leaders(stats(ms).players).map(p=>p.i);
+}
 function titleTags(i){
-  const t=[];allSeasons().slice().reverse().filter(x=>seasonDone(x)&&(isAll()||x===cur())).forEach(s=>titlesFor(s).forEach(x=>{if(x.who.includes(i))t.push(x.t+', Saison '+s)}));
-  return t.length?'<div class="ttags" aria-label="Saisontitel">'+t.map(x=>'<span class="tag">'+esc(x)+'</span>').join('')+'</div>':'';
+  const t=[];allSeasons().slice().reverse().filter(x=>seasonDone(x)&&(isAll()||x===cur())).forEach(s=>[{t:'Sieger',who:winnersOf(s)},{t:'Finalsieger',who:finalTeams(s)?.w||[]},...titlesFor(s)].forEach(x=>{if(x.who.includes(i))t.push(x.t+', Saison '+s)}));
+  return t.length?'<div class="ttags" aria-label="Titel">'+t.map(x=>'<span class="tag">'+esc(x)+'</span>').join('')+'</div>':'';
 }
 function eloSec(i,E){
   const h=E.hist[i],gs=isAll();if(!h.length)return'';
