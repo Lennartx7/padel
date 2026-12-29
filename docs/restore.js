@@ -7,25 +7,21 @@
   const dateOK = d => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d) &&
     Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d;
   const positive = n => Number.isSafeInteger(n) && n > 0;
-  const matchKeys = ['id', 'season', 'date', 'at', 'a', 'b', 'sets', 'fun', 'pre', 'n', 'ev'];
+  const matchKeys = ['id', 'season', 'date', 'at', 'a', 'b', 'sets', 'fun', 'pre', 'n', 'ev', 'pts'];
   const cfgKeys = ['season', 'length', 'fmt', 'days', 'start', 'ended', 'duo', 'ame'];
   const same = (a, b, keys) => keys.every(k => JSON.stringify(a[k]) === JSON.stringify(b[k]));
   const invalid = () => { throw new Error('Ungültige Sicherung'); };
 
-  // Americano: drei Runden mit je anderen Teams pro Matchday, höchstens ein Finale. Ohne Angabe ev lässt sich ein Ergebnis dort nicht zuordnen.
+  // Rotierende Teams: drei Matches mit je anderen Teams pro Matchday, höchstens ein Finale. Ohne Angabe ev lässt sich ein Ergebnis dort nicht zuordnen.
   function roundsOK(c, matches) {
-    const seen = new Set(), size = new Map();
+    const seen = new Set();
     return matches.every(m => {
       if (!c.ame?.includes(m.season) || m.fun) return !('ev' in m);
       if (!Number.isInteger(m.ev) || m.ev < 1 || m.ev > 7 || m.pre) return false;
       const day = m.season + '|' + m.ev, pair = m.ev === 7 ? day : day + '|' + [m.a, m.b].map(t => [...t].sort().join()).sort().join('|');
       if (seen.has(pair)) return false;
       seen.add(pair);
-      if (m.ev === 7) return true;
-      const n = m.n ?? 3;
-      if (size.has(day) && size.get(day) !== n) return false;
-      size.set(day, n);
-      return m.sets.length === 1;
+      return m.ev === 7 || m.sets.length === 1;
     });
   }
   // Steht es im Finale 1:1 nach Sätzen, entscheiden die Games.
@@ -52,14 +48,15 @@
       if (!only(m, matchKeys) || typeof m.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(m.id) ||
           ids.has(m.id) || !positive(m.season) || m.season > c.season || !dateOK(m.date) ||
           !positive(m.at) || m.at > 8640000000000000 || ('n' in m && ![2, 3].includes(m.n)) ||
-          typeof m.fun !== 'boolean' || ('pre' in m && typeof m.pre !== 'boolean')) invalid();
+          typeof m.fun !== 'boolean' || ('pre' in m && typeof m.pre !== 'boolean') ||
+          ('pts' in m && (!Array.isArray(m.pts) || m.pts.length !== 2 || !m.pts.every(x => Number.isInteger(x) && x >= 0)))) invalid();
       ids.add(m.id);
       if (preIds.has(m.id) && (!m.pre || m.fun || m.date !== '2026-12-04' || m.season !== 2)) invalid();
       if (![m.a, m.b].every(t => Array.isArray(t) && t.length === 2) ||
           !players.every(p => m.a.includes(p) || m.b.includes(p))) invalid();
       if (!Array.isArray(m.sets) || !m.sets.length || m.sets.length > 3 ||
           m.sets.some((s, k) => !Array.isArray(s) || s.length !== 2 ||
-            !s.every(g => Number.isInteger(g) && g >= 0) || setErr(s, m.ev ? { ev: m.ev, n: m.n ?? 3 } : undefined, k)) || !decided(m)) invalid();
+            !s.every(g => Number.isInteger(g) && g >= 0) || setErr(s, m, k)) || !decided(m)) invalid();
     }
     if (!roundsOK(c, doc.matches)) invalid();
     return doc;
@@ -93,7 +90,7 @@
 
   function description(m) {
     const score = m.sets.map(s => s.join(':')).join(' · ');
-    const kind = m.ev === 7 ? ' · Finale' : m.ev ? ' · Runde an Matchday ' + m.ev : m.pre ? ' · Übergang' : m.fun ? ' · Spaßspiel' : '';
+    const kind = m.ev === 7 ? ' · Finale' : m.ev ? ' · Matchday ' + m.ev : m.pre ? ' · Übergang' : m.fun ? ' · Spaßspiel' : '';
     return 'Saison ' + m.season + ' · ' + m.date.split('-').reverse().join('.') + ' · ' +
       m.a.join(' & ') + ' gegen ' + m.b.join(' & ') + ' · ' + score + kind +
       (m.n ? ' · ' + m.n + ' geplant' : '');
@@ -103,7 +100,7 @@
     return 'Saison ' + c.season + ' · ' + (c.days || 9) + ' Spieltage · Länge ' + c.length +
       ' · Format ab Saison ' + (c.fmt || 2) + ' · Startpaarung ' + ((c.start || 0) + 1) +
       (c.duo ? Object.keys(c.duo).map(s => ' · Feste Teams in Saison ' + s).join('') : '') +
-      (c.ame ? c.ame.map(s => ' · Americano in Saison ' + s).join('') : '') +
+      (c.ame ? c.ame.map(s => ' · Rotierende Teams in Saison ' + s).join('') : '') +
       (c.ended ? ' · Spieltag beendet am ' + c.ended.split('-').reverse().join('.') : '');
   }
 
@@ -217,7 +214,7 @@
         try { state = result.merge(selected); }
         catch (e) {
           status.textContent = e.message === 'rounds' ?
-            'Die Auswahl passt nicht zum aktuellen Stand. An einem Americano-Matchday gibt es jede Paarung nur einmal, und die Saisoneinstellungen gehören dazu.' :
+            'Die Auswahl passt nicht zum aktuellen Stand. Mit rotierenden Teams gibt es jede Paarung nur einmal pro Matchday, und die Saisoneinstellungen gehören dazu.' :
             'Für eine spätere Saison bitte auch die Saisoneinstellungen auswählen.';
           return;
         }
